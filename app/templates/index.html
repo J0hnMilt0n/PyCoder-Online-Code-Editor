@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Code Editor</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+  </head>
+  <body class="bg-[#1e2228]/[0.98]">
+    <div
+      class="max-w-3xl mx-auto mt-10 bg-[#1e2228]/[0.98] rounded-xl shadow-2xl p-8"
+    >
+    <h1 class="text-3xl font-bold mb-2 text-[#00b7ff]">&lt;/&gt; PyCoder</h1>
+    <p class="text-gray-400 mb-6">
+        Write, compile, and run code in any language!
+    </p>
+    <div class="mb-4 flex items-center">
+      <span id="langSymbol" class="text-2xl mr-2">🐍</span>
+      <label for="language" class="font-bold text-gray-200 mr-3 flex items-center">
+        Language:
+      </label>
+      <select
+        id="language"
+        class="bg-[#23272e] text-white rounded-md px-3 py-1.5 focus:outline-none ring-1 focus:ring-2 focus:ring-[#00b7ff] shadow-sm appearance-none"
+      >
+        <option value="python" data-symbol="🐍">Python</option>
+        <option value="java" data-symbol="☕">Java</option>
+        <option value="javascript" data-symbol="🎯">JavaScript</option>
+        <option value="cpp" data-symbol="💠">C++</option>
+        <option value="c" data-symbol="©️">C</option>
+      </select>
+      <button
+        id="runCode"
+        class="ml-4 text-white font-bold py-1.5 px-3 rounded-md transition-colors"
+      >
+        <span class="text-3xl">▶️</span>
+      </button>
+      
+    </div>
+    <div class="mb-4 flex items-start whitespace-nowrap">
+        <label for="stdinInput" class="font-bold text-gray-200 mr-3 mt-2"
+            >Input :</label
+        >
+        <textarea
+            id="stdinInput"
+            class="bg-[#23272e] text-white rounded-md px-3 py-2 focus:outline-none ring-1 focus:ring-2 focus:ring-[#00b7ff] shadow-sm w-full resize-y min-h-[10px] max-h-10"
+            placeholder=""
+        ></textarea>
+    </div>
+    <div
+        id="editor"
+        class="rounded-lg border border-[#222] bg-[#23272e]"
+        style="height: 150px"
+    ></div>
+    <div class="mt-6">
+        <h3 class="font-semibold text-white mb-2">Output:</h3>
+        <pre
+            id="output"
+            class="bg-[#1e1e1e] text-gray-200 p-4 rounded-lg min-h-[60px] border border-[#222] overflow-x-auto whitespace-pre-wrap break-words"
+        ></pre>
+    </div>
+
+    <!-- Monaco Editor CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/monaco-editor@0.45.0/min/vs/loader.js"></script>
+    <script>
+      let editor;
+      require.config({
+        paths: {
+          vs: "https://cdn.jsdelivr.net/npm/monaco-editor@0.45.0/min/vs",
+        },
+      });
+      require(["vs/editor/editor.main"], function () {
+        editor = monaco.editor.create(document.getElementById("editor"), {
+          value: "",
+          language: "python",
+          theme: "vs-dark",
+          fontSize: 16,
+          minimap: { enabled: false },
+          automaticLayout: true,
+          fontFamily: "Fira Mono, Consolas, monospace",
+          roundedSelection: false,
+          scrollBeyondLastLine: false,
+          readOnly: false,
+          contextmenu: true,
+        });
+
+        // Enable basic suggestions for all languages
+        monaco.languages.registerCompletionItemProvider("python", {
+          provideCompletionItems: function () {
+            // Pure static suggestions for Python keywords and built-ins
+            return {
+              suggestions: [
+                // Python built-in functions
+                {
+                  label: "int",
+                  kind: monaco.languages.CompletionItemKind.Function,
+                  insertText: "int($1)",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Convert a value to an integer.",
+                },
+                {
+                  label: "input",
+                  kind: monaco.languages.CompletionItemKind.Function,
+                  insertText: "input($1)",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Read a line from input.",
+                },
+                {
+                  label: "str",
+                  kind: monaco.languages.CompletionItemKind.Function,
+                  insertText: "str($1)",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Convert a value to a string.",
+                },
+                {
+                  label: "float",
+                  kind: monaco.languages.CompletionItemKind.Function,
+                  insertText: "float($1)",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Convert a value to a float.",
+                },
+                {
+                  label: "len",
+                  kind: monaco.languages.CompletionItemKind.Function,
+                  insertText: "len($1)",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Return the length of an object.",
+                },
+                {
+                  label: "range",
+                  kind: monaco.languages.CompletionItemKind.Function,
+                  insertText: "range($1)",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Return a sequence of numbers.",
+                },
+                {
+                  label: "list",
+                  kind: monaco.languages.CompletionItemKind.Function,
+                  insertText: "list($1)",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Create a list.",
+                },
+                {
+                  label: "dict",
+                  kind: monaco.languages.CompletionItemKind.Function,
+                  insertText: "dict($1)",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Create a dictionary.",
+                },
+                {
+                  label: "set",
+                  kind: monaco.languages.CompletionItemKind.Function,
+                  insertText: "set($1)",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Create a set.",
+                },
+                {
+                  label: "tuple",
+                  kind: monaco.languages.CompletionItemKind.Function,
+                  insertText: "tuple($1)",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Create a tuple.",
+                },
+                {
+                  label: "open",
+                  kind: monaco.languages.CompletionItemKind.Function,
+                  insertText: "open($1)",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Open a file.",
+                },
+                {
+                  label: "sum",
+                  kind: monaco.languages.CompletionItemKind.Function,
+                  insertText: "sum($1)",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Sum items of an iterable.",
+                },
+                {
+                  label: "map",
+                  kind: monaco.languages.CompletionItemKind.Function,
+                  insertText: "map($1)",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation:
+                    "Apply a function to every item of an iterable.",
+                },
+                {
+                  label: "filter",
+                  kind: monaco.languages.CompletionItemKind.Function,
+                  insertText: "filter($1)",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Filter items of an iterable.",
+                },
+                {
+                  label: "max",
+                  kind: monaco.languages.CompletionItemKind.Function,
+                  insertText: "max($1)",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Return the largest item.",
+                },
+                {
+                  label: "min",
+                  kind: monaco.languages.CompletionItemKind.Function,
+                  insertText: "min($1)",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Return the smallest item.",
+                },
+                {
+                  label: "abs",
+                  kind: monaco.languages.CompletionItemKind.Function,
+                  insertText: "abs($1)",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Return the absolute value.",
+                },
+                {
+                  label: "round",
+                  kind: monaco.languages.CompletionItemKind.Function,
+                  insertText: "round($1)",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Round a number.",
+                },
+                {
+                  label: "enumerate",
+                  kind: monaco.languages.CompletionItemKind.Function,
+                  insertText: "enumerate($1)",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Return an enumerate object.",
+                },
+                {
+                  label: "zip",
+                  kind: monaco.languages.CompletionItemKind.Function,
+                  insertText: "zip($1)",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Return a zip object.",
+                },
+                {
+                  label: "print",
+                  kind: monaco.languages.CompletionItemKind.Function,
+                  insertText: "print($1)",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Prints output to console.",
+                },
+                {
+                  label: "def",
+                  kind: monaco.languages.CompletionItemKind.Keyword,
+                  insertText: "def ${1:function_name}($2):\n    $0",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Function definition.",
+                },
+                {
+                  label: "for",
+                  kind: monaco.languages.CompletionItemKind.Keyword,
+                  insertText: "for ${1:item} in ${2:iterable}:\n    $0",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "For loop.",
+                },
+                {
+                  label: "if",
+                  kind: monaco.languages.CompletionItemKind.Keyword,
+                  insertText: "if ${1:condition}:\n    $0",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "If statement.",
+                },
+                {
+                  label: "import",
+                  kind: monaco.languages.CompletionItemKind.Keyword,
+                  insertText: "import ${1:module}",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Import a module.",
+                },
+                {
+                  label: "class",
+                  kind: monaco.languages.CompletionItemKind.Keyword,
+                  insertText:
+                    "class ${1:ClassName}:\n    def __init__(self, $2):\n        $0",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Class definition.",
+                },
+                {
+                  label: "while",
+                  kind: monaco.languages.CompletionItemKind.Keyword,
+                  insertText: "while ${1:condition}:\n    $0",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "While loop.",
+                },
+                {
+                  label: "elif",
+                  kind: monaco.languages.CompletionItemKind.Keyword,
+                  insertText: "elif ${1:condition}:\n    $0",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Elif statement.",
+                },
+                {
+                  label: "else",
+                  kind: monaco.languages.CompletionItemKind.Keyword,
+                  insertText: "else:\n    $0",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Else statement.",
+                },
+                {
+                  label: "return",
+                  kind: monaco.languages.CompletionItemKind.Keyword,
+                  insertText: "return $1",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Return statement.",
+                },
+                {
+                  label: "with",
+                  kind: monaco.languages.CompletionItemKind.Keyword,
+                  insertText: "with ${1:expr} as ${2:var}:\n    $0",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "With statement.",
+                },
+                {
+                  label: "try",
+                  kind: monaco.languages.CompletionItemKind.Keyword,
+                  insertText: "try:\n    $0",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Try block.",
+                },
+                {
+                  label: "except",
+                  kind: monaco.languages.CompletionItemKind.Keyword,
+                  insertText: "except ${1:Exception}:\n    $0",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Except block.",
+                },
+                {
+                  label: "finally",
+                  kind: monaco.languages.CompletionItemKind.Keyword,
+                  insertText: "finally:\n    $0",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Finally block.",
+                },
+                {
+                  label: "pass",
+                  kind: monaco.languages.CompletionItemKind.Keyword,
+                  insertText: "pass",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Pass statement.",
+                },
+                {
+                  label: "break",
+                  kind: monaco.languages.CompletionItemKind.Keyword,
+                  insertText: "break",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Break statement.",
+                },
+                {
+                  label: "continue",
+                  kind: monaco.languages.CompletionItemKind.Keyword,
+                  insertText: "continue",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Continue statement.",
+                },
+                {
+                  label: "lambda",
+                  kind: monaco.languages.CompletionItemKind.Keyword,
+                  insertText: "lambda ${1:x}: $0",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Lambda expression.",
+                },
+                {
+                  label: "global",
+                  kind: monaco.languages.CompletionItemKind.Keyword,
+                  insertText: "global ${1:var}",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Global statement.",
+                },
+                {
+                  label: "nonlocal",
+                  kind: monaco.languages.CompletionItemKind.Keyword,
+                  insertText: "nonlocal ${1:var}",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Nonlocal statement.",
+                },
+              ],
+            };
+          },
+        });
+        monaco.languages.registerCompletionItemProvider("cpp", {
+          provideCompletionItems: () => {
+            return {
+              suggestions: [
+                {
+                  label: "cout",
+                  kind: monaco.languages.CompletionItemKind.Function,
+                  insertText: "std::cout << $1 << std::endl;",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Print to standard output.",
+                },
+                {
+                  label: "for",
+                  kind: monaco.languages.CompletionItemKind.Keyword,
+                  insertText:
+                    "for (int ${1:i} = 0; ${1:i} < ${2:n}; ++${1:i}) {\n    $0\n}",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "For loop.",
+                },
+              ],
+            };
+          },
+        });
+        monaco.languages.registerCompletionItemProvider("java", {
+          provideCompletionItems: () => {
+            return {
+              suggestions: [
+                {
+                  label: "System.out.println",
+                  kind: monaco.languages.CompletionItemKind.Function,
+                  insertText: "System.out.println($1);",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Print to console.",
+                },
+                {
+                  label: "main",
+                  kind: monaco.languages.CompletionItemKind.Snippet,
+                  insertText:
+                    "public static void main(String[] args) {\n    $0\n}",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Main method.",
+                },
+              ],
+            };
+          },
+        });
+        monaco.languages.registerCompletionItemProvider("c", {
+          provideCompletionItems: () => {
+            return {
+              suggestions: [
+                {
+                  label: "printf",
+                  kind: monaco.languages.CompletionItemKind.Function,
+                  insertText: 'printf("$1");',
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Print to standard output.",
+                },
+                {
+                  label: "for",
+                  kind: monaco.languages.CompletionItemKind.Keyword,
+                  insertText:
+                    "for (int ${1:i} = 0; ${1:i} < ${2:n}; ++${1:i}) {\n    $0\n}",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "For loop.",
+                },
+              ],
+            };
+          },
+        });
+        monaco.languages.registerCompletionItemProvider("typescript", {
+          provideCompletionItems: () => {
+            return {
+              suggestions: [
+                {
+                  label: "console.log",
+                  kind: monaco.languages.CompletionItemKind.Function,
+                  insertText: "console.log($1);",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Log output to console.",
+                },
+              ],
+            };
+          },
+        });
+      });
+
+      const langSymbolMap = {
+        python: "🐍",
+        javascript: "🎯",
+        cpp: "💠",
+        java: "☕",
+        c: "©️",
+      };
+      const languageSelect = document.getElementById("language");
+      const langSymbol = document.getElementById("langSymbol");
+      languageSelect.addEventListener("change", function () {
+        const lang = this.value;
+        if (editor) {
+          monaco.editor.setModelLanguage(editor.getModel(), lang);
+        }
+        langSymbol.textContent = langSymbolMap[lang] || "";
+      });
+      // Set initial symbol
+      langSymbol.textContent = langSymbolMap[languageSelect.value] || "";
+
+      document.getElementById("runCode").addEventListener("click", function () {
+        const code = editor.getValue();
+        const lang = document.getElementById("language").value;
+        const stdin = document.getElementById("stdinInput").value;
+        document.getElementById("output").textContent = "Running...";
+        {
+          fetch("/run_code/", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "X-CSRFToken":
+                (document.cookie.match(/csrftoken=([^;]+)/) || [])[1] || "",
+            },
+            body: JSON.stringify({ code: code, lang: lang, stdin: stdin }),
+          })
+            .then((response) => response.json())
+            .then((data) => {
+              if (data.error) {
+                document.getElementById("output").textContent =
+                  "Error: " + data.error;
+              } else {
+                document.getElementById("output").textContent =
+                  data.output || data.error || "No output.";
+              }
+            })
+            .catch((err) => {
+              document.getElementById("output").textContent = "Error: " + err;
+            });
+        }
+      });
+    </script>
+  </body>
+</html>
