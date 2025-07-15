@@ -4,6 +4,8 @@ from django.http import JsonResponse
 import subprocess
 import tempfile
 import os
+import ast
+import re
 
 def index(request):
     return render(request, 'index.html')
@@ -198,3 +200,182 @@ def run_code(request):
                     os.remove(fname)
         return JsonResponse({'output': output, 'error': error})
     return JsonResponse({'error': 'Invalid request'}, status=400)
+
+@csrf_exempt
+def check_syntax(request):
+    if request.method == 'POST':
+        import json
+        data = json.loads(request.body.decode('utf-8'))
+        code = data.get('code', '')
+        lang = data.get('lang', '')
+        errors = []
+        
+        try:
+            if lang == 'python':
+                errors = check_python_syntax(code)
+            elif lang == 'javascript':
+                errors = check_javascript_syntax(code)
+            elif lang == 'java':
+                errors = check_java_syntax(code)
+            elif lang in ['cpp', 'c']:
+                errors = check_c_cpp_syntax(code, lang)
+        except Exception as e:
+            # If syntax checking fails, return empty errors to avoid breaking the editor
+            pass
+        
+        return JsonResponse({'errors': errors})
+    return JsonResponse({'error': 'Invalid request'}, status=400)
+
+def check_python_syntax(code):
+    """Check Python syntax using ast module"""
+    errors = []
+    try:
+        ast.parse(code)
+    except SyntaxError as e:
+        errors.append({
+            'line': e.lineno,
+            'column': e.offset or 1,
+            'message': f"SyntaxError: {e.msg}",
+            'length': 5
+        })
+    except Exception as e:
+        errors.append({
+            'line': 1,
+            'column': 1,
+            'message': f"Error: {str(e)}",
+            'length': 5
+        })
+    return errors
+
+def check_javascript_syntax(code):
+    """Check JavaScript syntax using Node.js"""
+    errors = []
+    try:
+        with tempfile.NamedTemporaryFile(delete=False, suffix='.js', mode='w', encoding='utf-8') as f:
+            f.write(code)
+            fname = f.name
+        
+        # Use node --check to validate syntax without execution
+        result = subprocess.run(['node', '--check', fname], capture_output=True, text=True, timeout=3)
+        
+        if result.returncode != 0 and result.stderr:
+            # Parse Node.js syntax error output
+            error_text = result.stderr
+            # Look for line numbers in the error
+            line_match = re.search(r':(\d+)', error_text)
+            if line_match:
+                line_num = int(line_match.group(1))
+                # Extract error message
+                message_match = re.search(r'SyntaxError: (.+)', error_text)
+                message = message_match.group(1) if message_match else "Syntax error"
+                
+                errors.append({
+                    'line': line_num,
+                    'column': 1,
+                    'message': f"SyntaxError: {message}",
+                    'length': 10
+                })
+    except Exception:
+        pass
+    finally:
+        try:
+            if 'fname' in locals() and os.path.exists(fname):
+                os.remove(fname)
+        except:
+            pass
+    
+    return errors
+
+def check_java_syntax(code):
+    """Check Java syntax using javac"""
+    errors = []
+    try:
+        # Extract class name
+        class_match = re.search(r'class\s+([A-Za-z_][A-Za-z0-9_]*)', code)
+        class_name = class_match.group(1) if class_match else 'TempClass'
+        
+        temp_dir = tempfile.mkdtemp()
+        fname = os.path.join(temp_dir, f'{class_name}.java')
+        
+        with open(fname, 'w', encoding='utf-8') as f:
+            f.write(code)
+        
+        # Compile to check syntax
+        result = subprocess.run(['javac', fname], capture_output=True, text=True, timeout=5)
+        
+        if result.returncode != 0 and result.stderr:
+            # Parse javac error output
+            error_lines = result.stderr.split('\n')
+            for line in error_lines:
+                if ':' in line and 'error:' in line:
+                    # Extract line number and error message
+                    parts = line.split(':')
+                    if len(parts) >= 3:
+                        try:
+                            line_num = int(parts[1])
+                            message = ':'.join(parts[3:]).strip()
+                            errors.append({
+                                'line': line_num,
+                                'column': 1,
+                                'message': f"Error: {message}",
+                                'length': 10
+                            })
+                        except (ValueError, IndexError):
+                            continue
+    except Exception:
+        pass
+    finally:
+        try:
+            if 'fname' in locals() and os.path.exists(fname):
+                os.remove(fname)
+            if 'temp_dir' in locals() and os.path.exists(temp_dir):
+                os.rmdir(temp_dir)
+        except:
+            pass
+    
+    return errors
+
+def check_c_cpp_syntax(code, lang):
+    """Check C/C++ syntax using gcc/g++"""
+    errors = []
+    try:
+        suffix = '.cpp' if lang == 'cpp' else '.c'
+        compiler = 'g++' if lang == 'cpp' else 'gcc'
+        
+        with tempfile.NamedTemporaryFile(delete=False, suffix=suffix, mode='w', encoding='utf-8') as f:
+            f.write(code)
+            fname = f.name
+        
+        # Compile with syntax check only
+        result = subprocess.run([compiler, '-fsyntax-only', fname], capture_output=True, text=True, timeout=5)
+        
+        if result.returncode != 0 and result.stderr:
+            # Parse gcc/g++ error output
+            error_lines = result.stderr.split('\n')
+            for line in error_lines:
+                if ':' in line and ('error:' in line or 'warning:' in line):
+                    parts = line.split(':')
+                    if len(parts) >= 4:
+                        try:
+                            line_num = int(parts[1])
+                            col_num = int(parts[2]) if parts[2].isdigit() else 1
+                            message = ':'.join(parts[3:]).strip()
+                            if 'error:' in message:
+                                errors.append({
+                                    'line': line_num,
+                                    'column': col_num,
+                                    'message': message,
+                                    'length': 10
+                                })
+                        except (ValueError, IndexError):
+                            continue
+    except Exception:
+        pass
+    finally:
+        try:
+            if 'fname' in locals() and os.path.exists(fname):
+                os.remove(fname)
+        except:
+            pass
+    
+    return errors

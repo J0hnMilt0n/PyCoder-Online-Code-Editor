@@ -30,11 +30,26 @@
       
       .theme-circle.expanding {
         transform: scale(1);
-      }
-        /* Smooth transitions for all elements */
+      }      /* Smooth transitions for all elements */
       body, .max-w-3xl, #title, #subtitle, #languageLabel, #inputLabel, #outputLabel,
       #language, #stdinInput, #output, #themeToggle, #editor {
         transition: all 0.2s ease;
+      }
+      
+      /* Custom syntax error styling */
+      .monaco-editor .squiggly-error {
+        background: url("data:image/svg+xml,%3csvg width='6' height='3' viewBox='0 0 6 3' xmlns='http://www.w3.org/2000/svg'%3e%3cpath d='m0 3 l2 -2 l1 0 l2 2 l1 0' stroke='%23ff6b6b' fill='none' stroke-width='1'/%3e%3c/svg%3e") repeat-x bottom left;
+      }
+      
+      /* Error tooltip styling */
+      .monaco-editor .hover-contents {
+        background: #2d1b1b !important;
+        border: 1px solid #ff6b6b !important;
+        border-radius: 4px !important;
+      }
+      
+      .monaco-editor .hover-contents .markdown-hover {
+        color: #ff9999 !important;
       }
     </style>
   </head>  <body class="bg-[#1e2228]/[0.98]">
@@ -46,7 +61,7 @@
     ><h1 id="title" class="text-3xl font-bold mb-2 text-[#00b7ff]">&lt;/&gt; PyCoder</h1>
     <p id="subtitle" class="text-gray-400 mb-6">
         Write, compile, and run code in any language!
-    </p><div class="mb-4 flex items-center justify-between">
+    </p>    <div class="mb-4 flex items-center justify-between">
       <div class="flex items-center">
         <span id="langSymbol" class="text-2xl mr-2">🐍</span>        <label for="language" id="languageLabel" class="font-bold text-gray-200 mr-3 flex items-center">
           Language:
@@ -67,6 +82,12 @@
         >
           <span class="text-3xl">▶️</span>
         </button>
+        
+        <!-- Syntax Check Status Indicator -->
+        <div id="syntaxStatus" class="ml-3 flex items-center text-sm">
+          <span id="syntaxIndicator" class="w-2 h-2 rounded-full bg-green-500 mr-2"></span>
+          <span id="syntaxText" class="text-green-400">No errors</span>
+        </div>
       </div>
       
       <!-- Theme Toggle Button -->
@@ -1365,11 +1386,223 @@
                 },
               ],
             };
-          },        });
-        
-        // Initialize theme after editor is created
+          },        });        // Initialize theme after editor is created
         initializeTheme();
+        
+        // Initialize syntax error highlighting
+        initializeSyntaxErrorHighlighting();
       });
+
+      // Syntax error highlighting functionality
+      let syntaxCheckTimeout;
+        function initializeSyntaxErrorHighlighting() {
+        // Listen for content changes in the editor
+        editor.onDidChangeModelContent(() => {
+          // Update status to checking
+          updateSyntaxStatus('checking', 'Checking...');
+          
+          // Debounce syntax checking to avoid excessive API calls
+          clearTimeout(syntaxCheckTimeout);
+          syntaxCheckTimeout = setTimeout(() => {
+            checkSyntaxErrors();
+          }, 500); // Check after 500ms of no typing
+        });
+        
+        // Initial syntax check
+        if (editor.getValue().trim()) {
+          checkSyntaxErrors();
+        }
+      }
+      
+      function updateSyntaxStatus(status, text) {
+        const indicator = document.getElementById('syntaxIndicator');
+        const statusText = document.getElementById('syntaxText');
+        
+        indicator.className = 'w-2 h-2 rounded-full mr-2 ';
+        
+        switch(status) {
+          case 'checking':
+            indicator.className += 'bg-yellow-500 animate-pulse';
+            statusText.className = 'text-yellow-400';
+            break;
+          case 'error':
+            indicator.className += 'bg-red-500';
+            statusText.className = 'text-red-400';
+            break;
+          case 'warning':
+            indicator.className += 'bg-orange-500';
+            statusText.className = 'text-orange-400';
+            break;
+          case 'success':
+          default:
+            indicator.className += 'bg-green-500';
+            statusText.className = 'text-green-400';
+            break;
+        }
+        
+        statusText.textContent = text;
+      }
+        function checkSyntaxErrors() {
+        const code = editor.getValue();
+        const language = document.getElementById("language").value;
+        
+        if (!code.trim()) {
+          // Clear markers if no code
+          monaco.editor.setModelMarkers(editor.getModel(), "syntax-errors", []);
+          return;
+        }
+        
+        // Add client-side syntax checking for immediate feedback
+        const clientSideErrors = performClientSideSyntaxCheck(code, language);
+        
+        // Send code for server-side syntax checking
+        fetch("/check_syntax/", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-CSRFToken": (document.cookie.match(/csrftoken=([^;]+)/) || [])[1] || "",
+          },
+          body: JSON.stringify({ code: code, lang: language }),
+        })
+        .then((response) => response.json())
+        .then((data) => {
+          let allErrors = [...clientSideErrors];
+          
+          if (data.errors && data.errors.length > 0) {
+            // Merge server-side errors with client-side errors
+            allErrors = allErrors.concat(data.errors.map(error => ({
+              startLineNumber: error.line || 1,
+              startColumn: error.column || 1,
+              endLineNumber: error.endLine || error.line || 1,
+              endColumn: error.endColumn || error.column + (error.length || 10) || 11,
+              message: error.message || "Syntax error",
+              severity: monaco.MarkerSeverity.Error,
+              source: "syntax-checker"
+            })));
+          }
+          
+          // Remove duplicate errors (same line and message)
+          const uniqueErrors = allErrors.filter((error, index, self) => 
+            index === self.findIndex(e => 
+              e.startLineNumber === error.startLineNumber && 
+              e.message === error.message
+            )
+          );
+            // Set markers in the editor
+          monaco.editor.setModelMarkers(editor.getModel(), "syntax-errors", uniqueErrors);
+          
+          // Update status indicator
+          if (uniqueErrors.length === 0) {
+            updateSyntaxStatus('success', 'No errors');
+          } else {
+            const errorCount = uniqueErrors.filter(e => e.severity === monaco.MarkerSeverity.Error).length;
+            const warningCount = uniqueErrors.filter(e => e.severity === monaco.MarkerSeverity.Warning).length;
+            
+            if (errorCount > 0) {
+              updateSyntaxStatus('error', `${errorCount} error${errorCount > 1 ? 's' : ''}`);
+            } else if (warningCount > 0) {
+              updateSyntaxStatus('warning', `${warningCount} warning${warningCount > 1 ? 's' : ''}`);
+            }
+          }
+        })
+        .catch((err) => {
+          console.warn("Syntax checking failed:", err);
+          // Still show client-side errors even if server check fails
+          monaco.editor.setModelMarkers(editor.getModel(), "syntax-errors", clientSideErrors);
+        });
+      }
+      
+      function performClientSideSyntaxCheck(code, language) {
+        const errors = [];
+        const lines = code.split('\n');
+        
+        if (language === 'python') {
+          // Check for common Python syntax issues
+          lines.forEach((line, index) => {
+            const lineNum = index + 1;
+            const trimmedLine = line.trim();
+            
+            // Check for missing colons in control structures
+            if (/^(if|elif|else|for|while|def|class|try|except|finally|with)\s.*[^:]$/.test(trimmedLine)) {
+              errors.push({
+                startLineNumber: lineNum,
+                startColumn: line.length,
+                endLineNumber: lineNum,
+                endColumn: line.length + 1,
+                message: "SyntaxError: Missing colon ':'",
+                severity: monaco.MarkerSeverity.Error,
+                source: "client-syntax-checker"
+              });
+            }
+            
+            // Check for inconsistent indentation (basic check)
+            if (trimmedLine && /^\s/.test(line)) {
+              const indentMatch = line.match(/^(\s*)/);
+              const indentLength = indentMatch ? indentMatch[1].length : 0;
+              if (indentLength % 4 !== 0 && indentLength % 2 !== 0) {
+                errors.push({
+                  startLineNumber: lineNum,
+                  startColumn: 1,
+                  endLineNumber: lineNum,
+                  endColumn: indentLength + 1,
+                  message: "Warning: Inconsistent indentation",
+                  severity: monaco.MarkerSeverity.Warning,
+                  source: "client-syntax-checker"
+                });
+              }
+            }
+          });
+        } else if (language === 'javascript') {
+          // Check for common JavaScript syntax issues
+          lines.forEach((line, index) => {
+            const lineNum = index + 1;
+            const trimmedLine = line.trim();
+            
+            // Check for missing semicolons (basic check)
+            if (trimmedLine && 
+                !trimmedLine.endsWith(';') && 
+                !trimmedLine.endsWith('{') && 
+                !trimmedLine.endsWith('}') &&
+                !/^(if|else|for|while|function|class|try|catch|finally)/.test(trimmedLine)) {
+              errors.push({
+                startLineNumber: lineNum,
+                startColumn: line.length,
+                endLineNumber: lineNum,
+                endColumn: line.length + 1,
+                message: "Warning: Missing semicolon",
+                severity: monaco.MarkerSeverity.Warning,
+                source: "client-syntax-checker"
+              });
+            }
+          });
+        } else if (language === 'java') {
+          // Check for common Java syntax issues
+          lines.forEach((line, index) => {
+            const lineNum = index + 1;
+            const trimmedLine = line.trim();
+            
+            // Check for missing semicolons
+            if (trimmedLine && 
+                !trimmedLine.endsWith(';') && 
+                !trimmedLine.endsWith('{') && 
+                !trimmedLine.endsWith('}') &&
+                !trimmedLine.startsWith('//') &&
+                !/^(if|else|for|while|public|private|protected|class|interface|try|catch|finally)/.test(trimmedLine)) {
+              errors.push({
+                startLineNumber: lineNum,
+                startColumn: line.length,
+                endLineNumber: lineNum,
+                endColumn: line.length + 1,
+                message: "Warning: Missing semicolon",
+                severity: monaco.MarkerSeverity.Warning,
+                source: "client-syntax-checker"
+              });
+            }
+          });
+        }
+        
+        return errors;
+      }
 
       const langSymbolMap = {
         python: "🐍",
@@ -1456,15 +1689,14 @@
             overlay.innerHTML = '';
           }, 100);
         }, 400);
-      }
-
-      function updateTheme() {
+      }      function updateTheme() {
         const title = document.getElementById("title");
         const subtitle = document.getElementById("subtitle");
         const languageLabel = document.getElementById("languageLabel");
         const inputLabel = document.getElementById("inputLabel");
         const outputLabel = document.getElementById("outputLabel");
         const editorContainer = document.getElementById("editor");
+        const syntaxStatus = document.getElementById("syntaxStatus");
         
         if (isDarkTheme) {
           // Dark theme
@@ -1478,7 +1710,7 @@
           editorContainer.className = "rounded-lg border border-[#222] bg-[#23272e]";
           languageSelect.className = "bg-[#23272e] text-white rounded-md px-3 py-1.5 focus:outline-none ring-1 focus:ring-2 focus:ring-[#00b7ff] shadow-sm appearance-none";
           stdinInput.className = "bg-[#23272e] text-white rounded-md px-3 py-2 focus:outline-none ring-1 focus:ring-2 focus:ring-[#00b7ff] shadow-sm w-full resize-y min-h-[10px] max-h-10";
-          output.className = "bg-[#1e1e1e] text-gray-200 p-4 rounded-lg h-[120px] border border-[#222] overflow-x-auto whitespace-pre-wrap break-words";
+          output.className = "bg-[#1e1e1e] text-gray-200 p-4 rounded-lg h-[120px] border border-[#222] overflow-auto max-h-[400px] whitespace-pre-wrap break-words";
           themeToggle.className = "bg-[#23272e] text-white rounded-md px-3 py-1.5 focus:outline-none ring-1 focus:ring-2 focus:ring-[#00b7ff] shadow-sm transition-colors hover:bg-[#2a2f36] flex items-center";
           themeIcon.textContent = "🌙";
           
@@ -1498,7 +1730,7 @@
           editorContainer.className = "rounded-lg border border-gray-300 bg-white";
           languageSelect.className = "bg-white text-gray-900 border border-gray-300 rounded-md px-3 py-1.5 focus:outline-none ring-1 focus:ring-2 focus:ring-blue-500 shadow-sm appearance-none";
           stdinInput.className = "bg-white text-gray-900 border border-gray-300 rounded-md px-3 py-2 focus:outline-none ring-1 focus:ring-2 focus:ring-blue-500 shadow-sm w-full resize-y min-h-[10px] max-h-10";
-          output.className = "bg-gray-50 text-gray-900 p-4 rounded-lg h-[120px] border border-gray-300 overflow-x-auto whitespace-pre-wrap break-words";
+          output.className = "bg-gray-50 text-gray-900 p-4 rounded-lg h-[120px] border border-gray-300 overflow-auto max-h-[400px] whitespace-pre-wrap break-words";
           themeToggle.className = "bg-gray-200 text-gray-900 rounded-md px-3 py-1.5 focus:outline-none ring-1 focus:ring-2 focus:ring-blue-500 shadow-sm transition-colors hover:bg-gray-300 flex items-center";
           themeIcon.textContent = "☀️";
           
@@ -1507,7 +1739,19 @@
             monaco.editor.setTheme("vs");
           }
         }
-      }      themeToggle.addEventListener("click", function() {
+        
+        // Re-trigger syntax status update to apply theme colors
+        const currentStatus = document.getElementById('syntaxText').textContent;
+        if (currentStatus.includes('error')) {
+          updateSyntaxStatus('error', currentStatus);
+        } else if (currentStatus.includes('warning')) {
+          updateSyntaxStatus('warning', currentStatus);
+        } else if (currentStatus.includes('Checking')) {
+          updateSyntaxStatus('checking', currentStatus);
+        } else {
+          updateSyntaxStatus('success', currentStatus);
+        }
+      }themeToggle.addEventListener("click", function() {
         isDarkTheme = !isDarkTheme;
         const newTheme = isDarkTheme ? 'dark' : 'light';
         createThemeTransition(this, newTheme);

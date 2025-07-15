@@ -23,4 +23,5 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path('', index, name='index'),
     path('run_code/', run_code, name='run_code'),
+    path('check_syntax/', check_syntax, name='check_syntax'),
 ]
