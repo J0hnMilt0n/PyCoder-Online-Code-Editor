@@ -456,11 +456,11 @@
               ],
             };
           },
-        });
-        monaco.languages.registerCompletionItemProvider("cpp", {
+        });        monaco.languages.registerCompletionItemProvider("cpp", {
           provideCompletionItems: () => {
             return {
               suggestions: [
+                // Input/Output
                 {
                   label: "cout",
                   kind: monaco.languages.CompletionItemKind.Function,
@@ -471,6 +471,34 @@
                   documentation: "Print to standard output.",
                 },
                 {
+                  label: "cin",
+                  kind: monaco.languages.CompletionItemKind.Function,
+                  insertText: "std::cin >> $1;",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Read from standard input.",
+                },
+                {
+                  label: "printf",
+                  kind: monaco.languages.CompletionItemKind.Function,
+                  insertText: 'printf("$1\\n", $2);',
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Formatted output.",
+                },
+                {
+                  label: "scanf",
+                  kind: monaco.languages.CompletionItemKind.Function,
+                  insertText: 'scanf("$1", &$2);',
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Formatted input.",
+                },
+                // Control structures
+                {
                   label: "for",
                   kind: monaco.languages.CompletionItemKind.Keyword,
                   insertText:
@@ -480,14 +508,134 @@
                       .InsertAsSnippet,
                   documentation: "For loop.",
                 },
+                {
+                  label: "while",
+                  kind: monaco.languages.CompletionItemKind.Keyword,
+                  insertText: "while (${1:condition}) {\n    $0\n}",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "While loop.",
+                },
+                {
+                  label: "if",
+                  kind: monaco.languages.CompletionItemKind.Keyword,
+                  insertText: "if (${1:condition}) {\n    $0\n}",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "If statement.",
+                },
+                {
+                  label: "else",
+                  kind: monaco.languages.CompletionItemKind.Keyword,
+                  insertText: "else {\n    $0\n}",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Else statement.",
+                },
+                {
+                  label: "switch",
+                  kind: monaco.languages.CompletionItemKind.Keyword,
+                  insertText: "switch (${1:expr}) {\n    case ${2:value}:\n        $0\n        break;\n    default:\n        break;\n}",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Switch statement.",
+                },
+                // Functions and classes
+                {
+                  label: "function",
+                  kind: monaco.languages.CompletionItemKind.Keyword,
+                  insertText: "${1:return_type} ${2:function_name}(${3:parameters}) {\n    $0\n}",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Function definition.",
+                },
+                {
+                  label: "class",
+                  kind: monaco.languages.CompletionItemKind.Keyword,
+                  insertText: "class ${1:ClassName} {\npublic:\n    ${1:ClassName}();\n    ~${1:ClassName}();\n    $0\n};",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Class definition.",
+                },
+                {
+                  label: "main",
+                  kind: monaco.languages.CompletionItemKind.Snippet,
+                  insertText: "int main() {\n    $0\n    return 0;\n}",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Main function.",
+                },
+                // STL containers and algorithms
+                {
+                  label: "vector",
+                  kind: monaco.languages.CompletionItemKind.Class,
+                  insertText: "std::vector<${1:type}> ${2:name};",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Dynamic array container.",
+                },
+                {
+                  label: "string",
+                  kind: monaco.languages.CompletionItemKind.Class,
+                  insertText: "std::string ${1:name};",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "String class.",
+                },
+                {
+                  label: "map",
+                  kind: monaco.languages.CompletionItemKind.Class,
+                  insertText: "std::map<${1:key_type}, ${2:value_type}> ${3:name};",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Associative container.",
+                },
+                {
+                  label: "sort",
+                  kind: monaco.languages.CompletionItemKind.Function,
+                  insertText: "std::sort(${1:container}.begin(), ${1:container}.end());",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Sort container elements.",
+                },
+                // Common includes
+                {
+                  label: "#include <iostream>",
+                  kind: monaco.languages.CompletionItemKind.Module,
+                  insertText: "#include <iostream>",
+                  documentation: "Input/output stream library.",
+                },
+                {
+                  label: "#include <vector>",
+                  kind: monaco.languages.CompletionItemKind.Module,
+                  insertText: "#include <vector>",
+                  documentation: "Vector container library.",
+                },
+                {
+                  label: "#include <algorithm>",
+                  kind: monaco.languages.CompletionItemKind.Module,
+                  insertText: "#include <algorithm>",
+                  documentation: "Algorithm library.",
+                },
               ],
             };
           },
-        });
-        monaco.languages.registerCompletionItemProvider("java", {
+        });        monaco.languages.registerCompletionItemProvider("java", {
           provideCompletionItems: () => {
             return {
               suggestions: [
+                // Basic output
                 {
                   label: "System.out.println",
                   kind: monaco.languages.CompletionItemKind.Function,
@@ -498,6 +646,16 @@
                   documentation: "Print to console.",
                 },
                 {
+                  label: "System.out.print",
+                  kind: monaco.languages.CompletionItemKind.Function,
+                  insertText: "System.out.print($1);",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Print to console without newline.",
+                },
+                // Main method and class structure
+                {
                   label: "main",
                   kind: monaco.languages.CompletionItemKind.Snippet,
                   insertText:
@@ -507,23 +665,203 @@
                       .InsertAsSnippet,
                   documentation: "Main method.",
                 },
+                {
+                  label: "class",
+                  kind: monaco.languages.CompletionItemKind.Keyword,
+                  insertText: "public class ${1:ClassName} {\n    $0\n}",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Class definition.",
+                },
+                {
+                  label: "method",
+                  kind: monaco.languages.CompletionItemKind.Keyword,
+                  insertText: "public ${1:returnType} ${2:methodName}(${3:parameters}) {\n    $0\n}",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Method definition.",
+                },
+                // Control structures
+                {
+                  label: "for",
+                  kind: monaco.languages.CompletionItemKind.Keyword,
+                  insertText: "for (int ${1:i} = 0; ${1:i} < ${2:length}; ${1:i}++) {\n    $0\n}",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "For loop.",
+                },
+                {
+                  label: "foreach",
+                  kind: monaco.languages.CompletionItemKind.Keyword,
+                  insertText: "for (${1:type} ${2:item} : ${3:collection}) {\n    $0\n}",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Enhanced for loop.",
+                },
+                {
+                  label: "while",
+                  kind: monaco.languages.CompletionItemKind.Keyword,
+                  insertText: "while (${1:condition}) {\n    $0\n}",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "While loop.",
+                },
+                {
+                  label: "if",
+                  kind: monaco.languages.CompletionItemKind.Keyword,
+                  insertText: "if (${1:condition}) {\n    $0\n}",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "If statement.",
+                },
+                {
+                  label: "else",
+                  kind: monaco.languages.CompletionItemKind.Keyword,
+                  insertText: "else {\n    $0\n}",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Else statement.",
+                },
+                {
+                  label: "switch",
+                  kind: monaco.languages.CompletionItemKind.Keyword,
+                  insertText: "switch (${1:expression}) {\n    case ${2:value}:\n        $0\n        break;\n    default:\n        break;\n}",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Switch statement.",
+                },
+                // Exception handling
+                {
+                  label: "try",
+                  kind: monaco.languages.CompletionItemKind.Keyword,
+                  insertText: "try {\n    $0\n} catch (Exception e) {\n    e.printStackTrace();\n}",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Try-catch block.",
+                },
+                // Common data structures
+                {
+                  label: "ArrayList",
+                  kind: monaco.languages.CompletionItemKind.Class,
+                  insertText: "ArrayList<${1:Type}> ${2:list} = new ArrayList<>();",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "ArrayList declaration.",
+                },
+                {
+                  label: "HashMap",
+                  kind: monaco.languages.CompletionItemKind.Class,
+                  insertText: "HashMap<${1:KeyType}, ${2:ValueType}> ${3:map} = new HashMap<>();",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "HashMap declaration.",
+                },
+                {
+                  label: "Scanner",
+                  kind: monaco.languages.CompletionItemKind.Class,
+                  insertText: "Scanner ${1:scanner} = new Scanner(System.in);",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Scanner for input.",
+                },
+                // Common methods
+                {
+                  label: "toString",
+                  kind: monaco.languages.CompletionItemKind.Method,
+                  insertText: "@Override\npublic String toString() {\n    return $0;\n}",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "toString method override.",
+                },
+                {
+                  label: "equals",
+                  kind: monaco.languages.CompletionItemKind.Method,
+                  insertText: "@Override\npublic boolean equals(Object obj) {\n    $0\n}",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "equals method override.",
+                },
+                // Common imports
+                {
+                  label: "import java.util.*",
+                  kind: monaco.languages.CompletionItemKind.Module,
+                  insertText: "import java.util.*;",
+                  documentation: "Import java.util package.",
+                },
+                {
+                  label: "import java.io.*",
+                  kind: monaco.languages.CompletionItemKind.Module,
+                  insertText: "import java.io.*;",
+                  documentation: "Import java.io package.",
+                },
               ],
             };
           },
-        });
-        monaco.languages.registerCompletionItemProvider("c", {
+        });        monaco.languages.registerCompletionItemProvider("c", {
           provideCompletionItems: () => {
             return {
               suggestions: [
+                // Input/Output functions
                 {
                   label: "printf",
                   kind: monaco.languages.CompletionItemKind.Function,
-                  insertText: 'printf("$1");',
+                  insertText: 'printf("$1\\n", $2);',
                   insertTextRules:
                     monaco.languages.CompletionItemInsertTextRule
                       .InsertAsSnippet,
                   documentation: "Print to standard output.",
                 },
+                {
+                  label: "scanf",
+                  kind: monaco.languages.CompletionItemKind.Function,
+                  insertText: 'scanf("$1", &$2);',
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Read formatted input.",
+                },
+                {
+                  label: "puts",
+                  kind: monaco.languages.CompletionItemKind.Function,
+                  insertText: 'puts("$1");',
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Print string with newline.",
+                },
+                {
+                  label: "getchar",
+                  kind: monaco.languages.CompletionItemKind.Function,
+                  insertText: "getchar()",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Read a character.",
+                },
+                {
+                  label: "putchar",
+                  kind: monaco.languages.CompletionItemKind.Function,
+                  insertText: "putchar($1);",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Print a character.",
+                },
+                // Control structures
                 {
                   label: "for",
                   kind: monaco.languages.CompletionItemKind.Keyword,
@@ -534,14 +872,187 @@
                       .InsertAsSnippet,
                   documentation: "For loop.",
                 },
+                {
+                  label: "while",
+                  kind: monaco.languages.CompletionItemKind.Keyword,
+                  insertText: "while (${1:condition}) {\n    $0\n}",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "While loop.",
+                },
+                {
+                  label: "do-while",
+                  kind: monaco.languages.CompletionItemKind.Keyword,
+                  insertText: "do {\n    $0\n} while (${1:condition});",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Do-while loop.",
+                },
+                {
+                  label: "if",
+                  kind: monaco.languages.CompletionItemKind.Keyword,
+                  insertText: "if (${1:condition}) {\n    $0\n}",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "If statement.",
+                },
+                {
+                  label: "else",
+                  kind: monaco.languages.CompletionItemKind.Keyword,
+                  insertText: "else {\n    $0\n}",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Else statement.",
+                },
+                {
+                  label: "switch",
+                  kind: monaco.languages.CompletionItemKind.Keyword,
+                  insertText: "switch (${1:expr}) {\n    case ${2:value}:\n        $0\n        break;\n    default:\n        break;\n}",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Switch statement.",
+                },
+                // Functions and main
+                {
+                  label: "function",
+                  kind: monaco.languages.CompletionItemKind.Keyword,
+                  insertText: "${1:return_type} ${2:function_name}(${3:parameters}) {\n    $0\n}",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Function definition.",
+                },
+                {
+                  label: "main",
+                  kind: monaco.languages.CompletionItemKind.Snippet,
+                  insertText: "int main() {\n    $0\n    return 0;\n}",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Main function.",
+                },
+                // Memory management
+                {
+                  label: "malloc",
+                  kind: monaco.languages.CompletionItemKind.Function,
+                  insertText: "malloc(${1:size} * sizeof(${2:type}))",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Allocate memory.",
+                },
+                {
+                  label: "free",
+                  kind: monaco.languages.CompletionItemKind.Function,
+                  insertText: "free($1);",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Free allocated memory.",
+                },
+                {
+                  label: "calloc",
+                  kind: monaco.languages.CompletionItemKind.Function,
+                  insertText: "calloc(${1:num}, sizeof(${2:type}))",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Allocate and zero memory.",
+                },
+                // String functions
+                {
+                  label: "strlen",
+                  kind: monaco.languages.CompletionItemKind.Function,
+                  insertText: "strlen($1)",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Get string length.",
+                },
+                {
+                  label: "strcpy",
+                  kind: monaco.languages.CompletionItemKind.Function,
+                  insertText: "strcpy(${1:dest}, ${2:src});",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Copy string.",
+                },
+                {
+                  label: "strcmp",
+                  kind: monaco.languages.CompletionItemKind.Function,
+                  insertText: "strcmp(${1:str1}, ${2:str2})",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Compare strings.",
+                },
+                {
+                  label: "strcat",
+                  kind: monaco.languages.CompletionItemKind.Function,
+                  insertText: "strcat(${1:dest}, ${2:src});",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Concatenate strings.",
+                },
+                // Structures
+                {
+                  label: "struct",
+                  kind: monaco.languages.CompletionItemKind.Keyword,
+                  insertText: "struct ${1:StructName} {\n    ${2:type} ${3:member};\n    $0\n};",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Structure definition.",
+                },
+                {
+                  label: "typedef",
+                  kind: monaco.languages.CompletionItemKind.Keyword,
+                  insertText: "typedef ${1:existing_type} ${2:new_name};",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Type definition.",
+                },
+                // Common includes
+                {
+                  label: "#include <stdio.h>",
+                  kind: monaco.languages.CompletionItemKind.Module,
+                  insertText: "#include <stdio.h>",
+                  documentation: "Standard I/O library.",
+                },
+                {
+                  label: "#include <stdlib.h>",
+                  kind: monaco.languages.CompletionItemKind.Module,
+                  insertText: "#include <stdlib.h>",
+                  documentation: "Standard library.",
+                },
+                {
+                  label: "#include <string.h>",
+                  kind: monaco.languages.CompletionItemKind.Module,
+                  insertText: "#include <string.h>",
+                  documentation: "String handling library.",
+                },
+                {
+                  label: "#include <math.h>",
+                  kind: monaco.languages.CompletionItemKind.Module,
+                  insertText: "#include <math.h>",
+                  documentation: "Math library.",
+                },
               ],
             };
           },
-        });
-        monaco.languages.registerCompletionItemProvider("typescript", {
+        });        monaco.languages.registerCompletionItemProvider("javascript", {
           provideCompletionItems: () => {
             return {
               suggestions: [
+                // Console methods
                 {
                   label: "console.log",
                   kind: monaco.languages.CompletionItemKind.Function,
@@ -550,6 +1061,265 @@
                     monaco.languages.CompletionItemInsertTextRule
                       .InsertAsSnippet,
                   documentation: "Log output to console.",
+                },
+                {
+                  label: "console.error",
+                  kind: monaco.languages.CompletionItemKind.Function,
+                  insertText: "console.error($1);",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Log error to console.",
+                },
+                {
+                  label: "console.warn",
+                  kind: monaco.languages.CompletionItemKind.Function,
+                  insertText: "console.warn($1);",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Log warning to console.",
+                },
+                // Variables and functions
+                {
+                  label: "function",
+                  kind: monaco.languages.CompletionItemKind.Keyword,
+                  insertText: "function ${1:name}(${2:parameters}) {\n    $0\n}",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Function declaration.",
+                },
+                {
+                  label: "arrow function",
+                  kind: monaco.languages.CompletionItemKind.Snippet,
+                  insertText: "(${1:parameters}) => {\n    $0\n}",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Arrow function.",
+                },
+                {
+                  label: "const",
+                  kind: monaco.languages.CompletionItemKind.Keyword,
+                  insertText: "const ${1:name} = $2;",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Constant declaration.",
+                },
+                {
+                  label: "let",
+                  kind: monaco.languages.CompletionItemKind.Keyword,
+                  insertText: "let ${1:name} = $2;",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Variable declaration.",
+                },
+                {
+                  label: "var",
+                  kind: monaco.languages.CompletionItemKind.Keyword,
+                  insertText: "var ${1:name} = $2;",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Variable declaration (function-scoped).",
+                },
+                // Control structures
+                {
+                  label: "for",
+                  kind: monaco.languages.CompletionItemKind.Keyword,
+                  insertText: "for (let ${1:i} = 0; ${1:i} < ${2:length}; ${1:i}++) {\n    $0\n}",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "For loop.",
+                },
+                {
+                  label: "for...of",
+                  kind: monaco.languages.CompletionItemKind.Keyword,
+                  insertText: "for (const ${1:item} of ${2:iterable}) {\n    $0\n}",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "For...of loop.",
+                },
+                {
+                  label: "for...in",
+                  kind: monaco.languages.CompletionItemKind.Keyword,
+                  insertText: "for (const ${1:key} in ${2:object}) {\n    $0\n}",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "For...in loop.",
+                },
+                {
+                  label: "while",
+                  kind: monaco.languages.CompletionItemKind.Keyword,
+                  insertText: "while (${1:condition}) {\n    $0\n}",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "While loop.",
+                },
+                {
+                  label: "if",
+                  kind: monaco.languages.CompletionItemKind.Keyword,
+                  insertText: "if (${1:condition}) {\n    $0\n}",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "If statement.",
+                },
+                {
+                  label: "else",
+                  kind: monaco.languages.CompletionItemKind.Keyword,
+                  insertText: "else {\n    $0\n}",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Else statement.",
+                },
+                {
+                  label: "switch",
+                  kind: monaco.languages.CompletionItemKind.Keyword,
+                  insertText: "switch (${1:expression}) {\n    case ${2:value}:\n        $0\n        break;\n    default:\n        break;\n}",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Switch statement.",
+                },
+                // Exception handling
+                {
+                  label: "try",
+                  kind: monaco.languages.CompletionItemKind.Keyword,
+                  insertText: "try {\n    $0\n} catch (error) {\n    console.error(error);\n}",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Try-catch block.",
+                },
+                // Objects and classes
+                {
+                  label: "class",
+                  kind: monaco.languages.CompletionItemKind.Keyword,
+                  insertText: "class ${1:ClassName} {\n    constructor(${2:parameters}) {\n        $0\n    }\n}",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Class definition.",
+                },
+                {
+                  label: "object",
+                  kind: monaco.languages.CompletionItemKind.Snippet,
+                  insertText: "{\n    ${1:key}: ${2:value},\n    $0\n}",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Object literal.",
+                },
+                // Array methods
+                {
+                  label: "forEach",
+                  kind: monaco.languages.CompletionItemKind.Method,
+                  insertText: "forEach((${1:item}) => {\n    $0\n})",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Array forEach method.",
+                },
+                {
+                  label: "map",
+                  kind: monaco.languages.CompletionItemKind.Method,
+                  insertText: "map((${1:item}) => {\n    return $0;\n})",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Array map method.",
+                },
+                {
+                  label: "filter",
+                  kind: monaco.languages.CompletionItemKind.Method,
+                  insertText: "filter((${1:item}) => {\n    return $0;\n})",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Array filter method.",
+                },
+                {
+                  label: "reduce",
+                  kind: monaco.languages.CompletionItemKind.Method,
+                  insertText: "reduce((${1:acc}, ${2:item}) => {\n    return $0;\n}, ${3:initialValue})",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Array reduce method.",
+                },
+                // Async/Await
+                {
+                  label: "async function",
+                  kind: monaco.languages.CompletionItemKind.Keyword,
+                  insertText: "async function ${1:name}(${2:parameters}) {\n    $0\n}",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Async function declaration.",
+                },
+                {
+                  label: "await",
+                  kind: monaco.languages.CompletionItemKind.Keyword,
+                  insertText: "await $1",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Await expression.",
+                },
+                {
+                  label: "Promise",
+                  kind: monaco.languages.CompletionItemKind.Class,
+                  insertText: "new Promise((resolve, reject) => {\n    $0\n})",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Promise constructor.",
+                },
+                // Common built-in methods
+                {
+                  label: "setTimeout",
+                  kind: monaco.languages.CompletionItemKind.Function,
+                  insertText: "setTimeout(() => {\n    $0\n}, ${1:1000});",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Set timeout.",
+                },
+                {
+                  label: "setInterval",
+                  kind: monaco.languages.CompletionItemKind.Function,
+                  insertText: "setInterval(() => {\n    $0\n}, ${1:1000});",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Set interval.",
+                },
+                {
+                  label: "JSON.parse",
+                  kind: monaco.languages.CompletionItemKind.Function,
+                  insertText: "JSON.parse($1)",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Parse JSON string.",
+                },
+                {
+                  label: "JSON.stringify",
+                  kind: monaco.languages.CompletionItemKind.Function,
+                  insertText: "JSON.stringify($1)",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Convert to JSON string.",
                 },
               ],
             };
