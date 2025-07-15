@@ -32,11 +32,10 @@
         transform: scale(1);
       }      /* Smooth transitions for all elements */
       body, .max-w-3xl, #title, #subtitle, #languageLabel, #inputLabel, #outputLabel,
-      #language, #stdinInput, #output, #themeToggle, #editor {
+      #language, #stdinInput, #output, #themeToggle, #liveOutputToggle, #editor {
         transition: all 0.2s ease;
       }
-      
-      /* Custom syntax error styling */
+        /* Custom syntax error styling */
       .monaco-editor .squiggly-error {
         background: url("data:image/svg+xml,%3csvg width='6' height='3' viewBox='0 0 6 3' xmlns='http://www.w3.org/2000/svg'%3e%3cpath d='m0 3 l2 -2 l1 0 l2 2 l1 0' stroke='%23ff6b6b' fill='none' stroke-width='1'/%3e%3c/svg%3e") repeat-x bottom left;
       }
@@ -50,6 +49,35 @@
       
       .monaco-editor .hover-contents .markdown-hover {
         color: #ff9999 !important;
+      }
+      
+      /* Live output animation */
+      .live-output-active {
+        position: relative;
+        overflow: hidden;
+      }
+      
+      .live-output-active::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: -100%;
+        width: 100%;
+        height: 2px;
+        background: linear-gradient(90deg, transparent, #00b7ff, transparent);
+        animation: liveOutputPulse 2s infinite;
+        z-index: 1;
+      }
+      
+      @keyframes liveOutputPulse {
+        0% { left: -100%; }
+        100% { left: 100%; }
+      }
+      
+      /* Live output text styling */
+      .live-output-text {
+        color: #00b7ff;
+        font-weight: 500;
       }
     </style>
   </head>  <body class="bg-[#1e2228]/[0.98]">
@@ -82,22 +110,33 @@
         >
           <span class="text-3xl">▶️</span>
         </button>
-        
-        <!-- Syntax Check Status Indicator -->
+          <!-- Syntax Check Status Indicator -->
         <div id="syntaxStatus" class="ml-3 flex items-center text-sm">
           <span id="syntaxIndicator" class="w-2 h-2 rounded-full bg-green-500 mr-2"></span>
           <span id="syntaxText" class="text-green-400">No errors</span>
         </div>
       </div>
       
-      <!-- Theme Toggle Button -->
-      <button
-        id="themeToggle"
-        class="bg-[#23272e] text-white rounded-md px-3 py-1.5 focus:outline-none ring-1 focus:ring-2 focus:ring-[#00b7ff] shadow-sm transition-colors hover:bg-[#2a2f36] flex items-center"
-        title="Toggle theme"
-      >
-        <span id="themeIcon" class="text-xl">🌙</span>
-      </button>
+      <div class="flex items-center space-x-3">
+        <!-- Live Output Toggle Button -->
+        <button
+          id="liveOutputToggle"
+          class="bg-[#23272e] text-white rounded-md px-3 py-1.5 focus:outline-none ring-1 focus:ring-2 focus:ring-[#00b7ff] shadow-sm transition-colors hover:bg-[#2a2f36] flex items-center"
+          title="Toggle live output"
+        >
+          <span id="liveOutputIcon" class="text-lg mr-2">⚡</span>
+          <span id="liveOutputText" class="text-sm">Live</span>
+        </button>
+        
+        <!-- Theme Toggle Button -->
+        <button
+          id="themeToggle"
+          class="bg-[#23272e] text-white rounded-md px-3 py-1.5 focus:outline-none ring-1 focus:ring-2 focus:ring-[#00b7ff] shadow-sm transition-colors hover:bg-[#2a2f36] flex items-center"
+          title="Toggle theme"
+        >
+          <span id="themeIcon" class="text-xl">🌙</span>
+        </button>
+      </div>
     </div>
     <div class="mb-4 flex items-start whitespace-nowrap">        <label for="stdinInput" id="inputLabel" class="font-bold text-gray-200 mr-3 mt-2"
             >Input :</label
@@ -1391,11 +1430,15 @@
         
         // Initialize syntax error highlighting
         initializeSyntaxErrorHighlighting();
-      });
-
-      // Syntax error highlighting functionality
+        
+        // Initialize live output
+        initializeLiveOutput();
+      });// Syntax error highlighting functionality
       let syntaxCheckTimeout;
-        function initializeSyntaxErrorHighlighting() {
+      let liveOutputTimeout;
+      let isLiveOutputEnabled = false;
+      
+      function initializeSyntaxErrorHighlighting() {
         // Listen for content changes in the editor
         editor.onDidChangeModelContent(() => {
           // Update status to checking
@@ -1406,6 +1449,14 @@
           syntaxCheckTimeout = setTimeout(() => {
             checkSyntaxErrors();
           }, 500); // Check after 500ms of no typing
+          
+          // Live output checking if enabled
+          if (isLiveOutputEnabled) {
+            clearTimeout(liveOutputTimeout);
+            liveOutputTimeout = setTimeout(() => {
+              runLiveOutput();
+            }, 1000); // Run after 1 second of no typing
+          }
         });
         
         // Initial syntax check
@@ -1600,8 +1651,101 @@
             }
           });
         }
+          return errors;
+      }
+      
+      // Live output functionality
+      function runLiveOutput() {
+        const code = editor.getValue();
+        const lang = document.getElementById("language").value;
+        const stdin = document.getElementById("stdinInput").value;
         
-        return errors;
+        if (!code.trim() || !isLiveOutputEnabled) {
+          return;
+        }
+        
+        // Only run live output for simple code without input() calls for Python
+        if (lang === 'python' && code.includes('input(')) {
+          return;
+        }
+          // Add live output indicator
+        const outputElement = document.getElementById("output");
+        const originalContent = outputElement.textContent;
+        outputElement.classList.add("live-output-active");
+        outputElement.innerHTML = '<span class="live-output-text">⚡ Live running...</span>';
+        
+        fetch("/run_code/", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-CSRFToken": (document.cookie.match(/csrftoken=([^;]+)/) || [])[1] || "",
+          },
+          body: JSON.stringify({ code: code, lang: lang, stdin: stdin }),
+        })
+        .then((response) => response.json())        .then((data) => {
+          if (isLiveOutputEnabled) { // Only update if still enabled
+            outputElement.classList.remove("live-output-active");
+            if (data.error) {
+              outputElement.innerHTML = '<span class="live-output-text">⚡ Live Error:</span>\n' + data.error;
+            } else {
+              outputElement.innerHTML = '<span class="live-output-text">⚡ Live Output:</span>\n' + (data.output || "No output.");
+            }
+          }
+        })        .catch((err) => {
+          if (isLiveOutputEnabled) {
+            outputElement.classList.remove("live-output-active");
+            outputElement.innerHTML = '<span class="live-output-text">⚡ Live Error:</span> ' + err;
+          }
+        });
+      }
+      
+      function toggleLiveOutput() {
+        isLiveOutputEnabled = !isLiveOutputEnabled;
+        const toggleButton = document.getElementById("liveOutputToggle");
+        const toggleIcon = document.getElementById("liveOutputIcon");
+        const toggleText = document.getElementById("liveOutputText");
+        const outputElement = document.getElementById("output");
+        
+        if (isLiveOutputEnabled) {
+          // Enable live output
+          toggleButton.classList.add("bg-[#00b7ff]", "text-white");
+          toggleButton.classList.remove("bg-[#23272e]");
+          toggleIcon.textContent = "⚡";
+          toggleText.textContent = "Live ON";
+          
+          // Run initial live output if there's code
+          if (editor.getValue().trim()) {
+            runLiveOutput();
+          }
+        } else {
+          // Disable live output
+          toggleButton.classList.remove("bg-[#00b7ff]");
+          toggleButton.classList.add("bg-[#23272e]");
+          toggleIcon.textContent = "⚡";
+          toggleText.textContent = "Live";
+          
+          // Clear live output if it was showing
+          if (outputElement.textContent.startsWith("⚡")) {
+            outputElement.textContent = "";
+          }
+        }
+        
+        // Save preference
+        localStorage.setItem("pycoder-live-output", isLiveOutputEnabled);
+      }
+      
+      function initializeLiveOutput() {
+        // Load saved preference
+        const savedPreference = localStorage.getItem("pycoder-live-output");
+        if (savedPreference === "true") {
+          isLiveOutputEnabled = true;
+          toggleLiveOutput(); // This will set the UI state
+          isLiveOutputEnabled = false; // Reset and call again to properly toggle
+          toggleLiveOutput();
+        }
+        
+        // Add event listener
+        document.getElementById("liveOutputToggle").addEventListener("click", toggleLiveOutput);
       }
 
       const langSymbolMap = {
@@ -1696,7 +1840,7 @@
         const inputLabel = document.getElementById("inputLabel");
         const outputLabel = document.getElementById("outputLabel");
         const editorContainer = document.getElementById("editor");
-        const syntaxStatus = document.getElementById("syntaxStatus");
+        const liveOutputToggle = document.getElementById("liveOutputToggle");
         
         if (isDarkTheme) {
           // Dark theme
@@ -1712,6 +1856,14 @@
           stdinInput.className = "bg-[#23272e] text-white rounded-md px-3 py-2 focus:outline-none ring-1 focus:ring-2 focus:ring-[#00b7ff] shadow-sm w-full resize-y min-h-[10px] max-h-10";
           output.className = "bg-[#1e1e1e] text-gray-200 p-4 rounded-lg h-[120px] border border-[#222] overflow-auto max-h-[400px] whitespace-pre-wrap break-words";
           themeToggle.className = "bg-[#23272e] text-white rounded-md px-3 py-1.5 focus:outline-none ring-1 focus:ring-2 focus:ring-[#00b7ff] shadow-sm transition-colors hover:bg-[#2a2f36] flex items-center";
+          
+          // Live output button theme (preserve active state)
+          if (isLiveOutputEnabled) {
+            liveOutputToggle.className = "bg-[#00b7ff] text-white rounded-md px-3 py-1.5 focus:outline-none ring-1 focus:ring-2 focus:ring-[#00b7ff] shadow-sm transition-colors hover:bg-[#0099cc] flex items-center";
+          } else {
+            liveOutputToggle.className = "bg-[#23272e] text-white rounded-md px-3 py-1.5 focus:outline-none ring-1 focus:ring-2 focus:ring-[#00b7ff] shadow-sm transition-colors hover:bg-[#2a2f36] flex items-center";
+          }
+          
           themeIcon.textContent = "🌙";
           
           // Update Monaco editor theme
@@ -1732,6 +1884,14 @@
           stdinInput.className = "bg-white text-gray-900 border border-gray-300 rounded-md px-3 py-2 focus:outline-none ring-1 focus:ring-2 focus:ring-blue-500 shadow-sm w-full resize-y min-h-[10px] max-h-10";
           output.className = "bg-gray-50 text-gray-900 p-4 rounded-lg h-[120px] border border-gray-300 overflow-auto max-h-[400px] whitespace-pre-wrap break-words";
           themeToggle.className = "bg-gray-200 text-gray-900 rounded-md px-3 py-1.5 focus:outline-none ring-1 focus:ring-2 focus:ring-blue-500 shadow-sm transition-colors hover:bg-gray-300 flex items-center";
+          
+          // Live output button theme (preserve active state)
+          if (isLiveOutputEnabled) {
+            liveOutputToggle.className = "bg-blue-500 text-white rounded-md px-3 py-1.5 focus:outline-none ring-1 focus:ring-2 focus:ring-blue-500 shadow-sm transition-colors hover:bg-blue-600 flex items-center";
+          } else {
+            liveOutputToggle.className = "bg-gray-200 text-gray-900 rounded-md px-3 py-1.5 focus:outline-none ring-1 focus:ring-2 focus:ring-blue-500 shadow-sm transition-colors hover:bg-gray-300 flex items-center";
+          }
+          
           themeIcon.textContent = "☀️";
           
           // Update Monaco editor theme
@@ -1756,37 +1916,38 @@
         const newTheme = isDarkTheme ? 'dark' : 'light';
         createThemeTransition(this, newTheme);
         localStorage.setItem("pycoder-theme", newTheme);
-      });
-
-      document.getElementById("runCode").addEventListener("click", function () {
+      });      document.getElementById("runCode").addEventListener("click", function () {
         const code = editor.getValue();
         const lang = document.getElementById("language").value;
         const stdin = document.getElementById("stdinInput").value;
-        document.getElementById("output").textContent = "Running...";
-        {
-          fetch("/run_code/", {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              "X-CSRFToken":
-                (document.cookie.match(/csrftoken=([^;]+)/) || [])[1] || "",
-            },
-            body: JSON.stringify({ code: code, lang: lang, stdin: stdin }),
-          })
-            .then((response) => response.json())
-            .then((data) => {
-              if (data.error) {
-                document.getElementById("output").textContent =
-                  "Error: " + data.error;
-              } else {
-                document.getElementById("output").textContent =
-                  data.output || data.error || "No output.";
-              }
-            })
-            .catch((err) => {
-              document.getElementById("output").textContent = "Error: " + err;
-            });
+        const outputElement = document.getElementById("output");
+          // Clear live output indicator if it was showing
+        if (outputElement.textContent.startsWith("⚡")) {
+          outputElement.textContent = "";
         }
+        outputElement.classList.remove("live-output-active");
+        outputElement.textContent = "Running...";
+        
+        fetch("/run_code/", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-CSRFToken":
+              (document.cookie.match(/csrftoken=([^;]+)/) || [])[1] || "",
+          },
+          body: JSON.stringify({ code: code, lang: lang, stdin: stdin }),
+        })
+          .then((response) => response.json())
+          .then((data) => {
+            if (data.error) {
+              outputElement.textContent = "Error: " + data.error;
+            } else {
+              outputElement.textContent = data.output || data.error || "No output.";
+            }
+          })
+          .catch((err) => {
+            outputElement.textContent = "Error: " + err;
+          });
       });
     </script>
   </body>
