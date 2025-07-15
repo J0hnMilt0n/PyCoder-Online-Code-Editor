@@ -73,11 +73,89 @@
         0% { left: -100%; }
         100% { left: 100%; }
       }
-      
-      /* Live output text styling */
+        /* Live output text styling */
       .live-output-text {
         color: #00b7ff;
         font-weight: 500;
+      }
+        /* Memory visualization styling */
+      .memory-segment {
+        transition: all 0.3s ease;
+        position: relative;
+        overflow: hidden;
+      }
+      
+      .memory-segment:hover {
+        transform: scale(1.02);
+        box-shadow: 0 8px 25px rgba(0, 0, 0, 0.3);
+      }
+      
+      .memory-segment::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: -100%;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent);
+        transition: left 0.5s ease;
+      }
+      
+      .memory-segment:hover::before {
+        left: 100%;
+      }
+      
+      .memory-arrow {
+        display: flex;
+        align-items: center;
+        opacity: 0.7;
+        transition: opacity 0.3s ease;
+      }
+      
+      .memory-arrow:hover {
+        opacity: 1;
+      }
+      
+      /* Memory usage animation */
+      .memory-usage-bar {
+        height: 4px;
+        background: rgba(255, 255, 255, 0.2);
+        border-radius: 2px;
+        overflow: hidden;
+        margin-top: 8px;
+      }
+      
+      .memory-usage-fill {
+        height: 100%;
+        background: linear-gradient(90deg, rgba(255,255,255,0.6), rgba(255,255,255,0.3));
+        border-radius: 2px;
+        width: 0%;
+        transition: width 0.8s ease;
+      }
+      
+      /* Memory segment size animation */
+      .memory-segment.active {
+        animation: memoryPulse 1s ease-in-out;
+      }
+      
+      @keyframes memoryPulse {
+        0%, 100% { transform: scale(1); }
+        50% { transform: scale(1.02); }
+      }
+      
+      /* Memory statistics animation */
+      .stat-value {
+        transition: all 0.3s ease;
+      }
+      
+      .stat-value.updated {
+        animation: statUpdate 0.6s ease;
+      }
+      
+      @keyframes statUpdate {
+        0% { transform: scale(1); }
+        50% { transform: scale(1.1); color: #00b7ff; }
+        100% { transform: scale(1); }
       }
     </style>
   </head>  <body class="bg-[#1e2228]/[0.98]">
@@ -150,13 +228,79 @@
         id="editor"
         class="rounded-lg border border-[#222] bg-[#23272e]"
         style="height: 150px"
-    ></div>
-    <div class="mt-6">
+    ></div>    <div class="mt-6">
         <h3 id="outputLabel" class="font-semibold text-white mb-2">Output:</h3>
         <pre
             id="output"
-            class="bg-[#1e1e1e] text-gray-200 p-4 rounded-lg h-[120px] border border-[#222] overflow-x-auto whitespace-pre-wrap break-words"
+            class="bg-[#1e1e1e] text-gray-200 p-4 rounded-lg h-[120px] border border-[#222] overflow-auto max-h-[400px] whitespace-pre-wrap break-words"
         ></pre>
+    </div>
+
+    <!-- Memory Visualization Section -->
+    <div class="mt-6" id="memorySection" style="display: none;">        <h3 id="memoryLabel" class="font-semibold text-white mb-2 flex items-center">
+            <span class="mr-2">🧠</span>Memory Layout:
+        </h3>
+        <div id="memoryVisualization" class="bg-[#1e1e1e] border border-[#222] rounded-lg p-4">
+            <!-- Memory Layout Container -->
+            <div class="flex flex-col space-y-4">                <!-- Memory Diagram -->
+                <div class="grid grid-cols-2 gap-4 md:grid-cols-4">                    <!-- Stack Segment -->
+                    <div id="stackSegment" class="memory-segment bg-gradient-to-r from-blue-500 to-blue-600 text-white px-4 py-3 rounded-lg shadow-md border border-blue-400">
+                        <div class="flex justify-between items-center">
+                            <span class="font-bold">Stack</span>
+                            <span id="stackSize" class="text-sm opacity-80">0 KB</span>                        </div>
+                        <div class="text-xs mt-1 opacity-70">Local Variables:</div>
+                        <div id="stackVariables" class="text-xs mt-1 font-mono">Write code to see variables</div>
+                    </div>
+                    
+                    <!-- Heap Segment -->
+                    <div id="heapSegment" class="memory-segment bg-gradient-to-r from-green-500 to-green-600 text-white px-4 py-3 rounded-lg shadow-md border border-green-400">
+                        <div class="flex justify-between items-center">
+                            <span class="font-bold">Heap</span>
+                            <span id="heapSize" class="text-sm opacity-80">0 KB</span>                        </div>
+                        <div class="text-xs mt-1 opacity-70">Dynamic Objects:</div>
+                        <div id="heapVariables" class="text-xs mt-1 font-mono">Write code to see objects</div>
+                    </div>
+                    
+                    <!-- Data Segment -->
+                    <div id="dataSegment" class="memory-segment bg-gradient-to-r from-purple-500 to-purple-600 text-white px-4 py-3 rounded-lg shadow-md border border-purple-400">
+                        <div class="flex justify-between items-center">
+                            <span class="font-bold">Data Segment</span>
+                            <span id="dataSize" class="text-sm opacity-80">0 KB</span>                        </div>
+                        <div class="text-xs mt-1 opacity-70">Global & Static Variables:</div>
+                        <div id="dataVariables" class="text-xs mt-1 font-mono">Write code to see globals</div>
+                    </div>
+                    
+                    <!-- Code Segment -->
+                    <div id="codeSegment" class="memory-segment bg-gradient-to-r from-orange-500 to-orange-600 text-white px-4 py-3 rounded-lg shadow-md border border-orange-400">
+                        <div class="flex justify-between items-center">
+                            <span class="font-bold">Code Segment</span>
+                            <span id="codeSize" class="text-sm opacity-80">0 KB</span>                        </div>
+                        <div class="text-xs mt-1 opacity-70">Functions & Classes:</div>
+                        <div id="codeVariables" class="text-xs mt-1 font-mono">Write code to see functions</div>
+                    </div>
+                </div>
+                
+                <!-- Memory Statistics -->
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mt-4">
+                    <div class="bg-[#23272e] rounded-lg p-3 text-center">
+                        <div class="text-lg font-bold text-blue-400" id="totalMemory">0 KB</div>
+                        <div class="text-xs text-gray-400">Total Used</div>
+                    </div>
+                    <div class="bg-[#23272e] rounded-lg p-3 text-center">
+                        <div class="text-lg font-bold text-green-400" id="peakMemory">0 KB</div>
+                        <div class="text-xs text-gray-400">Peak Usage</div>
+                    </div>
+                    <div class="bg-[#23272e] rounded-lg p-3 text-center">
+                        <div class="text-lg font-bold text-purple-400" id="executionTime">0 ms</div>
+                        <div class="text-xs text-gray-400">Execution Time</div>
+                    </div>
+                    <div class="bg-[#23272e] rounded-lg p-3 text-center">
+                        <div class="text-lg font-bold text-orange-400" id="memoryEfficiency">100%</div>
+                        <div class="text-xs text-gray-400">Efficiency</div>
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
 
     <!-- Monaco Editor CDN -->
@@ -1430,9 +1574,11 @@
         
         // Initialize syntax error highlighting
         initializeSyntaxErrorHighlighting();
-        
-        // Initialize live output
+          // Initialize live output
         initializeLiveOutput();
+        
+        // Initialize memory visualization
+        initializeMemoryVisualization();
       });// Syntax error highlighting functionality
       let syntaxCheckTimeout;
       let liveOutputTimeout;
@@ -1690,8 +1836,16 @@
             } else {
               outputElement.innerHTML = '<span class="live-output-text">⚡ Live Output:</span>\n' + (data.output || "No output.");
             }
+              // Update memory visualization for live output
+            const language = document.getElementById("language").value;
+            const codeLength = editor.getValue().length;
+            const memoryData = generateMockMemoryData(language, codeLength);
+            updateMemoryVisualization(memoryData);
+            
+            // Update variable displays
+            updateVariableDisplays();
           }
-        })        .catch((err) => {
+        }).catch((err) => {
           if (isLiveOutputEnabled) {
             outputElement.classList.remove("live-output-active");
             outputElement.innerHTML = '<span class="live-output-text">⚡ Live Error:</span> ' + err;
@@ -1743,9 +1897,201 @@
           isLiveOutputEnabled = false; // Reset and call again to properly toggle
           toggleLiveOutput();
         }
-        
-        // Add event listener
+          // Add event listener
         document.getElementById("liveOutputToggle").addEventListener("click", toggleLiveOutput);
+      }      // Memory visualization functionality
+      function initializeMemoryVisualization() {
+        // Load saved preference
+        const savedPreference = localStorage.getItem("pycoder-memory-viz");
+        if (savedPreference === "true") {
+          showMemoryVisualization();
+        }
+      }
+        function toggleMemoryVisualization() {
+        const memorySection = document.getElementById("memorySection");
+        
+        if (memorySection.style.display === "none") {
+          showMemoryVisualization();
+        } else {
+          hideMemoryVisualization();
+        }
+      }
+      
+      function showMemoryVisualization() {
+        const memorySection = document.getElementById("memorySection");
+        
+        memorySection.style.display = "block";
+        localStorage.setItem("pycoder-memory-viz", "true");
+        
+        // Animate memory segments on show
+        setTimeout(() => {
+          animateMemorySegments();
+        }, 100);
+      }
+      
+      function hideMemoryVisualization() {
+        const memorySection = document.getElementById("memorySection");
+        
+        memorySection.style.display = "none";
+        localStorage.setItem("pycoder-memory-viz", "false");
+      }
+      
+      function updateMemoryVisualization(memoryData) {
+        // Show memory section if hidden and there's data
+        if (memoryData && Object.keys(memoryData).length > 0) {
+          showMemoryVisualization();
+        }
+        
+        // Update memory segments
+        updateMemorySegment('stack', memoryData.stack || {});
+        updateMemorySegment('heap', memoryData.heap || {});
+        updateMemorySegment('data', memoryData.data || {});
+        updateMemorySegment('code', memoryData.code || {});
+        
+        // Update statistics
+        updateMemoryStatistics(memoryData.stats || {});
+        
+        // Animate segments
+        animateMemorySegments();
+      }
+        function updateMemorySegment(type, data) {
+        const segment = document.getElementById(type + 'Segment');
+        const sizeElement = document.getElementById(type + 'Size');
+        
+        // Update size
+        const size = data.size || 0;
+        if (sizeElement) {
+          sizeElement.textContent = formatBytes(size);
+        }
+        
+        // Since we removed the details elements and now only show variables,
+        // we don't need to update details here anymore
+        
+        // Add usage bar
+        let usageBar = segment ? segment.querySelector('.memory-usage-bar') : null;
+        if (segment && !usageBar) {
+          usageBar = document.createElement('div');
+          usageBar.className = 'memory-usage-bar';
+          usageBar.innerHTML = '<div class="memory-usage-fill"></div>';
+          segment.appendChild(usageBar);
+        }
+        
+        const fill = usageBar.querySelector('.memory-usage-fill');
+        const percentage = Math.min((size / (data.maxSize || 1024)) * 100, 100);
+        fill.style.width = percentage + '%';
+        
+        // Trigger animation
+        segment.classList.add('active');
+        setTimeout(() => segment.classList.remove('active'), 1000);
+      }
+      
+      function updateMemoryStatistics(stats) {
+        const elements = {
+          totalMemory: document.getElementById('totalMemory'),
+          peakMemory: document.getElementById('peakMemory'),
+          executionTime: document.getElementById('executionTime'),
+          memoryEfficiency: document.getElementById('memoryEfficiency')
+        };
+        
+        // Update values with animation
+        Object.entries({
+          totalMemory: formatBytes(stats.total || 0),
+          peakMemory: formatBytes(stats.peak || 0),
+          executionTime: (stats.executionTime || 0) + ' ms',
+          memoryEfficiency: Math.round(stats.efficiency || 100) + '%'
+        }).forEach(([key, value]) => {
+          const element = elements[key];
+          if (element) {
+            element.textContent = value;
+            element.classList.add('updated');
+            setTimeout(() => element.classList.remove('updated'), 600);
+          }
+        });
+      }
+      
+      function animateMemorySegments() {
+        const segments = document.querySelectorAll('.memory-segment');
+        segments.forEach((segment, index) => {
+          setTimeout(() => {
+            segment.style.opacity = '0';
+            segment.style.transform = 'translateX(-20px)';
+            setTimeout(() => {
+              segment.style.transition = 'all 0.5s ease';
+              segment.style.opacity = '1';
+              segment.style.transform = 'translateX(0)';
+            }, 50);
+          }, index * 100);
+        });
+      }
+      
+      function formatBytes(bytes) {
+        if (bytes === 0) return '0 B';
+        const k = 1024;
+        const sizes = ['B', 'KB', 'MB', 'GB'];
+        const i = Math.floor(Math.log(bytes) / Math.log(k));
+        return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+      }
+      
+      function generateMockMemoryData(language, codeLength) {
+        // Generate realistic mock memory data based on language and code
+        const baseCodeSize = Math.max(codeLength * 2, 512); // Minimum 512 bytes
+        const dataSize = Math.floor(Math.random() * 256) + 128;
+        const stackSize = Math.floor(Math.random() * 512) + 256;
+        const heapSize = language === 'python' ? Math.floor(Math.random() * 1024) + 512 : 
+                         language === 'java' ? Math.floor(Math.random() * 2048) + 1024 : 
+                         Math.floor(Math.random() * 512) + 128;
+        
+        return {
+          stack: {
+            size: stackSize,
+            maxSize: 8192,
+            details: [
+              'main() frame: 64B',
+              'local variables: ' + Math.floor(stackSize * 0.6) + 'B',
+              'return addresses: ' + Math.floor(stackSize * 0.4) + 'B'
+            ]
+          },
+          heap: {
+            size: heapSize,
+            maxSize: 16384,
+            details: language === 'python' ? [
+              'Objects: ' + Math.floor(heapSize * 0.7) + 'B',
+              'Strings: ' + Math.floor(heapSize * 0.2) + 'B',
+              'Lists/Dicts: ' + Math.floor(heapSize * 0.1) + 'B'
+            ] : language === 'java' ? [
+              'Objects: ' + Math.floor(heapSize * 0.6) + 'B',
+              'Arrays: ' + Math.floor(heapSize * 0.3) + 'B',
+              'Strings: ' + Math.floor(heapSize * 0.1) + 'B'
+            ] : [
+              'malloc(): ' + Math.floor(heapSize * 0.8) + 'B',
+              'free space: ' + Math.floor(heapSize * 0.2) + 'B'
+            ]
+          },
+          data: {
+            size: dataSize,
+            maxSize: 2048,
+            details: [
+              'Global vars: ' + Math.floor(dataSize * 0.6) + 'B',
+              'Static vars: ' + Math.floor(dataSize * 0.3) + 'B',
+              'Constants: ' + Math.floor(dataSize * 0.1) + 'B'
+            ]
+          },
+          code: {
+            size: baseCodeSize,
+            maxSize: 4096,
+            details: [
+              'Instructions: ' + Math.floor(baseCodeSize * 0.8) + 'B',
+              'Constants: ' + Math.floor(baseCodeSize * 0.1) + 'B',
+              'Metadata: ' + Math.floor(baseCodeSize * 0.1) + 'B'
+            ]
+          },
+          stats: {
+            total: stackSize + heapSize + dataSize + baseCodeSize,
+            peak: Math.floor((stackSize + heapSize + dataSize + baseCodeSize) * 1.2),
+            executionTime: Math.floor(Math.random() * 100) + 50,
+            efficiency: Math.floor(Math.random() * 20) + 80
+          }
+        };
       }
 
       const langSymbolMap = {
@@ -1839,8 +2185,10 @@
         const languageLabel = document.getElementById("languageLabel");
         const inputLabel = document.getElementById("inputLabel");
         const outputLabel = document.getElementById("outputLabel");
+        const memoryLabel = document.getElementById("memoryLabel");
         const editorContainer = document.getElementById("editor");
         const liveOutputToggle = document.getElementById("liveOutputToggle");
+        const memoryVisualization = document.getElementById("memoryVisualization");
         
         if (isDarkTheme) {
           // Dark theme
@@ -1851,7 +2199,9 @@
           languageLabel.className = "font-bold text-gray-200 mr-3 flex items-center";
           inputLabel.className = "font-bold text-gray-200 mr-3 mt-2";
           outputLabel.className = "font-semibold text-white mb-2";
+          if (memoryLabel) memoryLabel.className = "font-semibold text-white mb-2 flex items-center";
           editorContainer.className = "rounded-lg border border-[#222] bg-[#23272e]";
+          if (memoryVisualization) memoryVisualization.className = "bg-[#1e1e1e] border border-[#222] rounded-lg p-4";
           languageSelect.className = "bg-[#23272e] text-white rounded-md px-3 py-1.5 focus:outline-none ring-1 focus:ring-2 focus:ring-[#00b7ff] shadow-sm appearance-none";
           stdinInput.className = "bg-[#23272e] text-white rounded-md px-3 py-2 focus:outline-none ring-1 focus:ring-2 focus:ring-[#00b7ff] shadow-sm w-full resize-y min-h-[10px] max-h-10";
           output.className = "bg-[#1e1e1e] text-gray-200 p-4 rounded-lg h-[120px] border border-[#222] overflow-auto max-h-[400px] whitespace-pre-wrap break-words";
@@ -1879,7 +2229,9 @@
           languageLabel.className = "font-bold text-gray-700 mr-3 flex items-center";
           inputLabel.className = "font-bold text-gray-700 mr-3 mt-2";
           outputLabel.className = "font-semibold text-gray-900 mb-2";
+          if (memoryLabel) memoryLabel.className = "font-semibold text-gray-900 mb-2 flex items-center";
           editorContainer.className = "rounded-lg border border-gray-300 bg-white";
+          if (memoryVisualization) memoryVisualization.className = "bg-gray-50 border border-gray-300 rounded-lg p-4";
           languageSelect.className = "bg-white text-gray-900 border border-gray-300 rounded-md px-3 py-1.5 focus:outline-none ring-1 focus:ring-2 focus:ring-blue-500 shadow-sm appearance-none";
           stdinInput.className = "bg-white text-gray-900 border border-gray-300 rounded-md px-3 py-2 focus:outline-none ring-1 focus:ring-2 focus:ring-blue-500 shadow-sm w-full resize-y min-h-[10px] max-h-10";
           output.className = "bg-gray-50 text-gray-900 p-4 rounded-lg h-[120px] border border-gray-300 overflow-auto max-h-[400px] whitespace-pre-wrap break-words";
@@ -1937,18 +2289,238 @@
           },
           body: JSON.stringify({ code: code, lang: lang, stdin: stdin }),
         })
-          .then((response) => response.json())
-          .then((data) => {
+          .then((response) => response.json())          .then((data) => {
             if (data.error) {
               outputElement.textContent = "Error: " + data.error;
             } else {
               outputElement.textContent = data.output || data.error || "No output.";
             }
+              // Update memory visualization with mock data
+            const language = document.getElementById("language").value;
+            const codeLength = editor.getValue().length;
+            const memoryData = generateMockMemoryData(language, codeLength);
+            updateMemoryVisualization(memoryData);
+            
+            // Update variable displays
+            updateVariableDisplays();
           })
           .catch((err) => {
             outputElement.textContent = "Error: " + err;
-          });
-      });
+          });      });
+
+      // Function to extract variables from user code
+      function extractVariablesFromCode(code, language) {
+        if (!code || code.trim() === '') {
+          return {
+            stack: ['No variables found'],
+            heap: ['No objects found'],
+            data: ['No global/static found'],
+            code: ['No functions found']
+          };
+        }        const variables = { stack: [], heap: [], data: [], code: [] };
+
+        try {
+          const lines = code.split('\n');
+          let insideFunction = false;
+          let indentLevel = 0;
+            if (language === 'python') {
+            let insideClass = false;
+            let className = '';
+            
+            lines.forEach(line => {
+              const trimmed = line.trim();
+              const leadingSpaces = line.length - line.trimLeft().length;
+              
+              // Track if we're inside a class
+              if (trimmed.startsWith('class ')) {
+                insideClass = true;
+                const classMatch = trimmed.match(/class\s+([a-zA-Z_][a-zA-Z0-9_]*)/);
+                className = classMatch ? classMatch[1] : '';
+                indentLevel = leadingSpaces;
+              } else if (trimmed.startsWith('def ')) {
+                insideFunction = true;
+                indentLevel = leadingSpaces;
+              } else if ((insideFunction || insideClass) && leadingSpaces <= indentLevel && trimmed !== '') {
+                if (insideClass && leadingSpaces <= indentLevel) {
+                  insideClass = false;
+                  className = '';
+                }
+                if (insideFunction && leadingSpaces <= indentLevel) {
+                  insideFunction = false;
+                }
+              }
+              
+              // Variable assignments
+              const varMatch = trimmed.match(/^([a-zA-Z_][a-zA-Z0-9_]*)\s*=/);
+              const selfVarMatch = trimmed.match(/^self\.([a-zA-Z_][a-zA-Z0-9_]*)\s*=/);
+              
+              if (selfVarMatch) {
+                // Instance variables (self.attribute = value) go to heap
+                const varName = 'self.' + selfVarMatch[1];
+                if (!variables.heap.includes(varName)) {
+                  variables.heap.push(varName);
+                }
+              } else if (varMatch && !trimmed.includes('def ')) {
+                const varName = varMatch[1];
+                
+                // Check if it's a heap object (objects, lists, dicts, class instances)
+                if (trimmed.includes('[') || trimmed.includes('list(') || 
+                    trimmed.includes('{') || trimmed.includes('dict(') ||
+                    trimmed.includes('()') || // Class instantiation or function calls returning objects
+                    trimmed.match(/=\s*[A-Z][a-zA-Z0-9_]*\s*\(/) || // Class instantiation pattern
+                    trimmed.includes('open(') || trimmed.includes('range(')) {
+                  if (!variables.heap.includes(varName)) {
+                    variables.heap.push(varName);
+                  }
+                } else {
+                  // Categorize as local (stack) or global (data) based on function context
+                  if (insideFunction) {
+                    if (!variables.stack.includes(varName)) {
+                      variables.stack.push(varName);
+                    }
+                  } else {
+                    if (!variables.data.includes(varName)) {
+                      variables.data.push(varName);
+                    }
+                  }
+                }
+              }
+              
+              // Functions
+              const func = trimmed.match(/def\s+([a-zA-Z_][a-zA-Z0-9_]*)/);
+              if (func && !variables.code.includes(func[1] + '()')) {
+                variables.code.push(func[1] + '()');
+              }
+              
+              // Classes
+              const classMatch = trimmed.match(/class\s+([a-zA-Z_][a-zA-Z0-9_]*)/);
+              if (classMatch && !variables.code.includes(classMatch[1])) {
+                variables.code.push(classMatch[1]);
+              }
+            });          } else if (language === 'javascript') {
+            lines.forEach(line => {
+              const trimmed = line.trim();
+              
+              // Track if we're inside a function (basic check)
+              if (trimmed.includes('function ') || trimmed.includes('=>')) {
+                insideFunction = true;
+              } else if (trimmed === '}' && insideFunction) {
+                insideFunction = false;
+              }
+              
+              // Object property assignments (obj.prop = value)
+              const objPropMatch = trimmed.match(/([a-zA-Z_$][a-zA-Z0-9_$]*)\.([a-zA-Z_$][a-zA-Z0-9_$]*)\s*=/);
+              if (objPropMatch) {
+                const objName = objPropMatch[1] + '.' + objPropMatch[2];
+                if (!variables.heap.includes(objName)) {
+                  variables.heap.push(objName);
+                }
+              }
+              
+              // Variable declarations
+              const jsVar = trimmed.match(/(?:let|const|var)\s+([a-zA-Z_$][a-zA-Z0-9_$]*)/);
+              if (jsVar) {
+                const varName = jsVar[1];
+                
+                // Check if it's a heap object (arrays, objects, class instances)
+                if (trimmed.includes('[') || trimmed.includes('{') || 
+                    trimmed.includes('new ') || trimmed.includes('()') ||
+                    trimmed.match(/=\s*[A-Z][a-zA-Z0-9_$]*\s*\(/)) { // Constructor pattern
+                  if (!variables.heap.includes(varName)) {
+                    variables.heap.push(varName);
+                  }
+                } else {
+                  // Categorize based on scope and declaration type
+                  if (trimmed.startsWith('var ') && !insideFunction) {
+                    // var at global scope
+                    if (!variables.data.includes(varName)) {
+                      variables.data.push(varName);
+                    }
+                  } else if (insideFunction) {
+                    // Inside function = local
+                    if (!variables.stack.includes(varName)) {
+                      variables.stack.push(varName);
+                    }
+                  } else {
+                    // let/const at global scope = global
+                    if (!variables.data.includes(varName)) {
+                      variables.data.push(varName);
+                    }
+                  }
+                }
+              }
+              
+              // Functions
+              const jsFunc = trimmed.match(/function\s+([a-zA-Z_$][a-zA-Z0-9_$]*)/);
+              if (jsFunc && !variables.code.includes(jsFunc[1] + '()')) {
+                variables.code.push(jsFunc[1] + '()');
+              }
+            });
+          } else {
+            // For C/C++/Java - basic scope detection
+            lines.forEach(line => {
+              const trimmed = line.trim();
+              
+              // Simple function detection
+              if (trimmed.includes('(') && trimmed.includes(')') && (trimmed.includes('{') || lines[lines.indexOf(line) + 1]?.trim() === '{')) {
+                insideFunction = true;
+              } else if (trimmed === '}' && insideFunction) {
+                insideFunction = false;
+              }
+              
+              // Variable declarations
+              const varMatch = trimmed.match(/(?:int|float|double|char|string|bool)\s+([a-zA-Z_][a-zA-Z0-9_]*)/);
+              if (varMatch) {
+                const varName = varMatch[1];
+                if (insideFunction) {
+                  if (!variables.stack.includes(varName)) {
+                    variables.stack.push(varName);
+                  }
+                } else {
+                  if (!variables.data.includes(varName)) {
+                    variables.data.push(varName);
+                  }
+                }
+              }
+              
+              // Functions
+              const funcMatch = trimmed.match(/(?:void|int|float|double|char|string|bool)\s+([a-zA-Z_][a-zA-Z0-9_]*)\s*\(/);
+              if (funcMatch && !variables.code.includes(funcMatch[1] + '()')) {
+                variables.code.push(funcMatch[1] + '()');
+              }
+            });
+          }
+        } catch (error) {
+          console.error('Error parsing variables:', error);
+        }
+
+        // Fallbacks
+        if (variables.stack.length === 0) variables.stack = ['No local variables'];
+        if (variables.heap.length === 0) variables.heap = ['No dynamic objects'];
+        if (variables.data.length === 0) variables.data = ['No global variables'];
+        if (variables.code.length === 0) variables.code = ['No functions'];
+
+        return variables;
+      }
+
+      // Update variable displays
+      function updateVariableDisplays() {
+        const code = editor ? editor.getValue() : '';
+        const language = document.getElementById("language").value;
+        const variables = extractVariablesFromCode(code, language);
+
+        const elements = {
+          stackVariables: variables.stack.join(', '),
+          heapVariables: variables.heap.join(', '),
+          dataVariables: variables.data.join(', '),
+          codeVariables: variables.code.join(', ')
+        };
+
+        Object.keys(elements).forEach(id => {
+          const element = document.getElementById(id);
+          if (element) element.textContent = elements[id];
+        });
+      }
     </script>
   </body>
 </html>
