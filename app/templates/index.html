@@ -1,44 +1,84 @@
 <!DOCTYPE html>
-<html lang="en">
-  <head>
+<html lang="en">  <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Code Editor</title>
     <script src="https://cdn.tailwindcss.com"></script>
-  </head>
-  <body class="bg-[#1e2228]/[0.98]">
+    <style>
+      /* Theme transition overlay */
+      .theme-transition-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100vw;
+        height: 100vh;
+        pointer-events: none;
+        z-index: 9999;
+        opacity: 0;
+        transition: opacity 0.1s ease;
+      }
+      
+      .theme-transition-overlay.active {
+        opacity: 1;
+      }
+        .theme-circle {
+        position: absolute;
+        border-radius: 50%;
+        transform: scale(0);
+        transition: transform 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+      }
+      
+      .theme-circle.expanding {
+        transform: scale(1);
+      }
+        /* Smooth transitions for all elements */
+      body, .max-w-3xl, #title, #subtitle, #languageLabel, #inputLabel, #outputLabel,
+      #language, #stdinInput, #output, #themeToggle, #editor {
+        transition: all 0.2s ease;
+      }
+    </style>
+  </head>  <body class="bg-[#1e2228]/[0.98]">
+    <!-- Theme transition overlay -->
+    <div id="themeTransitionOverlay" class="theme-transition-overlay"></div>
+    
     <div
       class="max-w-3xl mx-auto mt-10 bg-[#1e2228]/[0.98] rounded-xl shadow-2xl p-8"
-    >
-    <h1 class="text-3xl font-bold mb-2 text-[#00b7ff]">&lt;/&gt; PyCoder</h1>
-    <p class="text-gray-400 mb-6">
+    ><h1 id="title" class="text-3xl font-bold mb-2 text-[#00b7ff]">&lt;/&gt; PyCoder</h1>
+    <p id="subtitle" class="text-gray-400 mb-6">
         Write, compile, and run code in any language!
-    </p>
-    <div class="mb-4 flex items-center">
-      <span id="langSymbol" class="text-2xl mr-2">🐍</span>
-      <label for="language" class="font-bold text-gray-200 mr-3 flex items-center">
-        Language:
-      </label>
-      <select
-        id="language"
-        class="bg-[#23272e] text-white rounded-md px-3 py-1.5 focus:outline-none ring-1 focus:ring-2 focus:ring-[#00b7ff] shadow-sm appearance-none"
-      >
-        <option value="python" data-symbol="🐍">Python</option>
-        <option value="java" data-symbol="☕">Java</option>
-        <option value="javascript" data-symbol="🎯">JavaScript</option>
-        <option value="cpp" data-symbol="💠">C++</option>
-        <option value="c" data-symbol="©️">C</option>
-      </select>
-      <button
-        id="runCode"
-        class="ml-4 text-white font-bold py-1.5 px-3 rounded-md transition-colors"
-      >
-        <span class="text-3xl">▶️</span>
-      </button>
+    </p><div class="mb-4 flex items-center justify-between">
+      <div class="flex items-center">
+        <span id="langSymbol" class="text-2xl mr-2">🐍</span>        <label for="language" id="languageLabel" class="font-bold text-gray-200 mr-3 flex items-center">
+          Language:
+        </label>
+        <select
+          id="language"
+          class="bg-[#23272e] text-white rounded-md px-3 py-1.5 focus:outline-none ring-1 focus:ring-2 focus:ring-[#00b7ff] shadow-sm appearance-none"
+        >
+          <option value="python" data-symbol="🐍">Python</option>
+          <option value="java" data-symbol="☕">Java</option>
+          <option value="javascript" data-symbol="🎯">JavaScript</option>
+          <option value="cpp" data-symbol="💠">C++</option>
+          <option value="c" data-symbol="©️">C</option>
+        </select>
+        <button
+          id="runCode"
+          class="ml-4 text-white font-bold py-1.5 px-3 rounded-md transition-colors"
+        >
+          <span class="text-3xl">▶️</span>
+        </button>
+      </div>
       
+      <!-- Theme Toggle Button -->
+      <button
+        id="themeToggle"
+        class="bg-[#23272e] text-white rounded-md px-3 py-1.5 focus:outline-none ring-1 focus:ring-2 focus:ring-[#00b7ff] shadow-sm transition-colors hover:bg-[#2a2f36] flex items-center"
+        title="Toggle theme"
+      >
+        <span id="themeIcon" class="text-xl">🌙</span>
+      </button>
     </div>
-    <div class="mb-4 flex items-start whitespace-nowrap">
-        <label for="stdinInput" class="font-bold text-gray-200 mr-3 mt-2"
+    <div class="mb-4 flex items-start whitespace-nowrap">        <label for="stdinInput" id="inputLabel" class="font-bold text-gray-200 mr-3 mt-2"
             >Input :</label
         >
         <textarea
@@ -46,17 +86,16 @@
             class="bg-[#23272e] text-white rounded-md px-3 py-2 focus:outline-none ring-1 focus:ring-2 focus:ring-[#00b7ff] shadow-sm w-full resize-y min-h-[10px] max-h-10"
             placeholder=""
         ></textarea>
-    </div>
-    <div
+    </div>    <div
         id="editor"
         class="rounded-lg border border-[#222] bg-[#23272e]"
         style="height: 150px"
     ></div>
     <div class="mt-6">
-        <h3 class="font-semibold text-white mb-2">Output:</h3>
+        <h3 id="outputLabel" class="font-semibold text-white mb-2">Output:</h3>
         <pre
             id="output"
-            class="bg-[#1e1e1e] text-gray-200 p-4 rounded-lg min-h-[60px] border border-[#222] overflow-x-auto whitespace-pre-wrap break-words"
+            class="bg-[#1e1e1e] text-gray-200 p-4 rounded-lg h-[120px] border border-[#222] overflow-x-auto whitespace-pre-wrap break-words"
         ></pre>
     </div>
 
@@ -68,12 +107,15 @@
         paths: {
           vs: "https://cdn.jsdelivr.net/npm/monaco-editor@0.45.0/min/vs",
         },
-      });
-      require(["vs/editor/editor.main"], function () {
+      });      require(["vs/editor/editor.main"], function () {
+        // Check saved theme preference before creating editor
+        const savedTheme = localStorage.getItem("pycoder-theme");
+        const editorTheme = savedTheme === "light" ? "vs" : "vs-dark";
+        
         editor = monaco.editor.create(document.getElementById("editor"), {
           value: "",
           language: "python",
-          theme: "vs-dark",
+          theme: editorTheme,
           fontSize: 16,
           minimap: { enabled: false },
           automaticLayout: true,
@@ -1323,8 +1365,10 @@
                 },
               ],
             };
-          },
-        });
+          },        });
+        
+        // Initialize theme after editor is created
+        initializeTheme();
       });
 
       const langSymbolMap = {
@@ -1345,6 +1389,130 @@
       });
       // Set initial symbol
       langSymbol.textContent = langSymbolMap[languageSelect.value] || "";
+
+      // Theme switching functionality
+      let isDarkTheme = true;
+      const themeToggle = document.getElementById("themeToggle");
+      const themeIcon = document.getElementById("themeIcon");
+      const body = document.body;
+      const mainContainer = document.querySelector(".max-w-3xl");
+      const stdinInput = document.getElementById("stdinInput");
+      const output = document.getElementById("output");
+
+      function initializeTheme() {
+        // Load saved theme preference
+        const savedTheme = localStorage.getItem("pycoder-theme");
+        if (savedTheme) {
+          isDarkTheme = savedTheme === "dark";
+        }
+        updateTheme();
+      }      function createThemeTransition(buttonElement, newTheme) {
+        const overlay = document.getElementById('themeTransitionOverlay');
+        const rect = buttonElement.getBoundingClientRect();
+        const buttonCenterX = rect.left + rect.width / 2;
+        const buttonCenterY = rect.top + rect.height / 2;
+        
+        // Calculate the radius needed to cover the entire screen
+        const maxDistance = Math.sqrt(
+          Math.pow(Math.max(buttonCenterX, window.innerWidth - buttonCenterX), 2) +
+          Math.pow(Math.max(buttonCenterY, window.innerHeight - buttonCenterY), 2)
+        );
+        
+        // Create the expanding circle
+        const circle = document.createElement('div');
+        circle.className = 'theme-circle';
+        circle.style.left = buttonCenterX + 'px';
+        circle.style.top = buttonCenterY + 'px';
+        circle.style.width = (maxDistance * 2) + 'px';
+        circle.style.height = (maxDistance * 2) + 'px';
+        circle.style.marginLeft = -maxDistance + 'px';
+        circle.style.marginTop = -maxDistance + 'px';
+        
+        // Set the circle color based on the new theme
+        if (newTheme === 'light') {
+          circle.style.background = 'linear-gradient(135deg, #f3f4f6 0%, #ffffff 100%)';
+        } else {
+          circle.style.background = 'linear-gradient(135deg, #1e2228 0%, #23272e 100%)';
+        }
+        
+        // Add circle to overlay and show overlay
+        overlay.innerHTML = '';
+        overlay.appendChild(circle);
+        overlay.classList.add('active');
+        
+        // Start the animation
+        requestAnimationFrame(() => {
+          circle.classList.add('expanding');
+        });
+          // Apply theme changes after a delay
+        setTimeout(() => {
+          updateTheme();
+        }, 200);
+        
+        // Hide overlay after animation
+        setTimeout(() => {
+          overlay.classList.remove('active');
+          setTimeout(() => {
+            overlay.innerHTML = '';
+          }, 100);
+        }, 400);
+      }
+
+      function updateTheme() {
+        const title = document.getElementById("title");
+        const subtitle = document.getElementById("subtitle");
+        const languageLabel = document.getElementById("languageLabel");
+        const inputLabel = document.getElementById("inputLabel");
+        const outputLabel = document.getElementById("outputLabel");
+        const editorContainer = document.getElementById("editor");
+        
+        if (isDarkTheme) {
+          // Dark theme
+          body.className = "bg-[#1e2228]/[0.98]";
+          mainContainer.className = "max-w-3xl mx-auto mt-10 bg-[#1e2228]/[0.98] rounded-xl shadow-2xl p-8";
+          title.className = "text-3xl font-bold mb-2 text-[#00b7ff]";
+          subtitle.className = "text-gray-400 mb-6";
+          languageLabel.className = "font-bold text-gray-200 mr-3 flex items-center";
+          inputLabel.className = "font-bold text-gray-200 mr-3 mt-2";
+          outputLabel.className = "font-semibold text-white mb-2";
+          editorContainer.className = "rounded-lg border border-[#222] bg-[#23272e]";
+          languageSelect.className = "bg-[#23272e] text-white rounded-md px-3 py-1.5 focus:outline-none ring-1 focus:ring-2 focus:ring-[#00b7ff] shadow-sm appearance-none";
+          stdinInput.className = "bg-[#23272e] text-white rounded-md px-3 py-2 focus:outline-none ring-1 focus:ring-2 focus:ring-[#00b7ff] shadow-sm w-full resize-y min-h-[10px] max-h-10";
+          output.className = "bg-[#1e1e1e] text-gray-200 p-4 rounded-lg h-[120px] border border-[#222] overflow-x-auto whitespace-pre-wrap break-words";
+          themeToggle.className = "bg-[#23272e] text-white rounded-md px-3 py-1.5 focus:outline-none ring-1 focus:ring-2 focus:ring-[#00b7ff] shadow-sm transition-colors hover:bg-[#2a2f36] flex items-center";
+          themeIcon.textContent = "🌙";
+          
+          // Update Monaco editor theme
+          if (editor) {
+            monaco.editor.setTheme("vs-dark");
+          }
+        } else {
+          // Light theme
+          body.className = "bg-gray-100";
+          mainContainer.className = "max-w-3xl mx-auto mt-10 bg-white rounded-xl shadow-2xl p-8";
+          title.className = "text-3xl font-bold mb-2 text-blue-600";
+          subtitle.className = "text-gray-600 mb-6";
+          languageLabel.className = "font-bold text-gray-700 mr-3 flex items-center";
+          inputLabel.className = "font-bold text-gray-700 mr-3 mt-2";
+          outputLabel.className = "font-semibold text-gray-900 mb-2";
+          editorContainer.className = "rounded-lg border border-gray-300 bg-white";
+          languageSelect.className = "bg-white text-gray-900 border border-gray-300 rounded-md px-3 py-1.5 focus:outline-none ring-1 focus:ring-2 focus:ring-blue-500 shadow-sm appearance-none";
+          stdinInput.className = "bg-white text-gray-900 border border-gray-300 rounded-md px-3 py-2 focus:outline-none ring-1 focus:ring-2 focus:ring-blue-500 shadow-sm w-full resize-y min-h-[10px] max-h-10";
+          output.className = "bg-gray-50 text-gray-900 p-4 rounded-lg h-[120px] border border-gray-300 overflow-x-auto whitespace-pre-wrap break-words";
+          themeToggle.className = "bg-gray-200 text-gray-900 rounded-md px-3 py-1.5 focus:outline-none ring-1 focus:ring-2 focus:ring-blue-500 shadow-sm transition-colors hover:bg-gray-300 flex items-center";
+          themeIcon.textContent = "☀️";
+          
+          // Update Monaco editor theme
+          if (editor) {
+            monaco.editor.setTheme("vs");
+          }
+        }
+      }      themeToggle.addEventListener("click", function() {
+        isDarkTheme = !isDarkTheme;
+        const newTheme = isDarkTheme ? 'dark' : 'light';
+        createThemeTransition(this, newTheme);
+        localStorage.setItem("pycoder-theme", newTheme);
+      });
 
       document.getElementById("runCode").addEventListener("click", function () {
         const code = editor.getValue();
