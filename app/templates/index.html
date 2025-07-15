@@ -278,23 +278,21 @@
                         <div class="text-xs mt-1 opacity-70">Functions & Classes:</div>
                         <div id="codeVariables" class="text-xs mt-1 font-mono">Write code to see functions</div>
                     </div>
-                </div>
-                
-                <!-- Memory Statistics -->
+                </div>                <!-- Memory Statistics -->
                 <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mt-4">
-                    <div class="bg-[#23272e] rounded-lg p-3 text-center">
+                    <div class="bg-[#23272e] rounded-lg p-3 text-center border border-[#222]">
                         <div class="text-lg font-bold text-blue-400" id="totalMemory">0 KB</div>
                         <div class="text-xs text-gray-400">Total Used</div>
                     </div>
-                    <div class="bg-[#23272e] rounded-lg p-3 text-center">
+                    <div class="bg-[#23272e] rounded-lg p-3 text-center border border-[#222]">
                         <div class="text-lg font-bold text-green-400" id="peakMemory">0 KB</div>
                         <div class="text-xs text-gray-400">Peak Usage</div>
                     </div>
-                    <div class="bg-[#23272e] rounded-lg p-3 text-center">
+                    <div class="bg-[#23272e] rounded-lg p-3 text-center border border-[#222]">
                         <div class="text-lg font-bold text-purple-400" id="executionTime">0 ms</div>
                         <div class="text-xs text-gray-400">Execution Time</div>
                     </div>
-                    <div class="bg-[#23272e] rounded-lg p-3 text-center">
+                    <div class="bg-[#23272e] rounded-lg p-3 text-center border border-[#222]">
                         <div class="text-lg font-bold text-orange-400" id="memoryEfficiency">100%</div>
                         <div class="text-xs text-gray-400">Efficiency</div>
                     </div>
@@ -2213,8 +2211,15 @@
           } else {
             liveOutputToggle.className = "bg-[#23272e] text-white rounded-md px-3 py-1.5 focus:outline-none ring-1 focus:ring-2 focus:ring-[#00b7ff] shadow-sm transition-colors hover:bg-[#2a2f36] flex items-center";
           }
-          
-          themeIcon.textContent = "🌙";
+            themeIcon.textContent = "🌙";          // Memory statistics boxes - dark theme
+          const memoryStatBoxes = document.querySelectorAll('#memoryVisualization .mt-4 > div');
+          memoryStatBoxes.forEach((box) => {
+            if (box.querySelector('#totalMemory, #peakMemory, #executionTime, #memoryEfficiency')) {
+              box.className = "bg-[#23272e] rounded-lg p-3 text-center border border-[#222]";
+              const label = box.querySelector('.text-xs');
+              if (label) label.className = "text-xs text-gray-400";
+            }
+          });
           
           // Update Monaco editor theme
           if (editor) {
@@ -2243,8 +2248,15 @@
           } else {
             liveOutputToggle.className = "bg-gray-200 text-gray-900 rounded-md px-3 py-1.5 focus:outline-none ring-1 focus:ring-2 focus:ring-blue-500 shadow-sm transition-colors hover:bg-gray-300 flex items-center";
           }
-          
-          themeIcon.textContent = "☀️";
+            themeIcon.textContent = "☀️";          // Memory statistics boxes - light theme
+          const memoryStatBoxes = document.querySelectorAll('#memoryVisualization .mt-4 > div');
+          memoryStatBoxes.forEach((box) => {
+            if (box.querySelector('#totalMemory, #peakMemory, #executionTime, #memoryEfficiency')) {
+              box.className = "bg-white rounded-lg p-3 text-center border border-gray-300";
+              const label = box.querySelector('.text-xs');
+              if (label) label.className = "text-xs text-gray-600";
+            }
+          });
           
           // Update Monaco editor theme
           if (editor) {
