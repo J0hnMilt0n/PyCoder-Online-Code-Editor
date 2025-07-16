@@ -137,8 +137,14 @@ def run_code(request):
                     os.remove(exe_file)
         elif lang == 'java':
             import re
-            main_class_match = re.search(r'class\s+([A-Za-z_][A-Za-z0-9_]*)', code)
-            class_name = main_class_match.group(1) if main_class_match else None
+            # First try to find a public class (which must match filename)
+            public_class_match = re.search(r'public\s+class\s+([A-Za-z_][A-Za-z0-9_]*)', code)
+            # If no public class, find any class
+            any_class_match = re.search(r'class\s+([A-Za-z_][A-Za-z0-9_]*)', code)
+            
+            # Use public class name if found, otherwise use first class found
+            class_name = public_class_match.group(1) if public_class_match else (any_class_match.group(1) if any_class_match else None)
+            
             if class_name:
                 temp_dir = tempfile.mkdtemp()
                 fname = os.path.join(temp_dir, f'{class_name}.java')
@@ -290,9 +296,10 @@ def check_java_syntax(code):
     """Check Java syntax using javac"""
     errors = []
     try:
-        # Extract class name
-        class_match = re.search(r'class\s+([A-Za-z_][A-Za-z0-9_]*)', code)
-        class_name = class_match.group(1) if class_match else 'TempClass'
+        # Extract class name - prioritize public class
+        public_class_match = re.search(r'public\s+class\s+([A-Za-z_][A-Za-z0-9_]*)', code)
+        any_class_match = re.search(r'class\s+([A-Za-z_][A-Za-z0-9_]*)', code)
+        class_name = public_class_match.group(1) if public_class_match else (any_class_match.group(1) if any_class_match else 'TempClass')
         
         temp_dir = tempfile.mkdtemp()
         fname = os.path.join(temp_dir, f'{class_name}.java')
