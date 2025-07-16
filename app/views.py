@@ -139,11 +139,19 @@ def run_code(request):
             import re
             # First try to find a public class (which must match filename)
             public_class_match = re.search(r'public\s+class\s+([A-Za-z_][A-Za-z0-9_]*)', code)
-            # If no public class, find any class
-            any_class_match = re.search(r'class\s+([A-Za-z_][A-Za-z0-9_]*)', code)
             
-            # Use public class name if found, otherwise use first class found
-            class_name = public_class_match.group(1) if public_class_match else (any_class_match.group(1) if any_class_match else None)
+            if public_class_match:
+                # Use public class name
+                class_name = public_class_match.group(1)
+            else:
+                # No public class, look for class with main method
+                main_class_name = find_class_with_main_method(code)
+                if main_class_name:
+                    class_name = main_class_name
+                else:
+                    # Fallback to first class found
+                    any_class_match = re.search(r'class\s+([A-Za-z_][A-Za-z0-9_]*)', code)
+                    class_name = any_class_match.group(1) if any_class_match else None
             
             if class_name:
                 temp_dir = tempfile.mkdtemp()
@@ -296,10 +304,20 @@ def check_java_syntax(code):
     """Check Java syntax using javac"""
     errors = []
     try:
-        # Extract class name - prioritize public class
+        # Extract class name - prioritize public class, then class with main method
         public_class_match = re.search(r'public\s+class\s+([A-Za-z_][A-Za-z0-9_]*)', code)
-        any_class_match = re.search(r'class\s+([A-Za-z_][A-Za-z0-9_]*)', code)
-        class_name = public_class_match.group(1) if public_class_match else (any_class_match.group(1) if any_class_match else 'TempClass')
+        
+        if public_class_match:
+            class_name = public_class_match.group(1)
+        else:
+            # No public class, look for class with main method
+            main_class_name = find_class_with_main_method(code)
+            if main_class_name:
+                class_name = main_class_name
+            else:
+                # Fallback to first class found
+                any_class_match = re.search(r'class\s+([A-Za-z_][A-Za-z0-9_]*)', code)
+                class_name = any_class_match.group(1) if any_class_match else 'TempClass'
         
         temp_dir = tempfile.mkdtemp()
         fname = os.path.join(temp_dir, f'{class_name}.java')
@@ -386,3 +404,39 @@ def check_c_cpp_syntax(code, lang):
             pass
     
     return errors
+
+def find_class_with_main_method(code):
+    """Find the class that contains the main method in Java code"""
+    import re
+    lines = code.split('\n')
+    current_class = None
+    brace_count = 0
+    in_class = False
+    
+    for line in lines:
+        stripped = line.strip()
+        # Replace multiple spaces with a single space
+        stripped = re.sub(r'\s{2,}', ' ', stripped)
+        
+        # Check for class declaration
+        class_match = re.match(r'(?:public\s+)?class\s+([A-Za-z_][A-Za-z0-9_]*)', stripped)
+        if class_match:
+            current_class = class_match.group(1)
+            in_class = True
+            brace_count = 0
+        
+        # Count braces to track class scope
+        if in_class:
+            brace_count += stripped.count('{')
+            brace_count -= stripped.count('}')
+            
+            # Check for main method within current class
+            if 'public static void main' in stripped and 'String' in stripped:
+                return current_class
+            
+            # If we've closed all braces, we're out of the class
+            if brace_count <= 0 and '}' in stripped:
+                in_class = False
+                current_class = None
+    
+    return None
