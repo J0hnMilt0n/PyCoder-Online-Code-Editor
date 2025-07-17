@@ -1,0 +1,18 @@
+# Django Framework
+Django==5.2.3
+
+# Additional Python packages that might be useful for the code editor
+# (These are standard library modules but listing for completeness)
+
+# For development (optional)
+# django-cors-headers==4.3.1  # If you need CORS support for frontend integration
+# gunicorn==21.2.0            # For production deployment
+# whitenoise==6.6.0           # For serving static files in production
+
+# Code execution and compilation tools
+# Note: The following tools need to be installed separately on the system:
+# - python (for Python code execution)
+# - node.js (for JavaScript code execution) 
+# - gcc (for C code compilation)
+# - g++ (for C++ code compilation)
+# - javac and java (for Java code compilation and execution)
