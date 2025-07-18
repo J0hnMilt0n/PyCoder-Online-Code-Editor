@@ -1,9 +1,10 @@
+{% load static %}
 <!DOCTYPE html>
 <html lang="en">  <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Code Editor</title>
-    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="{% static 'style.css' %}">
     <style>
       /* Theme transition overlay */
       .theme-transition-overlay {
@@ -405,20 +406,18 @@
                     </div>
                     
                     <!-- Heap Segment -->
-                    <div id="heapSegment" class="memory-segment bg-gradient-to-r from-green-500 to-green-600 text-white px-4 py-3 rounded-lg shadow-md border border-green-400">
+                    <div id="heapSegment" class="memory-segment bg-gradient-to-r from-green-700 to-green-800 text-white px-4 py-3 rounded-lg shadow-md border border-green-400">
                         <div class="flex justify-between items-center">
                             <span class="font-bold">Heap</span>
                             <span id="heapSize" class="text-sm opacity-80">0 KB</span>                        </div>
                         <div class="text-xs mt-1 opacity-70">Dynamic Objects:</div>
                         <div id="heapVariables" class="text-xs mt-1 font-mono">Write code to see objects</div>
                     </div>
-                    
-                    <!-- Data Segment -->
+                      <!-- Data Segment -->
                     <div id="dataSegment" class="memory-segment bg-gradient-to-r from-purple-500 to-purple-600 text-white px-4 py-3 rounded-lg shadow-md border border-purple-400">
                         <div class="flex justify-between items-center">
                             <span class="font-bold">Data Segment</span>
                             <span id="dataSize" class="text-sm opacity-80">0 KB</span>                        </div>
-                        <div class="text-xs mt-1 opacity-70">Global & Static Variables:</div>
                         <div id="dataVariables" class="text-xs mt-1 font-mono">Write code to see globals</div>
                     </div>
                     
@@ -2587,85 +2586,127 @@
             code: ['No functions found']
           };
         }        const variables = { stack: [], heap: [], data: [], code: [] };
+        const classVariables = []; // Separate array to collect class variables
+        const globalVariables = []; // Separate array to collect global variables
 
         try {
           const lines = code.split('\n');
           let insideFunction = false;
-          let indentLevel = 0;
-            if (language === 'python') {
+          let indentLevel = 0;            if (language === 'python') {
             let insideClass = false;
-            let className = '';
+            let insideMethod = false;
+            let classIndent = -1;
+            let methodIndent = -1;
             
             lines.forEach(line => {
               const trimmed = line.trim();
-              const leadingSpaces = line.length - line.trimLeft().length;
+              const indent = line.length - line.trimLeft().length;
               
-              // Track if we're inside a class
+              // Skip empty lines and comments
+              if (!trimmed || trimmed.startsWith('#')) return;
+              
+              // Class definition
               if (trimmed.startsWith('class ')) {
                 insideClass = true;
+                insideMethod = false;
+                classIndent = indent;
                 const classMatch = trimmed.match(/class\s+([a-zA-Z_][a-zA-Z0-9_]*)/);
-                className = classMatch ? classMatch[1] : '';
-                indentLevel = leadingSpaces;
-              } else if (trimmed.startsWith('def ')) {
-                insideFunction = true;
-                indentLevel = leadingSpaces;
-              } else if ((insideFunction || insideClass) && leadingSpaces <= indentLevel && trimmed !== '') {
-                if (insideClass && leadingSpaces <= indentLevel) {
+                if (classMatch && !variables.code.includes(classMatch[1])) {
+                  variables.code.push(classMatch[1]);
+                }
+                return;
+              }
+              
+              // Method definition
+              if (trimmed.startsWith('def ')) {
+                if (insideClass && indent > classIndent) {
+                  insideMethod = true;
+                  methodIndent = indent;
+                } else {
                   insideClass = false;
-                  className = '';
+                  insideMethod = true;
+                  methodIndent = indent;
                 }
-                if (insideFunction && leadingSpaces <= indentLevel) {
-                  insideFunction = false;
+                const funcMatch = trimmed.match(/def\s+([a-zA-Z_][a-zA-Z0-9_]*)/);
+                if (funcMatch && !variables.code.includes(funcMatch[1] + '()')) {
+                  variables.code.push(funcMatch[1] + '()');
                 }
+                return;
+              }
+              
+              // Check if we've exited scopes
+              if (insideMethod && indent <= methodIndent) {
+                insideMethod = false;
+              }
+              if (insideClass && indent <= classIndent) {
+                insideClass = false;
+                insideMethod = false;
               }
               
               // Variable assignments
-              const varMatch = trimmed.match(/^([a-zA-Z_][a-zA-Z0-9_]*)\s*=/);
               const selfVarMatch = trimmed.match(/^self\.([a-zA-Z_][a-zA-Z0-9_]*)\s*=/);
+              const varMatch = trimmed.match(/^([a-zA-Z_][a-zA-Z0-9_]*)\s*=/);
               
               if (selfVarMatch) {
-                // Instance variables (self.attribute = value) go to heap
-                const varName = 'self.' + selfVarMatch[1];
+                // Instance variables
+                const varName = selfVarMatch[1];
                 if (!variables.heap.includes(varName)) {
                   variables.heap.push(varName);
                 }
               } else if (varMatch && !trimmed.includes('def ')) {
                 const varName = varMatch[1];
                 
-                // Check if it's a heap object (objects, lists, dicts, class instances)
-                if (trimmed.includes('[') || trimmed.includes('list(') || 
+                // Check if it's a complex object
+                const isComplexObject = trimmed.includes('[') || trimmed.includes('list(') || 
                     trimmed.includes('{') || trimmed.includes('dict(') ||
-                    trimmed.includes('()') || // Class instantiation or function calls returning objects
-                    trimmed.match(/=\s*[A-Z][a-zA-Z0-9_]*\s*\(/) || // Class instantiation pattern
-                    trimmed.includes('open(') || trimmed.includes('range(')) {
+                    trimmed.includes('()') || trimmed.match(/=\s*[A-Z][a-zA-Z0-9_]*\s*\(/) ||
+                    trimmed.includes('open(') || trimmed.includes('range(');
+                
+                if (isComplexObject) {
                   if (!variables.heap.includes(varName)) {
                     variables.heap.push(varName);
                   }
-                } else {
-                  // Categorize as local (stack) or global (data) based on function context
-                  if (insideFunction) {
-                    if (!variables.stack.includes(varName)) {
-                      variables.stack.push(varName);
-                    }
-                  } else {
-                    if (!variables.data.includes(varName)) {
-                      variables.data.push(varName);
-                    }
+                } else if (insideMethod) {
+                  // Local variables
+                  if (!variables.stack.includes(varName)) {
+                    variables.stack.push(varName);
+                  }
+                } else if (insideClass && !insideMethod) {
+                  // Class/static variables
+                  if (!classVariables.includes(varName)) {
+                    classVariables.push(varName);
+                  }                } else {
+                  // Global variables
+                  if (!globalVariables.includes(varName)) {
+                    globalVariables.push(varName);
                   }
                 }
               }
+            });            // Format variables for data segment display
+            let dataSegmentContent = [];
+            
+            // Check if we have any variables at all
+            if (globalVariables.length === 0 && classVariables.length === 0) {
+              // No variables at all - show default format
+              dataSegmentContent.push(`<div class="text-xs mt-1 opacity-70">Global & Static Variables:</div><div class="text-xs mt-1 font-mono ">No global/static variables</div>`);
+            } else {
+              // We have some variables - show specific labels
+              if (globalVariables.length > 0) {
+                dataSegmentContent.push(`<span class="text-xs mt-1 opacity-70">Global variables: </span><span class="font-mono text-xs mt-1">${globalVariables.join(', ')}</span><div/>`);
+              } else {
+                dataSegmentContent.push(`<span class="text-xs mt-1 opacity-70">Global variables: </span><span class="font-mono text-xs mt-1 whitespace-nowrap">No globals</span><div/>`);
+              }
               
-              // Functions
-              const func = trimmed.match(/def\s+([a-zA-Z_][a-zA-Z0-9_]*)/);
-              if (func && !variables.code.includes(func[1] + '()')) {
-                variables.code.push(func[1] + '()');
+              if (classVariables.length > 0) {
+                dataSegmentContent.push(`<span class="text-xs mt-1 opacity-70">Class variables: </span><span class="font-mono text-xs mt-1">${classVariables.join(', ')}</span>`);
+              } else {
+                dataSegmentContent.push(`<span class="text-xs mt-1 opacity-70">Class variables: </span><span class="font-mono text-xs mt-1 whitespace-nowrap">No static variables</span>`);
               }
-                // Classes
-              const classMatch = trimmed.match(/class\s+([a-zA-Z_][a-zA-Z0-9_]*)/);
-              if (classMatch && !variables.code.includes(classMatch[1])) {
-                variables.code.push(classMatch[1]);
-              }
-            });} else if (language === 'javascript') {
+            }
+            
+            variables.data = [dataSegmentContent.join('')];
+            
+            } else if (language === 'javascript') {
             lines.forEach(line => {
               const trimmed = line.trim();
               
@@ -2723,30 +2764,82 @@
               if (jsFunc && !variables.code.includes(jsFunc[1] + '()')) {
                 variables.code.push(jsFunc[1] + '()');
               }
-            });
-          } else {
-            // For C/C++/Java - basic scope detection
+            });          } else {
+            // For C/C++/Java - improved scope detection
+            let insideClass = false;
+            let classIndentLevel = -1;
+            
             lines.forEach(line => {
               const trimmed = line.trim();
+              const leadingSpaces = line.length - line.trimLeft().length;
               
-              // Simple function detection
+              // Skip empty lines and comments
+              if (trimmed === '' || trimmed.startsWith('//') || trimmed.startsWith('/*')) {
+                return;
+              }
+              
+              // Track class scope for Java
+              if (language === 'java') {
+                if (trimmed.match(/^(public\s+)?class\s+[a-zA-Z_][a-zA-Z0-9_]*/)) {
+                  insideClass = true;
+                  classIndentLevel = leadingSpaces;
+                } else if (insideClass && leadingSpaces <= classIndentLevel && trimmed.includes('}')) {
+                  insideClass = false;
+                  classIndentLevel = -1;
+                }
+              }
+              
+              // Function/method detection
               if (trimmed.includes('(') && trimmed.includes(')') && (trimmed.includes('{') || lines[lines.indexOf(line) + 1]?.trim() === '{')) {
                 insideFunction = true;
               } else if (trimmed === '}' && insideFunction) {
                 insideFunction = false;
               }
               
-              // Variable declarations
-              const varMatch = trimmed.match(/(?:int|float|double|char|string|bool)\s+([a-zA-Z_][a-zA-Z0-9_]*)/);
-              if (varMatch) {
-                const varName = varMatch[1];
-                if (insideFunction) {
-                  if (!variables.stack.includes(varName)) {
-                    variables.stack.push(varName);
+              // Variable declarations for Java
+              if (language === 'java') {
+                // Match Java variable declarations with modifiers
+                const javaVarMatch = trimmed.match(/^(public\s+|private\s+|protected\s+)?(static\s+)?(final\s+)?(int|float|double|char|String|boolean|long|short|byte)\s+([a-zA-Z_][a-zA-Z0-9_]*)/);
+                
+                if (javaVarMatch) {
+                  const isStatic = javaVarMatch[2] !== undefined; // Check if 'static' keyword is present
+                  const varName = javaVarMatch[5];
+                  
+                  if (insideFunction) {
+                    // Local variable
+                    if (!variables.stack.includes(varName)) {
+                      variables.stack.push(varName);
+                    }
+                  } else if (insideClass && isStatic) {
+                    // Static class variable (goes to data segment)
+                    if (!variables.data.includes(varName)) {
+                      variables.data.push(varName);
+                    }
+                  } else if (insideClass && !isStatic) {
+                    // Instance variable (goes to heap)
+                    if (!variables.heap.includes(varName)) {
+                      variables.heap.push(varName);
+                    }
+                  } else {
+                    // Global variable (outside class)
+                    if (!variables.data.includes(varName)) {
+                      variables.data.push(varName);
+                    }
                   }
-                } else {
-                  if (!variables.data.includes(varName)) {
-                    variables.data.push(varName);
+                }
+              } else {
+                // Original logic for C/C++
+                const varMatch = trimmed.match(/(?:int|float|double|char|string|bool)\s+([a-zA-Z_][a-zA-Z0-9_]*)/);
+                if (varMatch) {
+                  const varName = varMatch[1];
+                  if (insideFunction) {
+                    if (!variables.stack.includes(varName)) {
+                      variables.stack.push(varName);
+                    }
+                  } else {
+                    if (!variables.data.includes(varName)) {
+                      variables.data.push(varName);
+                    }
                   }
                 }
               }
@@ -2780,18 +2873,31 @@
                 if (classMatch && !variables.code.includes(classMatch[1])) {
                   variables.code.push(classMatch[1]);
                 }
-              }
-            });
+              }            });
+          }
+          
+          // Format data segment for non-Python languages
+          if (language !== 'python') {
+            let dataSegmentContent = [];
+            
+            // Check if we have any data segment variables
+            if (variables.data.length === 0) {
+              // No variables at all - show default format
+              dataSegmentContent.push(`<div class="text-xs mt-1 opacity-70">Global & Static Variables:</div><div class="text-xs mt-1 font-mono ">No global/static variables</div>`);
+            } else {
+              // We have some variables - show them with proper formatting
+              dataSegmentContent.push(`<span class="text-xs mt-1 opacity-70">Global & Static Variables: </span><div class="font-mono text-xs mt-1">${variables.data.join(', ')}</div>`);
+            }
+            
+            variables.data = [dataSegmentContent.join('')];
           }
         } catch (error) {
           console.error('Error parsing variables:', error);
-        }
-
-        // Fallbacks
+        }        // Fallbacks for other segments
         if (variables.stack.length === 0) variables.stack = ['No local variables'];
         if (variables.heap.length === 0) variables.heap = ['No dynamic objects'];
-        if (variables.data.length === 0) variables.data = ['No global variables'];
-        if (variables.code.length === 0) variables.code = ['No functions'];
+        if (variables.code.length === 0) variables.code = ['No functions/classes'];
+        // Note: variables.data is always set by the Python section above
 
         return variables;
       }
@@ -2807,11 +2913,15 @@
           heapVariables: variables.heap.join(', '),
           dataVariables: variables.data.join(', '),
           codeVariables: variables.code.join(', ')
-        };
-
-        Object.keys(elements).forEach(id => {
+        };        Object.keys(elements).forEach(id => {
           const element = document.getElementById(id);
-          if (element) element.textContent = elements[id];
+          if (element) {
+            if (id === 'dataVariables') {
+              element.innerHTML = elements[id];
+            } else {
+              element.textContent = elements[id];
+            }
+          }
         });
       }
     </script>
