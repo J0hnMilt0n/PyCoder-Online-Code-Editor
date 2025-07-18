@@ -2788,13 +2788,15 @@
                   classIndentLevel = -1;
                 }
               }
+                // Function/method detection - check if we're inside a function body
+              // Count braces to determine if we're inside a function
+              const codeUpToCurrent = code.substring(0, code.indexOf(line) + line.length);
+              const openBraces = (codeUpToCurrent.match(/\{/g) || []).length;
+              const closeBraces = (codeUpToCurrent.match(/\}/g) || []).length;
               
-              // Function/method detection
-              if (trimmed.includes('(') && trimmed.includes(')') && (trimmed.includes('{') || lines[lines.indexOf(line) + 1]?.trim() === '{')) {
-                insideFunction = true;
-              } else if (trimmed === '}' && insideFunction) {
-                insideFunction = false;
-              }
+              // We're inside a function if there are unclosed braces and we've seen function declarations
+              const hasFunctionPattern = /(?:void|int|float|double|char|string|bool)\s+[a-zA-Z_][a-zA-Z0-9_]*\s*\([^)]*\)/s.test(codeUpToCurrent);
+              insideFunction = (openBraces > closeBraces) && hasFunctionPattern;
               
               // Variable declarations for Java
               if (language === 'java') {
@@ -2826,28 +2828,114 @@
                       variables.data.push(varName);
                     }
                   }
-                }
-              } else {
-                // Original logic for C/C++
-                const varMatch = trimmed.match(/(?:int|float|double|char|string|bool)\s+([a-zA-Z_][a-zA-Z0-9_]*)/);
-                if (varMatch) {
-                  const varName = varMatch[1];
-                  if (insideFunction) {
-                    if (!variables.stack.includes(varName)) {
-                      variables.stack.push(varName);
+                }              } else {
+                // Improved C/C++ variable detection using regex
+                // Use regex to find all variable declarations in the entire code
+                const variablePattern = /(?:int|float|double|char|string|bool)\s+([a-zA-Z_][a-zA-Z0-9_]*)\s*=/gs;
+                const allMatches = [...code.matchAll(variablePattern)];
+                
+                allMatches.forEach(match => {
+                  const varName = match[1];
+                  const matchStart = match.index;
+                  const matchEnd = matchStart + match[0].length;
+                  
+                  // Skip if already processed
+                  if (variables.stack.includes(varName) || variables.data.includes(varName) || variables.heap.includes(varName)) {
+                    return;
+                  }
+                  
+                  // Get the portion of code up to this variable declaration
+                  const codeUpToVar = code.substring(0, matchStart);
+                  
+                  // Check if inside function parameters
+                  const openParens = (codeUpToVar.match(/\(/g) || []).length;
+                  const closeParens = (codeUpToVar.match(/\)/g) || []).length;
+                  const isInsideParams = openParens > closeParens;
+                  
+                  if (!isInsideParams) {
+                    // Check if inside function body
+                    const openBraces = (codeUpToVar.match(/\{/g) || []).length;
+                    const closeBraces = (codeUpToVar.match(/\}/g) || []).length;
+                    const hasFunctionPattern = /(?:void|int|float|double|char|string|bool)\s+[a-zA-Z_][a-zA-Z0-9_]*\s*\([^)]*\)/s.test(codeUpToVar);
+                    const isInsideFunction = (openBraces > closeBraces) && hasFunctionPattern;
+                    
+                    // Check if it's a complex object
+                    const isComplexObject = match[0].includes('[') || match[0].includes('list(') || 
+                        match[0].includes('{') || match[0].includes('dict(') ||
+                        match[0].includes('()') || match[0].match(/=\s*[A-Z][a-zA-Z0-9_]*\s*\(/) ||
+                        match[0].includes('open(') || match[0].includes('range(');
+                    
+                    if (isComplexObject) {
+                      if (!variables.heap.includes(varName)) {
+                        variables.heap.push(varName);
+                      }
+                    } else if (isInsideFunction) {
+                      if (!variables.stack.includes(varName)) {
+                        variables.stack.push(varName);
+                      }
+                    } else {
+                      if (!variables.data.includes(varName)) {
+                        variables.data.push(varName);
+                      }
                     }
-                  } else {
-                    if (!variables.data.includes(varName)) {
-                      variables.data.push(varName);
+                  }
+                });
+                
+                // Keep the old line-by-line logic for non-assignment variable declarations
+                const varMatch = trimmed.match(/(?:int|float|double|char|string|bool)\s+([a-zA-Z_][a-zA-Z0-9_]*)/);
+                if (varMatch && !trimmed.includes('=')) {
+                  const varName = varMatch[1];
+                  const currentLineIndex = lines.indexOf(line);
+                    // Skip if this line appears to be inside function parameters
+                  let isInsideParams = trimmed.includes(',');
+                  
+                  // Use regex to check if we're inside function parameters
+                  if (!isInsideParams) {
+                    // Get the portion of code from start to current line
+                    const codeUpToCurrent = code.substring(0, code.indexOf(line) + line.length);
+                    // Check if there's an unclosed parenthesis before this variable
+                    const openParens = (codeUpToCurrent.match(/\(/g) || []).length;
+                    const closeParens = (codeUpToCurrent.match(/\)/g) || []).length;
+                    isInsideParams = openParens > closeParens;
+                  }
+                    if (!isInsideParams) {                    // Use regex to check if this is part of a function declaration
+                    const codeFromCurrentLine = code.substring(code.indexOf(line));
+                    const functionPattern = new RegExp(`\\b${varName}\\s*\\(`, 's');
+                    const isFunction = functionPattern.test(codeFromCurrentLine);
+                    
+                    if (!isFunction) {
+                      // It's a variable, not a function or parameter
+                      if (insideFunction) {
+                        if (!variables.stack.includes(varName)) {
+                          variables.stack.push(varName);
+                        }
+                      } else {
+                        if (!variables.data.includes(varName)) {
+                          variables.data.push(varName);
+                        }
+                      }
                     }
                   }
                 }
-              }
-                // Functions
-              const funcMatch = trimmed.match(/(?:void|int|float|double|char|string|bool)\s+([a-zA-Z_][a-zA-Z0-9_]*)\s*\(/);
-              if (funcMatch && !variables.code.includes(funcMatch[1] + '()')) {
-                variables.code.push(funcMatch[1] + '()');
-              }              // Classes (for Java specifically)
+              }// Functions
+              const funcMatch = trimmed.match(/^(?:void|int|float|double|char|string|bool)\s+([a-zA-Z_][a-zA-Z0-9_]*)/);
+              if (funcMatch) {
+                const funcName = funcMatch[1];
+                const currentLineIndex = lines.indexOf(line);
+                
+                // Skip if this line appears to be inside function parameters
+                const isInsideParams = trimmed.includes(',') || 
+                                     (currentLineIndex > 0 && lines[currentLineIndex - 1].includes('(') && !lines[currentLineIndex - 1].includes(')'));                  if (!isInsideParams) {
+                  // Use regex to check if this is a function declaration
+                  const codeFromCurrentLine = code.substring(code.indexOf(line));
+                  const functionPattern = new RegExp(`\\b${funcName}\\s*\\(`, 's');
+                  const isFunction = functionPattern.test(codeFromCurrentLine);
+                  
+                  if (isFunction && !variables.code.includes(funcName + '()')) {
+                    variables.code.push(funcName + '()');
+                  }
+                }
+              }// Classes (for Java specifically)
               if (language === 'java') {
                 // Check for public class first
                 const publicClassMatch = trimmed.match(/^public\s+class\s+([a-zA-Z_][a-zA-Z0-9_]*)/);
