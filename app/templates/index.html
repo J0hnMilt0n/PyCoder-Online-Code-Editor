@@ -6,6 +6,23 @@
     <title>Code Editor</title>
     <link rel="stylesheet" href="{% static 'style.css' %}">
     <style>
+      /* Responsive button row for small screens */
+      @media (max-width: 700px) {
+        .editor-toolbar-row {
+          flex-wrap: wrap !important;
+          gap: 0.5rem;
+          justify-content: flex-end !important;
+        }
+        .editor-toolbar-row > div,
+        .editor-toolbar-row > button {
+          width: 100% !important;
+          margin-left: 0 !important;
+          margin-right: 0 !important;
+        }
+        .editor-toolbar-row .flex.items-center.space-x-3 {
+          justify-content: flex-end !important;
+        }
+      }
       /* Theme transition overlay */
       .theme-transition-overlay {
         position: fixed;
@@ -320,7 +337,7 @@
     ><h1 id="title" class="text-3xl font-bold mb-2 text-[#00b7ff]">&lt;/&gt; PyCoder</h1>
     <p id="subtitle" class="text-gray-400 mb-6">
         Write, compile, and run code in any language!
-    </p>    <div class="mb-4 flex items-center justify-between">
+    </p>    <div class="mb-4 flex items-center justify-between editor-toolbar-row">
       <div class="flex items-center">
         <span id="langSymbol" class="text-2xl mr-2">🐍</span>        <label for="language" id="languageLabel" class="font-bold text-gray-200 mr-3 flex items-center">
           Language:
@@ -342,13 +359,22 @@
           <span class="text-3xl">▶️</span>
         </button>
           <!-- Syntax Check Status Indicator -->
-        <div id="syntaxStatus" class="ml-3 flex items-center text-sm">
+        <div id="syntaxStatus" class="ml-3 flex items-center text-sm whitespace-nowrap mr-2">
           <span id="syntaxIndicator" class="w-2 h-2 rounded-full bg-green-500 mr-2"></span>
-          <span id="syntaxText" class="text-green-400">No errors</span>
+          <span id="syntaxText" class="text-green-400">No errors </span>
         </div>
       </div>
       
       <div class="flex items-center space-x-3">
+        <!-- Clear Button -->
+        <button
+          id="clearEditor"
+          class="bg-red-600 hover:bg-red-700 text-white rounded-md px-3 py-1.5 focus:outline-none ring-1 focus:ring-2 focus:ring-red-400 shadow-sm transition-colors flex items-center clear-btn-theme"
+          title="Clear editor and reset memory"
+        >
+          <span class="text-lg mr-1">🧹</span>
+          <span class="text-sm">Clear</span>
+        </button>
         <!-- Live Output Toggle Button -->
         <button
           id="liveOutputToggle"
@@ -2436,6 +2462,11 @@
         const memoryVisualization = document.getElementById("memoryVisualization");
         
         if (isDarkTheme) {
+          // Clear button dark theme
+          const clearBtn = document.getElementById('clearEditor');
+          if (clearBtn) {
+            clearBtn.className = "bg-red-600 hover:bg-red-700 text-white rounded-md px-3 py-1.5 focus:outline-none ring-1 focus:ring-2 focus:ring-red-400 shadow-sm transition-colors flex items-center clear-btn-theme";
+          }
           // Dark theme
           body.className = "bg-[#1e2228]/[0.98]";
           mainContainer.className = "max-w-3xl mx-auto mt-10 bg-[#1e2228]/[0.98] rounded-xl shadow-2xl p-8";
@@ -2488,7 +2519,13 @@
           stdinInput.className = "bg-white text-gray-900 border border-gray-300 rounded-md px-3 py-2 focus:outline-none ring-1 focus:ring-2 focus:ring-blue-500 shadow-sm w-full resize-y min-h-[10px] max-h-10";
           output.className = "bg-gray-50 text-gray-900 p-4 rounded-lg h-[120px] border border-gray-300 overflow-auto max-h-[400px] whitespace-pre-wrap break-words";
           themeToggle.className = "bg-gray-200 text-gray-900 rounded-md px-3 py-1.5 focus:outline-none ring-1 focus:ring-2 focus:ring-blue-500 shadow-sm transition-colors hover:bg-gray-300 flex items-center";
-          
+
+          // Clear button light theme
+          const clearBtn = document.getElementById('clearEditor');
+          if (clearBtn) {
+            clearBtn.className = "bg-red-100 hover:bg-red-200 text-red-700 rounded-md px-3 py-1.5 focus:outline-none ring-1 focus:ring-2 focus:ring-red-300 shadow-sm transition-colors flex items-center clear-btn-theme";
+          }
+
           // Live output button theme (preserve active state)
           if (isLiveOutputEnabled) {
             liveOutputToggle.className = "bg-blue-500 text-white rounded-md px-3 py-1.5 focus:outline-none ring-1 focus:ring-2 focus:ring-blue-500 shadow-sm transition-colors hover:bg-blue-600 flex items-center";
@@ -2504,11 +2541,12 @@
               if (label) label.className = "text-xs text-gray-600";
             }
           });
-          
+
           // Update Monaco editor theme
           if (editor) {
             monaco.editor.setTheme("vs");
-          }        }
+          }
+        }
         
         // Update modal theme
         const modalContainer = document.querySelector('#languageChangeModal .modal-container');
@@ -3010,6 +3048,60 @@
               element.textContent = elements[id];
             }
           }
+        });
+      }
+    </script>
+    <script>
+      // Clear button functionality
+      document.addEventListener('DOMContentLoaded', function() {
+        const clearBtn = document.getElementById('clearEditor');
+        if (clearBtn) {
+          clearBtn.addEventListener('click', function() {
+            if (editor) editor.setValue('');
+            const outputElement = document.getElementById('output');
+            if (outputElement) outputElement.textContent = '';
+            // Reset memory layout
+            resetMemoryLayout();
+          });
+        }
+      });
+
+      // Reset memory layout if no code in editor
+      function resetMemoryLayout() {
+        // Hide memory section
+        hideMemoryVisualization();
+        // Reset memory segment values
+        const segments = ['stack', 'heap', 'data', 'code'];
+        segments.forEach(type => {
+          const sizeElement = document.getElementById(type + 'Size');
+          if (sizeElement) sizeElement.textContent = '0 KB';
+        });
+        // Reset variable displays
+        document.getElementById('stackVariables').textContent = 'Write code to see variables';
+        document.getElementById('heapVariables').textContent = 'Write code to see objects';
+        document.getElementById('dataVariables').innerHTML = 'Write code to see globals';
+        document.getElementById('codeVariables').textContent = 'Write code to see functions';
+        // Reset stats
+        document.getElementById('totalMemory').textContent = '0 KB';
+        document.getElementById('peakMemory').textContent = '0 KB';
+        document.getElementById('executionTime').textContent = '0 ms';
+        document.getElementById('memoryEfficiency').textContent = '100%';
+      }
+
+      // Auto-reset memory layout if editor is empty
+      function autoResetMemoryOnEmpty() {
+        if (editor) {
+          editor.onDidChangeModelContent(() => {
+            if (!editor.getValue().trim()) {
+              resetMemoryLayout();
+            }
+          });
+        }
+      }
+      // Wait for Monaco editor to be ready
+      if (typeof require !== 'undefined') {
+        require(["vs/editor/editor.main"], function () {
+          autoResetMemoryOnEmpty();
         });
       }
     </script>
