@@ -369,7 +369,7 @@
         <!-- Clear Button -->
         <button
           id="clearEditor"
-          class="bg-red-600 hover:bg-red-700 text-white rounded-md px-3 py-1.5 focus:outline-none ring-1 focus:ring-2 focus:ring-red-400 shadow-sm transition-colors flex items-center clear-btn-theme"
+          class="bg-red-600/20 hover:bg-red-700/20 text-white rounded-md px-3 py-1.5 focus:outline-none ring-1 focus:ring-2 focus:ring-red-400 shadow-sm transition-colors flex items-center clear-btn-theme"
           title="Clear editor and reset memory"
         >
           <span class="text-lg mr-1">🧹</span>
@@ -1754,6 +1754,9 @@
         
         // Initialize memory visualization
         initializeMemoryVisualization();
+        
+        // Update theme again after live output is initialized to fix button colors
+        updateTheme();
       });// Syntax error highlighting functionality
       let syntaxCheckTimeout;
       let liveOutputTimeout;
@@ -2027,8 +2030,7 @@
           }
         });
       }
-      
-      function toggleLiveOutput() {
+        function toggleLiveOutput() {
         isLiveOutputEnabled = !isLiveOutputEnabled;
         const toggleButton = document.getElementById("liveOutputToggle");
         const toggleIcon = document.getElementById("liveOutputIcon");
@@ -2038,10 +2040,8 @@
         
         if (isLiveOutputEnabled) {
           // Enable live output
-          toggleButton.classList.add("bg-[#00b7ff]", "text-white");
-          toggleButton.classList.remove("bg-[#23272e]");
           toggleIcon.textContent = "⚡";
-          toggleText.textContent = "Live ON";
+          toggleText.textContent = "Live";
           
           // Run initial live output if there's code
           if (editor.getValue().trim()) {
@@ -2049,8 +2049,6 @@
           }
         } else {
           // Disable live output
-          toggleButton.classList.remove("bg-[#00b7ff]");
-          toggleButton.classList.add("bg-[#23272e]");
           toggleIcon.textContent = "⚡";
           toggleText.textContent = "Live";
           
@@ -2059,6 +2057,9 @@
             outputElement.textContent = "";
           }
         }
+        
+        // Apply correct theme styles based on new state
+        updateTheme();
         
         // Save preference
         localStorage.setItem("pycoder-live-output", isLiveOutputEnabled);
@@ -2465,7 +2466,7 @@
           // Clear button dark theme
           const clearBtn = document.getElementById('clearEditor');
           if (clearBtn) {
-            clearBtn.className = "bg-red-600 hover:bg-red-700 text-white rounded-md px-3 py-1.5 focus:outline-none ring-1 focus:ring-2 focus:ring-red-400 shadow-sm transition-colors flex items-center clear-btn-theme";
+            clearBtn.className = "bg-red-600/30 hover:bg-red-400/20 text-white rounded-md px-3 py-1.5 focus:outline-none ring-1 focus:ring-2 focus:ring-red-400 shadow-sm transition-colors flex items-center clear-btn-theme";
           }
           // Dark theme
           body.className = "bg-[#1e2228]/[0.98]";
@@ -2481,13 +2482,11 @@
           languageSelect.className = "bg-[#23272e] text-white rounded-md px-3 py-1.5 focus:outline-none ring-1 focus:ring-2 focus:ring-[#00b7ff] shadow-sm appearance-none";
           stdinInput.className = "bg-[#23272e] text-white rounded-md px-3 py-2 focus:outline-none ring-1 focus:ring-2 focus:ring-[#00b7ff] shadow-sm w-full resize-y min-h-[10px] max-h-10";
           output.className = "bg-[#1e1e1e] text-gray-200 p-4 rounded-lg h-[120px] border border-[#222] overflow-auto max-h-[400px] whitespace-pre-wrap break-words";
-          themeToggle.className = "bg-[#23272e] text-white rounded-md px-3 py-1.5 focus:outline-none ring-1 focus:ring-2 focus:ring-[#00b7ff] shadow-sm transition-colors hover:bg-[#2a2f36] flex items-center";
-          
-          // Live output button theme (preserve active state)
+          themeToggle.className = "bg-[#23272e] text-white rounded-md px-3 py-1.5 focus:outline-none ring-1 focus:ring-2 focus:ring-[#00b7ff] shadow-sm transition-colors hover:bg-[#2a2f36] flex items-center";          // Live output button theme (preserve active state)
           if (isLiveOutputEnabled) {
-            liveOutputToggle.className = "bg-[#00b7ff] text-white rounded-md px-3 py-1.5 focus:outline-none ring-1 focus:ring-2 focus:ring-[#00b7ff] shadow-sm transition-colors hover:bg-[#0099cc] flex items-center";
+            liveOutputToggle.className = "bg-blue-600/30 hover:bg-blue-600/30 text-white rounded-md px-3 py-1.5 focus:outline-none ring-1 focus:ring-2 focus:ring-blue-400 shadow-sm transition-colors flex items-center";
           } else {
-            liveOutputToggle.className = "bg-[#23272e] text-white rounded-md px-3 py-1.5 focus:outline-none ring-1 focus:ring-2 focus:ring-[#00b7ff] shadow-sm transition-colors hover:bg-[#2a2f36] flex items-center";
+            liveOutputToggle.className = "bg-[#23272e] hover:bg-blue-500/30 text-white rounded-md px-3 py-1.5 focus:outline-none ring-1 focus:ring-2 focus:ring-[#00b7ff] shadow-sm transition-colors flex items-center";
           }
             themeIcon.textContent = "🌙";          // Memory statistics boxes - dark theme
           const memoryStatBoxes = document.querySelectorAll('#memoryVisualization .mt-4 > div');
@@ -2524,13 +2523,11 @@
           const clearBtn = document.getElementById('clearEditor');
           if (clearBtn) {
             clearBtn.className = "bg-red-100 hover:bg-red-200 text-red-700 rounded-md px-3 py-1.5 focus:outline-none ring-1 focus:ring-2 focus:ring-red-300 shadow-sm transition-colors flex items-center clear-btn-theme";
-          }
-
-          // Live output button theme (preserve active state)
+          }          // Live output button theme (preserve active state)
           if (isLiveOutputEnabled) {
-            liveOutputToggle.className = "bg-blue-500 text-white rounded-md px-3 py-1.5 focus:outline-none ring-1 focus:ring-2 focus:ring-blue-500 shadow-sm transition-colors hover:bg-blue-600 flex items-center";
+            liveOutputToggle.className = "bg-blue-500/30 hover:bg-blue-500/30 text-blue-700 rounded-md px-3 py-1.5 focus:outline-none ring-1 focus:ring-2 focus:ring-blue-400 shadow-sm transition-colors flex items-center";
           } else {
-            liveOutputToggle.className = "bg-gray-200 text-gray-900 rounded-md px-3 py-1.5 focus:outline-none ring-1 focus:ring-2 focus:ring-blue-500 shadow-sm transition-colors hover:bg-gray-300 flex items-center";
+            liveOutputToggle.className = "bg-blue-100/30 hover:bg-blue-500/30 text-blue-700 rounded-md px-3 py-1.5 focus:outline-none ring-1 focus:ring-2 focus:ring-blue-300 shadow-sm transition-colors flex items-center";
           }
             themeIcon.textContent = "☀️";          // Memory statistics boxes - light theme
           const memoryStatBoxes = document.querySelectorAll('#memoryVisualization .mt-4 > div');
