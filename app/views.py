@@ -20,10 +20,172 @@ def run_code(request):
         stdin = data.get('stdin', '')
         output = ''
         error = ''
-        def sanitize_error(err, lang):
+        def sanitize_error(err, lang, original_code=None):
             import re
-            # Replace Python file paths
-            err = re.sub(r'File ".*?", line', 'File "<code>", line', err)
+            
+            # For Python, try to fix line number discrepancies
+            if lang == 'python' and original_code:
+                original_lines = original_code.split('\n')
+                
+                def fix_line_number(match):
+                    reported_line = int(match.group(1))
+                    
+                    # Special handling for empty lines at the beginning
+                    # Count leading empty lines and adjust accordingly
+                    leading_empty_lines = 0
+                    for line in original_lines:
+                        if line.strip() == '':
+                            leading_empty_lines += 1
+                        else:
+                            break
+                    
+                    # If reported line is 1 but there are leading empty lines, adjust
+                    if reported_line == 1 and leading_empty_lines > 0:
+                        # Look for the first non-empty line that might contain the error
+                        for i, line in enumerate(original_lines):
+                            if line.strip() and not line.strip().startswith('#'):
+                                return f'File "<code>", line {i + 1}'
+                    
+                    # For AttributeError, try to find the actual problematic line
+                    if 'AttributeError' in err:
+                        # Extract the method name from the error message
+                        method_match = re.search(r"'(\w+)' object has no attribute '(\w+)'", err)
+                        if method_match:
+                            object_type = method_match.group(1)
+                            missing_method = method_match.group(2)
+                            
+                            # Look for lines calling the missing method
+                            for i, line in enumerate(original_lines):
+                                if f'.{missing_method}(' in line.strip():
+                                    return f'File "<code>", line {i + 1}'
+                        
+                        # Look for the exact error line from traceback
+                        traceback_lines = err.split('\n')
+                        for tb_line in traceback_lines:
+                            tb_line = tb_line.strip()
+                            if tb_line and not tb_line.startswith('File') and not tb_line.startswith('Traceback') and not tb_line.startswith('AttributeError') and '=' in tb_line:
+                                # This might be the actual problematic line
+                                for i, code_line in enumerate(original_lines):
+                                    if tb_line == code_line.strip():
+                                        return f'File "<code>", line {i + 1}'
+                        
+                        
+                        
+                        # For other syntax errors, look for patterns mentioned in the error
+                        error_lines = err.split('\n')
+                        for error_line in error_lines:
+                            if error_line.strip() and not error_line.startswith('File') and not error_line.startswith('SyntaxError'):
+                                # This might be the problematic code line
+                                clean_error_line = error_line.strip()
+                                for i, code_line in enumerate(original_lines):
+                                    if clean_error_line in code_line.strip():
+                                        return f'File "<code>", line {i + 1}'
+                    
+                    # For NameError, try to find the actual problematic line
+                    if 'NameError' in err:
+                        # Extract the undefined variable name from the error message
+                        name_match = re.search(r"name '(\w+)' is not defined", err)
+                        if name_match:
+                            undefined_var = name_match.group(1)
+                            
+                            # Look for lines using the undefined variable
+                            for i, line in enumerate(original_lines):
+                                line_stripped = line.strip()
+                                # Check if this line contains the undefined variable
+                                # Use word boundaries to avoid partial matches
+                                if re.search(r'\b' + re.escape(undefined_var) + r'\b', line_stripped):
+                                    return f'File "<code>", line {i + 1}'
+                        
+                        # Fallback: look for any non-empty lines that might contain variables
+                        for i, line in enumerate(original_lines):
+                            line_stripped = line.strip()
+                            if (line_stripped and 
+                                not line_stripped.startswith('#') and 
+                                not line_stripped.startswith('def ') and 
+                                not line_stripped.startswith('class ') and
+                                not '=' in line_stripped and
+                                not line_stripped.startswith('import ') and
+                                not line_stripped.startswith('from ')):
+                                # This might be a line with just a variable reference
+                                return f'File "<code>", line {i + 1}'
+                    
+                    # For other errors, try to find patterns in the traceback
+                    # Extract the actual code line from the traceback if available
+                    traceback_lines = err.split('\n')
+                    for j, tb_line in enumerate(traceback_lines):
+                        tb_line_clean = tb_line.strip()
+                        # Look for lines that contain actual code (not file paths, not error messages)
+                        if (tb_line_clean and 
+                            not tb_line_clean.startswith('File') and 
+                            not tb_line_clean.startswith('Traceback') and 
+                            not tb_line_clean.startswith('^') and
+                            not tb_line_clean.startswith('~') and
+                            not 'Error:' in tb_line_clean and
+                            ('=' in tb_line_clean or '(' in tb_line_clean or len(tb_line_clean.split()) == 1)):
+                            # This might be the actual code line from traceback
+                            for i, code_line in enumerate(original_lines):
+                                if tb_line_clean == code_line.strip():
+                                    return f'File "<code>", line {i + 1}'
+                                # Also try partial matches for cases where traceback shows truncated code
+                                elif len(tb_line_clean) > 2 and tb_line_clean in code_line.strip():
+                                    return f'File "<code>", line {i + 1}'
+                                # For single word variables, check if the word appears in the line
+                                elif (len(tb_line_clean.split()) == 1 and 
+                                      len(tb_line_clean) > 1 and 
+                                      tb_line_clean.isalpha() and
+                                      re.search(r'\b' + re.escape(tb_line_clean) + r'\b', code_line.strip())):
+                                    return f'File "<code>", line {i + 1}'
+                    
+                    # For other errors, try common offsets
+                    # Test different offset values to find the most reasonable one  
+                    possible_offsets = [-3, -2, -1, 0, 1]  # Try wider range of offsets
+                    
+                    for offset in possible_offsets:
+                        adjusted_line = reported_line + offset
+                        if 1 <= adjusted_line <= len(original_lines):
+                            return f'File "<code>", line {adjusted_line}'
+                    
+                    # Fallback: cap at the last line
+                    final_line = min(reported_line, len(original_lines))
+                    return f'File "<code>", line {final_line}'
+                
+                err = re.sub(r'File ".*?", line (\d+)', fix_line_number, err)
+            
+            # For Java, fix line number discrepancies
+            elif lang == 'java' and original_code:
+                original_lines = original_code.split('\n')
+                
+                def fix_java_line_number(match):
+                    reported_line = int(match.group(2))
+                    
+                    # Look for the error pattern mentioned in the error (like "} static hi(){")
+                    error_lines = err.split('\n')
+                    for error_line in error_lines:
+                        if error_line.strip() and not error_line.startswith(match.group(1)) and '{' in error_line:
+                            # This might be the problematic code line
+                            clean_error_line = error_line.strip().replace('^', '').replace('~', '').strip()
+                            for i, code_line in enumerate(original_lines):
+                                if clean_error_line in code_line.strip() or code_line.strip() in clean_error_line:
+                                    return f'{match.group(1)}:{i + 1}:'
+                    
+                    # For Java compilation errors, try both positive and negative offsets as fallback
+                    possible_offsets = [+2, +1, 0, -1, -2, -3, -4, -5, -6]  # Try positive offsets first, then negative
+                    
+                    for offset in possible_offsets:
+                        adjusted_line = reported_line + offset
+                        if 1 <= adjusted_line <= len(original_lines):
+                            return f'{match.group(1)}:{adjusted_line}:'
+                    
+                    # Fallback: cap at the last line
+                    final_line = min(reported_line, len(original_lines))
+                    return f'{match.group(1)}:{final_line}:'
+                
+                # Look for Java error patterns with line numbers
+                err = re.sub(r'(\w+\.java):(\d+):', fix_java_line_number, err)
+            else:
+                # Replace Python file paths (fallback)
+                err = re.sub(r'File ".*?", line', 'File "<code>", line', err)
+            
             if lang not in ['python']:
                 # Replace file paths (for JS, java, c or C++ errors)
                 err = re.sub(r'(at |\()?(?:[A-Za-z]:)?[^: )\n]*[\\/]', '<code>/', err)
@@ -42,7 +204,11 @@ def run_code(request):
 
         if lang == 'python':
             with tempfile.NamedTemporaryFile(delete=False, suffix='.py', mode='w', encoding='utf-8') as f:
-                f.write(code)
+                # Ensure consistent line endings and no extra blank lines
+                normalized_code = code.replace('\r\n', '\n').replace('\r', '\n')
+                # Remove any trailing whitespace that might add extra lines
+                normalized_code = '\n'.join(line.rstrip() for line in normalized_code.split('\n'))
+                f.write(normalized_code)
                 fname = f.name
             try:
                 result = subprocess.run(['python', fname], capture_output=True, text=True, timeout=5, input=stdin)
@@ -90,7 +256,7 @@ def run_code(request):
                     output = ''.join(simulated_output)
                 else:
                     output = raw_output
-                error = sanitize_error(result.stderr, lang)
+                error = sanitize_error(result.stderr, lang, code)
             except Exception as e:
                 error = str(e)
             finally:
@@ -164,9 +330,9 @@ def run_code(request):
                     if compile_result.returncode == 0:
                         run_result = subprocess.run(['java', '-cp', temp_dir, class_name], capture_output=True, text=True, timeout=5, input=stdin)
                         output = run_result.stdout
-                        error = sanitize_error(run_result.stderr, lang)
+                        error = sanitize_error(run_result.stderr, lang, code)
                     else:
-                        error = sanitize_error(compile_result.stderr, lang)
+                        error = sanitize_error(compile_result.stderr, lang, code)
                 except Exception as e:
                     error = str(e)
                 finally:
@@ -189,9 +355,9 @@ def run_code(request):
                     if compile_result.returncode == 0:
                         run_result = subprocess.run(['java', '-cp', os.path.dirname(fname), os.path.splitext(os.path.basename(fname))[0]], capture_output=True, text=True, timeout=5, input=stdin)
                         output = run_result.stdout
-                        error = sanitize_error(run_result.stderr, lang)
+                        error = sanitize_error(run_result.stderr, lang, code)
                     else:
-                        error = sanitize_error(compile_result.stderr, lang)
+                        error = sanitize_error(compile_result.stderr, lang, code)
                 except Exception as e:
                     error = str(e)
                 finally:

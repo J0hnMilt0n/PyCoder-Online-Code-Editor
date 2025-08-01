@@ -11,7 +11,8 @@
         .editor-toolbar-row {
           flex-wrap: wrap !important;
           gap: 0.5rem;
-          justify-content: flex-end !important;
+          /* justify-content: flex-end !important; */
+          justify-content: center;
         }
         .editor-toolbar-row > div,
         .editor-toolbar-row > button {
@@ -20,7 +21,9 @@
           margin-right: 0 !important;
         }
         .editor-toolbar-row .flex.items-center.space-x-3 {
-          justify-content: flex-end !important;
+          /* justify-content: flex-end !important; */
+          justify-content: space-evenly;
+          margin: 10px;
         }
       }
       /* Theme transition overlay */
@@ -67,6 +70,27 @@
       
       .monaco-editor .hover-contents .markdown-hover {
         color: #ff9999 !important;
+      }
+      
+      /* Warning tooltip styling */
+      .monaco-editor .hover-contents.warning {
+        background: #2d2b1b !important;
+        border: 1px solid #fbbf24 !important;
+        border-radius: 4px !important;
+      }
+      
+      .monaco-editor .hover-contents.warning .markdown-hover {
+        color: #fde047 !important;
+      }
+      
+      /* Auto-detect warning tooltips by content */
+      .monaco-editor .hover-contents[data-warning="true"] {
+        background: #2d2b1b !important;
+        border: 1px solid #fbbf24 !important;
+      }
+      
+      .monaco-editor .hover-contents[data-warning="true"] .markdown-hover {
+        color: #fde047 !important;
       }
       
       /* Live output animation */
@@ -504,12 +528,574 @@
           contextmenu: true,
         });
 
-        // Enable basic suggestions for all languages
+        // Monitor for Monaco Editor tooltips and style warnings with yellow background
+        const observer = new MutationObserver((mutations) => {
+          mutations.forEach((mutation) => {
+            mutation.addedNodes.forEach((node) => {
+              if (node.nodeType === Node.ELEMENT_NODE) {
+                // Check if this is a Monaco hover tooltip
+                const hoverContents = node.querySelector?.('.hover-contents') || 
+                                    (node.classList?.contains('hover-contents') ? node : null);
+                
+                if (hoverContents) {
+                  // Check if the tooltip content contains "Warning"
+                  const textContent = hoverContents.textContent || '';
+                  if (textContent.includes('Warning')) {
+                    hoverContents.setAttribute('data-warning', 'true');
+                  }
+                }
+                
+                // Also check for nested hover contents
+                const nestedHoverContents = node.querySelectorAll?.('.hover-contents');
+                nestedHoverContents?.forEach((tooltip) => {
+                  const textContent = tooltip.textContent || '';
+                  if (textContent.includes('Warning')) {
+                    tooltip.setAttribute('data-warning', 'true');
+                  }
+                });
+              }
+            });
+          });
+        });
+        
+        // Start observing the document for tooltip changes
+        observer.observe(document.body, {
+          childList: true,
+          subtree: true
+        });
+
+        // Enable dynamic suggestions for all languages
+        let userDefinedSymbols = new Map(); // Store user-defined functions, classes, variables
+        
+        // Function to extract symbols from code
+        function extractSymbolsFromCode(code, language) {
+          const symbols = {
+            functions: [],
+            classes: [],
+            variables: [],
+            methods: [],
+            classMethodMap: new Map(), // Map class names to their methods
+            classNestedMap: new Map(), // Map class names to their nested classes
+            instanceMap: new Map() // Map variable names to their class types
+          };
+          
+          if (language === 'python') {
+            // Parse Python code line by line for better accuracy
+            const lines = code.split('\n');
+            const classStack = []; // Stack to track nested classes
+            const indentStack = []; // Stack to track indentation levels
+            
+            // First pass: extract classes, methods, and functions
+            for (let i = 0; i < lines.length; i++) {
+              const line = lines[i];
+              const trimmedLine = line.trim();
+              const indent = line.length - line.trimStart().length;
+              
+              // Skip empty lines and comments
+              if (!trimmedLine || trimmedLine.startsWith('#')) continue;
+              
+              // Pop from stacks if indentation decreased (exiting nested structures)
+              while (indentStack.length > 0 && indent <= indentStack[indentStack.length - 1]) {
+                indentStack.pop();
+                classStack.pop();
+              }
+              
+              // Check for class definitions
+              const classMatch = trimmedLine.match(/^class\s+(\w+)\s*(?:\([^)]*\))?:/);
+              if (classMatch) {
+                const className = classMatch[1];
+                const classInfo = {
+                  name: className,
+                  line: i + 1,
+                  parent: classStack.length > 0 ? classStack[classStack.length - 1] : null
+                };
+                
+                symbols.classes.push(classInfo);
+                
+                // Initialize maps for this class
+                if (!symbols.classMethodMap.has(className)) {
+                  symbols.classMethodMap.set(className, []);
+                }
+                if (!symbols.classNestedMap.has(className)) {
+                  symbols.classNestedMap.set(className, []);
+                }
+                
+                // If this is a nested class, add it to parent's nested class list
+                if (classStack.length > 0) {
+                  const parentClass = classStack[classStack.length - 1];
+                  const parentNestedClasses = symbols.classNestedMap.get(parentClass) || [];
+                  parentNestedClasses.push(classInfo);
+                  symbols.classNestedMap.set(parentClass, parentNestedClasses);
+                }
+                
+                classStack.push(className);
+                indentStack.push(indent);
+                continue;
+              }
+              
+              // Check for method definitions (only within classes)
+              const methodMatch = trimmedLine.match(/^def\s+(\w+)\s*\([^)]*\):/);
+              if (methodMatch && classStack.length > 0) {
+                const methodName = methodMatch[1];
+                const currentClass = classStack[classStack.length - 1];
+                
+                const methodInfo = {
+                  name: methodName,
+                  line: i + 1,
+                  className: currentClass
+                };
+                
+                symbols.methods.push(methodInfo);
+                
+                // Add to class method map
+                const classMethods = symbols.classMethodMap.get(currentClass) || [];
+                classMethods.push(methodInfo);
+                symbols.classMethodMap.set(currentClass, classMethods);
+                continue;
+              }
+              
+              // Check for function definitions (outside classes)
+              if (methodMatch && classStack.length === 0) {
+                const functionName = methodMatch[1];
+                symbols.functions.push({
+                  name: functionName,
+                  line: i + 1
+                });
+                continue;
+              }
+              
+              // Check for variable assignments
+              const varMatch = trimmedLine.match(/^(\w+)\s*=\s*(.+)/);
+              if (varMatch) {
+                const varName = varMatch[1];
+                const assignment = varMatch[2].trim();
+                
+                // Only add if it's not a function or class name
+                if (!symbols.functions.some(f => f.name === varName) && 
+                    !symbols.classes.some(c => c.name === varName)) {
+                  symbols.variables.push({
+                    name: varName,
+                    line: i + 1
+                  });
+                }
+              }
+            }
+            
+            // Second pass: track class instances after all classes are known
+            for (let i = 0; i < lines.length; i++) {
+              const line = lines[i];
+              const trimmedLine = line.trim();
+              
+              const varMatch = trimmedLine.match(/^(\w+)\s*=\s*(.+)/);
+              if (varMatch) {
+                const varName = varMatch[1];
+                const assignment = varMatch[2].trim();
+                
+                // Pattern 1: Direct instantiation: var = ClassName()
+                const directMatch = assignment.match(/^(\w+)\s*\(\s*\)$/);
+                if (directMatch) {
+                  const className = directMatch[1];
+                  if (symbols.classes.some(c => c.name === className)) {
+                    symbols.instanceMap.set(varName, className);
+                    console.log(`Direct instantiation: ${varName} = ${className}()`);
+                  }
+                }
+                
+                // Pattern 2: Method call that returns a class instance: var = obj.method()
+                const methodCallMatch = assignment.match(/^(\w+)\.(\w+)\s*\(\s*\)$/);
+                if (methodCallMatch) {
+                  const objectName = methodCallMatch[1];
+                  const methodName = methodCallMatch[2];
+                  
+                  console.log(`Method call: ${varName} = ${objectName}.${methodName}()`);
+                  
+                  // Check if objectName is a known instance
+                  if (symbols.instanceMap.has(objectName)) {
+                    const objectClass = symbols.instanceMap.get(objectName);
+                    const nestedClasses = symbols.classNestedMap.get(objectClass) || [];
+                    
+                    console.log(`Object '${objectName}' is of class '${objectClass}'`);
+                    console.log(`Nested classes in '${objectClass}':`, nestedClasses.map(nc => nc.name));
+                    
+                    // Check if methodName matches a nested class name
+                    const matchingNestedClass = nestedClasses.find(nc => nc.name === methodName);
+                    if (matchingNestedClass) {
+                      symbols.instanceMap.set(varName, methodName);
+                      console.log(`Mapped '${varName}' to nested class '${methodName}'`);
+                    }
+                  }
+                }
+              }
+            }
+            
+            // Debug output
+            console.log('=== Symbol Extraction Results ===');
+            console.log('Classes:', symbols.classes.map(c => `${c.name}${c.parent ? ` (nested in ${c.parent})` : ''}`));
+            console.log('Class Method Map:', Array.from(symbols.classMethodMap.entries()).map(([cls, methods]) => 
+              `${cls}: [${methods.map(m => m.name).join(', ')}]`));
+            console.log('Class Nested Map:', Array.from(symbols.classNestedMap.entries()).map(([cls, nested]) => 
+              `${cls}: [${nested.map(n => n.name).join(', ')}]`));
+            console.log('Instance Map:', Array.from(symbols.instanceMap.entries()).map(([var_, cls]) => 
+              `${var_} → ${cls}`));
+            console.log('===================================');
+          } else if (language === 'javascript') {
+            // Extract JavaScript functions
+            const functionMatches = code.matchAll(/function\s+(\w+)\s*\([^)]*\)/g);
+            for (const match of functionMatches) {
+              symbols.functions.push({
+                name: match[1],
+                line: code.substring(0, match.index).split('\n').length
+              });
+            }
+            
+            // Extract arrow functions
+            const arrowFunctionMatches = code.matchAll(/(?:const|let|var)\s+(\w+)\s*=\s*(?:\([^)]*\)|[\w]+)\s*=>/g);
+            for (const match of arrowFunctionMatches) {
+              symbols.functions.push({
+                name: match[1],
+                line: code.substring(0, match.index).split('\n').length
+              });
+            }
+            
+            // Extract JavaScript classes
+            const classMatches = code.matchAll(/class\s+(\w+)\s*(?:extends\s+\w+)?/g);
+            for (const match of classMatches) {
+              symbols.classes.push({
+                name: match[1],
+                line: code.substring(0, match.index).split('\n').length
+              });
+            }
+            
+            // Extract variables
+            const varMatches = code.matchAll(/(?:const|let|var)\s+(\w+)/g);
+            for (const match of varMatches) {
+              if (!symbols.functions.some(f => f.name === match[1]) && 
+                  !symbols.classes.some(c => c.name === match[1])) {
+                symbols.variables.push({
+                  name: match[1],
+                  line: code.substring(0, match.index).split('\n').length
+                });
+              }
+            }
+          } else if (language === 'java') {
+            // Extract Java methods
+            const methodMatches = code.matchAll(/(?:public|private|protected|static)?\s*(?:public|private|protected|static)?\s*(?:static)?\s*(?:\w+)\s+(\w+)\s*\([^)]*\)/g);
+            for (const match of methodMatches) {
+              if (match[1] !== 'class' && match[1] !== 'interface') {
+                symbols.functions.push({
+                  name: match[1],
+                  line: code.substring(0, match.index).split('\n').length
+                });
+              }
+            }
+            
+            // Extract Java classes
+            const classMatches = code.matchAll(/(?:public\s+)?class\s+(\w+)/g);
+            for (const match of classMatches) {
+              symbols.classes.push({
+                name: match[1],
+                line: code.substring(0, match.index).split('\n').length
+              });
+            }
+            
+            // Extract Java variables (including multiple declarations in one line)
+            // Handle different patterns separately for better reliability
+            
+            // Pattern 1: Simple declarations like "int a=10,b=20;"
+            const multiVarMatches = code.matchAll(/(int|double|float|char|boolean|byte|short|long|String)\s+([a-zA-Z_]\w*)\s*=\s*[^,;]+(?:\s*,\s*([a-zA-Z_]\w*)\s*=\s*[^,;]+)*\s*;/gm);
+            for (const match of multiVarMatches) {
+              const fullMatch = match[0];
+              const type = match[1];
+              
+              // Extract all variable names from the declaration
+              const varNameMatches = fullMatch.matchAll(/([a-zA-Z_]\w*)\s*=/g);
+              for (const varMatch of varNameMatches) {
+                const varName = varMatch[1];
+                if (varName && varName !== type) {
+                  symbols.variables.push({
+                    name: varName,
+                    line: code.substring(0, match.index).split('\n').length
+                  });
+                }
+              }
+            }
+            
+            // Pattern 2: Simple declarations without assignment like "int c;"
+            const simpleVarMatches = code.matchAll(/(int|double|float|char|boolean|byte|short|long|String)\s+([a-zA-Z_]\w*)\s*;/gm);
+            for (const match of simpleVarMatches) {
+              const varName = match[2];
+              // Check if this variable is not already added
+              if (!symbols.variables.some(v => v.name === varName)) {
+                symbols.variables.push({
+                  name: varName,
+                  line: code.substring(0, match.index).split('\n').length
+                });
+              }
+            }
+            
+            // Pattern 3: Multiple declarations without assignment like "int x, y, z;"
+            const multiSimpleMatches = code.matchAll(/(int|double|float|char|boolean|byte|short|long|String)\s+([a-zA-Z_]\w*(?:\s*,\s*[a-zA-Z_]\w*)*)\s*;/gm);
+            for (const match of multiSimpleMatches) {
+              const type = match[1];
+              const varList = match[2];
+              
+              // Split by comma and extract each variable name
+              const variables = varList.split(',');
+              for (const variable of variables) {
+                const varName = variable.trim();
+                if (varName && /^[a-zA-Z_]\w*$/.test(varName) && !symbols.variables.some(v => v.name === varName)) {
+                  symbols.variables.push({
+                    name: varName,
+                    line: code.substring(0, match.index).split('\n').length
+                  });
+                }
+              }
+            }
+          } else if (language === 'cpp' || language === 'c') {
+            // Extract C/C++ functions
+            const functionMatches = code.matchAll(/(?:\w+\s+)+(\w+)\s*\([^)]*\)\s*\{/g);
+            for (const match of functionMatches) {
+              if (match[1] !== 'if' && match[1] !== 'while' && match[1] !== 'for') {
+                symbols.functions.push({
+                  name: match[1],
+                  line: code.substring(0, match.index).split('\n').length
+                });
+              }
+            }
+            
+            // Extract C++ classes (for cpp)
+            if (language === 'cpp') {
+              const classMatches = code.matchAll(/class\s+(\w+)/g);
+              for (const match of classMatches) {
+                symbols.classes.push({
+                  name: match[1],
+                  line: code.substring(0, match.index).split('\n').length
+                });
+              }
+            }
+          }
+          
+          return symbols;
+        }
+        
+        // Update user symbols when code changes
+        function updateUserSymbols() {
+          const code = editor.getValue();
+          const language = document.getElementById("language").value;
+          userDefinedSymbols = extractSymbolsFromCode(code, language);
+        }
+
         monaco.languages.registerCompletionItemProvider("python", {
-          provideCompletionItems: function () {
-            // Pure static suggestions for Python keywords and built-ins
-            return {
-              suggestions: [
+          provideCompletionItems: function (model, position) {
+            // Update symbols from current code
+            const code = model.getValue();
+            const currentSymbols = extractSymbolsFromCode(code, 'python');
+            
+            // Create suggestions from user-defined symbols
+            const userSuggestions = [];
+            const addedSymbols = new Set(); // Track added symbols to avoid duplicates
+            
+            // Add user-defined functions
+            currentSymbols.functions.forEach(func => {
+              if (!addedSymbols.has(func.name)) {
+                addedSymbols.add(func.name);
+                userSuggestions.push({
+                  label: func.name,
+                  kind: monaco.languages.CompletionItemKind.Function,
+                  insertText: `${func.name}($1)`,
+                  insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
+                  documentation: `User-defined function (line ${func.line})`,
+                  detail: "User Function"
+                });
+              }
+            });
+            
+            // Add user-defined classes (only top-level classes, not nested ones)
+            currentSymbols.classes.forEach(cls => {
+              if (!addedSymbols.has(cls.name) && !cls.parent) { // Only add if it doesn't have a parent class
+                addedSymbols.add(cls.name);
+                userSuggestions.push({
+                  label: cls.name,
+                  kind: monaco.languages.CompletionItemKind.Class,
+                  insertText: `${cls.name}($1)`,
+                  insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
+                  documentation: `User-defined class (line ${cls.line})`,
+                  detail: "User Class"
+                });
+              }
+            });
+            
+            // Add user-defined variables
+            currentSymbols.variables.forEach(variable => {
+              if (!addedSymbols.has(variable.name)) {
+                addedSymbols.add(variable.name);
+                userSuggestions.push({
+                  label: variable.name,
+                  kind: monaco.languages.CompletionItemKind.Variable,
+                  insertText: variable.name,
+                  documentation: `User-defined variable (line ${variable.line})`,
+                  detail: "User Variable"
+                });
+              }
+            });
+            
+            // Note: User-defined methods are intentionally NOT included in general suggestions
+            // They should only appear when accessing through an object (e.g., a.method())
+            // This prevents class methods from showing up when typing directly without object reference
+            
+            // Add import-specific suggestions
+            const currentLine = model.getLineContent(position.lineNumber);
+            const importSuggestions = [];
+            
+            // Check for object method access (e.g., "a.", "obj.", "b.add", etc.)
+            const textBeforeCursor = currentLine.substring(0, position.column - 1);
+            
+            // Check if there's a closing parenthesis or bracket before the dot - if so, don't show suggestions
+            // This prevents autocomplete after method calls like "obj.method().something" or array access like "arr[0].something"
+            const lastClosingParen = textBeforeCursor.lastIndexOf(')');
+            const lastClosingBracket = textBeforeCursor.lastIndexOf(']');
+            const lastSpace = textBeforeCursor.lastIndexOf(' ');
+            
+            if ((lastClosingParen !== -1 && lastClosingParen > lastSpace) || 
+                (lastClosingBracket !== -1 && lastClosingBracket > lastSpace)) {
+              return {
+                suggestions: []
+              };
+            }
+            
+            // Enhanced regex to match only valid variable names followed by dot
+            // Only match at start of line or after whitespace/operators (not after dots or other identifiers)
+            const objectMethodMatch = textBeforeCursor.match(/(?:^|[^\w.\]])(\w+)\.(?:\w*)?$/);
+            
+            if (objectMethodMatch) {
+              const objectName = objectMethodMatch[1];
+              
+              // First check if this object name is actually a defined variable
+              const isDefinedVariable = currentSymbols.variables.some(v => v.name === objectName);
+              
+              if (!isDefinedVariable) {
+                // If the variable is not defined, return empty suggestions immediately
+                return {
+                  suggestions: []
+                };
+              }
+              
+              // Check if this defined variable is an instance of a class
+              if (currentSymbols.instanceMap && currentSymbols.instanceMap.has(objectName)) {
+                const className = currentSymbols.instanceMap.get(objectName);
+                const classMethods = currentSymbols.classMethodMap.get(className) || [];
+                const nestedClasses = currentSymbols.classNestedMap.get(className) || [];
+                
+                // Debug: Log the mapping for troubleshooting
+                console.log(`Object '${objectName}' is instance of class '${className}'`);
+                console.log(`Available methods:`, classMethods.map(m => m.name));
+                console.log(`Available nested classes:`, nestedClasses.map(nc => nc.name));
+                console.log(`Full class structure:`, currentSymbols.classes.map(c => ({ name: c.name, parent: c.parent })));
+                console.log(`ClassNestedMap for ${className}:`, nestedClasses);
+                
+                const objectSuggestions = [];
+                
+                // Add methods of this specific class ONLY
+                classMethods.forEach(method => {
+                  objectSuggestions.push({
+                    label: method.name,
+                    kind: monaco.languages.CompletionItemKind.Method,
+                    insertText: `${method.name}($1)`,
+                    insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
+                    documentation: `Method of ${className} (line ${method.line})`,
+                    detail: `${className} Method`
+                  });
+                });
+                
+                // Add nested classes of this specific class ONLY
+                nestedClasses.forEach(nestedClass => {
+                  objectSuggestions.push({
+                    label: nestedClass.name,
+                    kind: monaco.languages.CompletionItemKind.Class,
+                    insertText: `${nestedClass.name}($1)`,
+                    insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
+                    documentation: `Nested class in ${className} (line ${nestedClass.line})`,
+                    detail: `${className} Nested Class`
+                  });
+                });
+                
+                console.log(`Providing ${objectSuggestions.length} suggestions for ${objectName}.`);
+                
+                return {
+                  suggestions: objectSuggestions
+                };
+              }
+              
+              // If defined variable but not a class instance, return empty suggestions
+              return {
+                suggestions: []
+              };
+            }
+            
+            if (currentLine.includes('import') || currentLine.includes('from')) {
+              // Common Python modules and their functions
+              const moduleImports = {
+                'os': ['path', 'environ', 'getcwd', 'listdir', 'mkdir', 'rmdir', 'remove', 'rename', 'walk'],
+                'sys': ['argv', 'exit', 'path', 'version', 'platform', 'stdin', 'stdout', 'stderr'],
+                'math': ['pi', 'e', 'sqrt', 'sin', 'cos', 'tan', 'log', 'exp', 'ceil', 'floor', 'abs'],
+                'random': ['random', 'randint', 'choice', 'shuffle', 'sample', 'uniform', 'seed'],
+                'datetime': ['datetime', 'date', 'time', 'timedelta', 'timezone'],
+                'json': ['loads', 'dumps', 'load', 'dump'],
+                'urllib': ['request', 'parse', 'error'],
+                'collections': ['Counter', 'defaultdict', 'deque', 'namedtuple', 'OrderedDict'],
+                'itertools': ['count', 'cycle', 'repeat', 'chain', 'combinations', 'permutations'],
+                'functools': ['reduce', 'partial', 'wraps', 'lru_cache', 'singledispatch'],
+                'typing': ['List', 'Dict', 'Tuple', 'Set', 'Optional', 'Union', 'Any', 'Callable'],
+                'pathlib': ['Path', 'PurePath', 'WindowsPath', 'PosixPath'],
+                'sqlite3': ['connect', 'Row', 'Cursor', 'Connection'],
+                'requests': ['get', 'post', 'put', 'delete', 'patch', 'head', 'options'],
+                'numpy': ['array', 'zeros', 'ones', 'arange', 'linspace', 'reshape', 'mean', 'std'],
+                'pandas': ['DataFrame', 'Series', 'read_csv', 'read_excel', 'concat', 'merge'],
+                're': ['match', 'search', 'findall', 'sub', 'split', 'compile', 'IGNORECASE', 'MULTILINE']
+              };
+              
+              // Check if we're in a "from X import" context
+              const fromMatch = currentLine.match(/from\s+(\w+(?:\.\w+)*)\s+import\s*/);
+              if (fromMatch) {
+                const moduleName = fromMatch[1];
+                if (moduleImports[moduleName]) {
+                  moduleImports[moduleName].forEach(item => {
+                    importSuggestions.push({
+                      label: item,
+                      kind: monaco.languages.CompletionItemKind.Function,
+                      insertText: item,
+                      documentation: `Import ${item} from ${moduleName}`,
+                      detail: `from ${moduleName}`
+                    });
+                  });
+                }
+              } else if (currentLine.includes('import') && !currentLine.includes('from')) {
+                // Regular import suggestions - show module names
+                Object.keys(moduleImports).forEach(moduleName => {
+                  importSuggestions.push({
+                    label: moduleName,
+                    kind: monaco.languages.CompletionItemKind.Module,
+                    insertText: moduleName,
+                    documentation: `Import ${moduleName} module`,
+                    detail: "Module"
+                  });
+                });
+              } else {
+                // General module suggestions
+                Object.keys(moduleImports).forEach(moduleName => {
+                  importSuggestions.push({
+                    label: moduleName,
+                    kind: monaco.languages.CompletionItemKind.Module,
+                    insertText: moduleName,
+                    documentation: `${moduleName} module`,
+                    detail: "Module"
+                  });
+                });
+              }
+            }
+            
+            // Combine with built-in suggestions
+            const builtInSuggestions = [
                 // Python built-in functions
                 {
                   label: "int",
@@ -873,7 +1459,11 @@
                       .InsertAsSnippet,
                   documentation: "Nonlocal statement.",
                 },
-              ],
+              ];
+            
+            // Return combined suggestions (user-defined + built-in + imports)
+            return {
+              suggestions: [...importSuggestions, ...userSuggestions, ...builtInSuggestions]
             };
           },
         });        monaco.languages.registerCompletionItemProvider("cpp", {
@@ -1052,9 +1642,12 @@
             };
           },
         });        monaco.languages.registerCompletionItemProvider("java", {
-          provideCompletionItems: () => {
-            return {
-              suggestions: [
+          provideCompletionItems: (model, position) => {
+            const code = model.getValue();
+            const currentSymbols = extractSymbolsFromCode(code, 'java');
+            
+            // Static Java suggestions
+            const staticSuggestions = [
                 // Basic output
                 {
                   label: "System.out.println",
@@ -1228,7 +1821,50 @@
                   insertText: "import java.io.*;",
                   documentation: "Import java.io package.",
                 },
-              ],
+            ];
+            
+            // Add user-defined variables
+            const variableSuggestions = currentSymbols.variables.map(variable => ({
+              label: variable.name,
+              kind: monaco.languages.CompletionItemKind.Variable,
+              insertText: variable.name,
+              documentation: `Variable declared on line ${variable.line}`,
+              detail: "User-defined variable"
+            }));
+            
+            // Debug: Log detected variables (remove this after testing)
+            if (currentSymbols.variables.length > 0) {
+              console.log('Java variables detected:', currentSymbols.variables.map(v => v.name));
+            }
+            
+            // Add user-defined functions/methods
+            const functionSuggestions = currentSymbols.functions.map(func => ({
+              label: func.name,
+              kind: monaco.languages.CompletionItemKind.Function,
+              insertText: func.name + "()",
+              documentation: `Method declared on line ${func.line}`,
+              detail: "User-defined method"
+            }));
+            
+            // Add user-defined classes
+            const classSuggestions = currentSymbols.classes.map(cls => ({
+              label: cls.name,
+              kind: monaco.languages.CompletionItemKind.Class,
+              insertText: cls.name,
+              documentation: `Class declared on line ${cls.line}`,
+              detail: "User-defined class"
+            }));
+            
+            // Combine all suggestions
+            const allSuggestions = [
+              ...staticSuggestions,
+              ...variableSuggestions,
+              ...functionSuggestions,
+              ...classSuggestions
+            ];
+            
+            return {
+              suggestions: allSuggestions
             };
           },
         });        monaco.languages.registerCompletionItemProvider("c", {
@@ -1469,9 +2105,143 @@
             };
           },
         });        monaco.languages.registerCompletionItemProvider("javascript", {
-          provideCompletionItems: () => {
-            return {
-              suggestions: [
+          provideCompletionItems: function (model, position) {
+            // Update symbols from current code
+            const code = model.getValue();
+            const currentSymbols = extractSymbolsFromCode(code, 'javascript');
+            
+            // Create suggestions from user-defined symbols
+            const userSuggestions = [];
+            const addedSymbols = new Set(); // Track added symbols to avoid duplicates
+            
+            // Add user-defined functions
+            currentSymbols.functions.forEach(func => {
+              if (!addedSymbols.has(func.name)) {
+                addedSymbols.add(func.name);
+                userSuggestions.push({
+                  label: func.name,
+                  kind: monaco.languages.CompletionItemKind.Function,
+                  insertText: `${func.name}($1)`,
+                  insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
+                  documentation: `User-defined function (line ${func.line})`,
+                  detail: "User Function"
+                });
+              }
+            });
+            
+            // Add user-defined classes
+            currentSymbols.classes.forEach(cls => {
+              if (!addedSymbols.has(cls.name)) {
+                addedSymbols.add(cls.name);
+                userSuggestions.push({
+                  label: cls.name,
+                  kind: monaco.languages.CompletionItemKind.Class,
+                  insertText: `${cls.name}($1)`,
+                  insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
+                  documentation: `User-defined class (line ${cls.line})`,
+                  detail: "User Class"
+                });
+              }
+            });
+            
+            // Add user-defined variables
+            currentSymbols.variables.forEach(variable => {
+              if (!addedSymbols.has(variable.name)) {
+                addedSymbols.add(variable.name);
+                userSuggestions.push({
+                  label: variable.name,
+                  kind: monaco.languages.CompletionItemKind.Variable,
+                  insertText: variable.name,
+                  documentation: `User-defined variable (line ${variable.line})`,
+                  detail: "User Variable"
+                });
+              }
+            });
+            
+            // Add import-specific suggestions
+            const currentLine = model.getLineContent(position.lineNumber);
+            const importSuggestions = [];
+            
+            if (currentLine.includes('import') || currentLine.includes('from')) {
+              // Common JavaScript/ES6 modules and their exports
+              const moduleImports = {
+                'react': ['Component', 'useState', 'useEffect', 'useContext', 'Fragment', 'memo', 'createElement'],
+                'lodash': ['map', 'filter', 'reduce', 'forEach', 'find', 'some', 'every', 'debounce', 'throttle', 'cloneDeep'],
+                'axios': ['get', 'post', 'put', 'delete', 'patch', 'request', 'create', 'defaults'],
+                'moment': ['format', 'parse', 'utc', 'duration', 'locale', 'isValid', 'add', 'subtract'],
+                'fs': ['readFile', 'writeFile', 'readdir', 'mkdir', 'rmdir', 'stat', 'exists', 'createReadStream'],
+                'path': ['join', 'resolve', 'dirname', 'basename', 'extname', 'parse', 'format', 'normalize'],
+                'express': ['Router', 'static', 'json', 'urlencoded', 'application', 'request', 'response'],
+                'util': ['promisify', 'inspect', 'format', 'deprecate', 'isArray', 'isFunction', 'inherits'],
+                'crypto': ['createHash', 'createHmac', 'randomBytes', 'pbkdf2', 'scrypt', 'createCipher'],
+                'url': ['parse', 'format', 'resolve', 'pathToFileURL', 'fileURLToPath', 'URLSearchParams'],
+                'querystring': ['parse', 'stringify', 'escape', 'unescape'],
+                'events': ['EventEmitter', 'once', 'on', 'emit', 'removeListener', 'setMaxListeners'],
+                'stream': ['Readable', 'Writable', 'Transform', 'PassThrough', 'pipeline', 'finished'],
+                'buffer': ['Buffer', 'alloc', 'from', 'concat', 'isBuffer', 'byteLength'],
+                'os': ['platform', 'arch', 'cpus', 'totalmem', 'freemem', 'hostname', 'userInfo'],
+                'http': ['createServer', 'request', 'get', 'Agent', 'IncomingMessage', 'ServerResponse'],
+                'https': ['createServer', 'request', 'get', 'Agent', 'globalAgent']
+              };
+              
+              // Check if we're in a "import { x } from" context
+              const fromMatch = currentLine.match(/import\s*\{\s*([^}]*)\s*\}\s*from\s*['"]([^'"]+)['"]/);
+              const simpleFromMatch = currentLine.match(/from\s*['"]([^'"]+)['"]/);
+              const importMatch = currentLine.match(/import\s+([^{].*?)\s+from\s*['"]([^'"]+)['"]/);
+              
+              if (fromMatch) {
+                const moduleName = fromMatch[2];
+                if (moduleImports[moduleName]) {
+                  moduleImports[moduleName].forEach(item => {
+                    importSuggestions.push({
+                      label: item,
+                      kind: monaco.languages.CompletionItemKind.Function,
+                      insertText: item,
+                      documentation: `Import ${item} from ${moduleName}`,
+                      detail: `from ${moduleName}`
+                    });
+                  });
+                }
+              } else if (simpleFromMatch) {
+                const moduleName = simpleFromMatch[1];
+                if (moduleImports[moduleName]) {
+                  moduleImports[moduleName].forEach(item => {
+                    importSuggestions.push({
+                      label: item,
+                      kind: monaco.languages.CompletionItemKind.Function,
+                      insertText: item,
+                      documentation: `Import ${item} from ${moduleName}`,
+                      detail: `from ${moduleName}`
+                    });
+                  });
+                }
+              } else if (currentLine.includes('import') && !currentLine.includes('from')) {
+                // Regular import suggestions - show module names
+                Object.keys(moduleImports).forEach(moduleName => {
+                  importSuggestions.push({
+                    label: moduleName,
+                    kind: monaco.languages.CompletionItemKind.Module,
+                    insertText: moduleName,
+                    documentation: `Import ${moduleName} module`,
+                    detail: "Module"
+                  });
+                });
+              } else {
+                // General module suggestions
+                Object.keys(moduleImports).forEach(moduleName => {
+                  importSuggestions.push({
+                    label: moduleName,
+                    kind: monaco.languages.CompletionItemKind.Module,
+                    insertText: moduleName,
+                    documentation: `${moduleName} module`,
+                    detail: "Module"
+                  });
+                });
+              }
+            }
+            
+            // Built-in suggestions
+            const builtInSuggestions = [
                 // Console methods
                 {
                   label: "console.log",
@@ -1741,9 +2511,14 @@
                       .InsertAsSnippet,
                   documentation: "Convert to JSON string.",
                 },
-              ],
+              ];
+            
+            // Return combined suggestions (user-defined + built-in + imports)
+            return {
+              suggestions: [...importSuggestions, ...userSuggestions, ...builtInSuggestions]
             };
-          },        });        // Initialize theme after editor is created
+          },
+        });        // Initialize theme after editor is created
         initializeTheme();
         
         // Initialize syntax error highlighting
@@ -2834,32 +3609,42 @@
               
               // Variable declarations for Java
               if (language === 'java') {
-                // Match Java variable declarations with modifiers
-                const javaVarMatch = trimmed.match(/^(public\s+|private\s+|protected\s+)?(static\s+)?(final\s+)?(int|float|double|char|String|boolean|long|short|byte)\s+([a-zA-Z_][a-zA-Z0-9_]*)/);
+                // Match Java variable declarations with modifiers - handle multiple variables per line
+                const javaVarMatch = trimmed.match(/^(public\s+|private\s+|protected\s+)?(static\s+)?(final\s+)?(int|float|double|char|String|boolean|long|short|byte)\s+(.+)/);
                 
                 if (javaVarMatch) {
                   const isStatic = javaVarMatch[2] !== undefined; // Check if 'static' keyword is present
-                  const varName = javaVarMatch[5];
+                  const variablesPart = javaVarMatch[5].replace(/;$/, ''); // Remove trailing semicolon
                   
-                  if (insideFunction) {
-                    // Local variable
-                    if (!variables.stack.includes(varName)) {
-                      variables.stack.push(varName);
-                    }
-                  } else if (insideClass && isStatic) {
-                    // Static class variable (goes to data segment)
-                    if (!variables.data.includes(varName)) {
-                      variables.data.push(varName);
-                    }
-                  } else if (insideClass && !isStatic) {
-                    // Instance variable (goes to heap)
-                    if (!variables.heap.includes(varName)) {
-                      variables.heap.push(varName);
-                    }
-                  } else {
-                    // Global variable (outside class)
-                    if (!variables.data.includes(varName)) {
-                      variables.data.push(varName);
+                  // Split by comma to handle multiple variables like "a=10,b=20"
+                  const variables_list = variablesPart.split(',');
+                  
+                  for (const variable of variables_list) {
+                    // Extract variable name (before = if present)
+                    const varName = variable.split('=')[0].trim();
+                    
+                    if (varName && /^[a-zA-Z_]\w*$/.test(varName)) {
+                      if (insideFunction) {
+                        // Local variable
+                        if (!variables.stack.includes(varName)) {
+                          variables.stack.push(varName);
+                        }
+                      } else if (insideClass && isStatic) {
+                        // Static class variable (goes to data segment)
+                        if (!variables.data.includes(varName)) {
+                          variables.data.push(varName);
+                        }
+                      } else if (insideClass && !isStatic) {
+                        // Instance variable (goes to heap)
+                        if (!variables.heap.includes(varName)) {
+                          variables.heap.push(varName);
+                        }
+                      } else {
+                        // Global variable (outside class)
+                        if (!variables.data.includes(varName)) {
+                          variables.data.push(varName);
+                        }
+                      }
                     }
                   }
                 }              } else {
@@ -2951,21 +3736,30 @@
                     }
                   }
                 }
-              }// Functions
-              const funcMatch = trimmed.match(/^(?:void|int|float|double|char|string|bool)\s+([a-zA-Z_][a-zA-Z0-9_]*)/);
-              if (funcMatch) {
-                const funcName = funcMatch[1];
-                const currentLineIndex = lines.indexOf(line);
-                
-                // Skip if this line appears to be inside function parameters
-                const isInsideParams = trimmed.includes(',') || 
-                                     (currentLineIndex > 0 && lines[currentLineIndex - 1].includes('(') && !lines[currentLineIndex - 1].includes(')'));                  if (!isInsideParams) {
-                  // Use regex to check if this is a function declaration
-                  const codeFromCurrentLine = code.substring(code.indexOf(line));
-                  const functionPattern = new RegExp(`\\b${funcName}\\s*\\(`, 's');
-                  const isFunction = functionPattern.test(codeFromCurrentLine);
+              }
+
+              // Functions/Methods
+              if (language === 'java') {
+                // Java method detection with access modifiers and various return types
+                const javaMethodMatch = trimmed.match(/^(public\s+|private\s+|protected\s+)?(static\s+)?(void|int|float|double|char|String|boolean|long|short|byte|[A-Z][a-zA-Z0-9_]*)\s+([a-zA-Z_][a-zA-Z0-9_]*)\s*\(/);
+                if (javaMethodMatch) {
+                  const methodName = javaMethodMatch[4];
+                  if (!variables.code.includes(methodName + '()')) {
+                    variables.code.push(methodName + '()');
+                  }
+                }
+              } else {
+                // C/C++ function detection
+                const funcMatch = trimmed.match(/^(?:void|int|float|double|char|string|bool)\s+([a-zA-Z_][a-zA-Z0-9_]*)\s*\(/);
+                if (funcMatch) {
+                  const funcName = funcMatch[1];
+                  const currentLineIndex = lines.indexOf(line);
                   
-                  if (isFunction && !variables.code.includes(funcName + '()')) {
+                  // Skip if this line appears to be inside function parameters
+                  const isInsideParams = trimmed.includes(',') || 
+                                       (currentLineIndex > 0 && lines[currentLineIndex - 1].includes('(') && !lines[currentLineIndex - 1].includes(')'));
+                  
+                  if (!isInsideParams && !variables.code.includes(funcName + '()')) {
                     variables.code.push(funcName + '()');
                   }
                 }
