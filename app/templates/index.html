@@ -333,6 +333,110 @@
         background: #e8e8e8;
         border-color: #ccc;
       }
+      
+      /* Fullscreen mode styles */
+      .fullscreen-mode {
+        position: fixed !important;
+        top: 0 !important;
+        left: 0 !important;
+        width: 100vw !important;
+        height: 100vh !important;
+        max-width: none !important;
+        margin: 0 !important;
+        padding: 20px !important;
+        z-index: 9999 !important;
+        background: #1e2228 !important;
+        display: flex !important;
+        flex-direction: column !important;
+      }
+      
+      .fullscreen-mode .fullscreen-container {
+        display: flex !important;
+        flex: 1 !important;
+        gap: 20px !important;
+        height: calc(100vh - 80px) !important;
+      }
+      
+      .fullscreen-mode .fullscreen-left {
+        flex: 1 !important;
+        display: flex !important;
+        flex-direction: column !important;
+      }
+      
+      .fullscreen-mode .fullscreen-right {
+        flex: 1 !important;
+        display: flex !important;
+        flex-direction: column !important;
+      }
+      
+      .fullscreen-mode .fullscreen-editor {
+        flex: 1 !important;
+        height: auto !important;
+        min-height: 500px !important;
+      }
+      
+      .fullscreen-mode .fullscreen-output {
+        flex: 1 !important;
+        height: auto !important;
+        min-height: 500px !important;
+        max-height: none !important;
+        font-size: 16px !important;
+      }
+      
+      .fullscreen-mode .hide-in-fullscreen {
+        display: none !important;
+      }
+      
+      .fullscreen-mode .fullscreen-header {
+        display: flex !important;
+        justify-content: space-between !important;
+        align-items: center !important;
+        margin-bottom: 20px !important;
+      }
+      
+      .fullscreen-mode .fullscreen-title {
+        color: #00b7ff !important;
+        font-size: 24px !important;
+        font-weight: bold !important;
+      }
+      
+      .fullscreen-mode.light {
+        background: #ffffff !important;
+      }
+      
+      .fullscreen-mode.light .fullscreen-title {
+        color: #333333 !important;
+      }
+      
+      .fullscreen-mode.light .fullscreen-left h3,
+      .fullscreen-mode.light .fullscreen-right h3 {
+        color: #333333 !important;
+      }
+      
+      .fullscreen-mode.light #fullscreen-editor {
+        background: #ffffff !important;
+        border-color: #e0e0e0 !important;
+      }
+      
+      .fullscreen-mode.light #fullscreen-output {
+        background: #f8f8f8 !important;
+        color: #333333 !important;
+        border-color: #e0e0e0 !important;
+      }
+      
+      .fullscreen-mode.light #fullscreen-run {
+        background: linear-gradient(135deg, #22c55e, #16a34a) !important;
+      }
+      
+      .fullscreen-mode.light #exitFullscreen {
+        background: #f5f5f5 !important;
+        color: #333333 !important;
+        border: 1px solid #e0e0e0 !important;
+      }
+      
+      .fullscreen-mode.light #exitFullscreen:hover {
+        background: #e8e8e8 !important;
+      }
     </style>
   </head>  <body class="bg-[#1e2228]/[0.98]">
     <!-- Theme transition overlay -->
@@ -359,9 +463,9 @@
     <div
       class="max-w-3xl mx-auto mt-10 bg-[#1e2228]/[0.98] rounded-xl shadow-2xl p-8"
     ><h1 id="title" class="text-3xl font-bold mb-2 text-[#00b7ff]">&lt;/&gt; PyCoder</h1>
-    <p id="subtitle" class="text-gray-400 mb-6">
+    <p id="subtitle" class="text-gray-400 mb-6 hide-in-fullscreen">
         Write, compile, and run code in any language!
-    </p>    <div class="mb-4 flex items-center justify-between editor-toolbar-row">
+    </p>    <div class="mb-4 flex items-center justify-between editor-toolbar-row hide-in-fullscreen">
       <div class="flex items-center">
         <span id="langSymbol" class="text-2xl mr-2">🐍</span>        <label for="language" id="languageLabel" class="font-bold text-gray-200 mr-3 flex items-center">
           Language:
@@ -417,9 +521,18 @@
         >
           <span id="themeIcon" class="text-xl">🌙</span>
         </button>
+        
+        <!-- Maximize Button -->
+        <button
+          id="maximizeToggle"
+          class="bg-[#23272e] text-white rounded-md px-3 py-1.5 focus:outline-none ring-1 focus:ring-2 focus:ring-[#00b7ff] shadow-sm transition-colors hover:bg-[#2a2f36] flex items-center"
+          title="Toggle fullscreen mode"
+        >
+          <span id="maximizeIcon" class="text-xl">⛶</span>
+        </button>
       </div>
     </div>
-    <div class="mb-4 flex items-start whitespace-nowrap">        <label for="stdinInput" id="inputLabel" class="font-bold text-gray-200 mr-3 mt-2"
+    <div class="mb-4 flex items-start whitespace-nowrap hide-in-fullscreen">        <label for="stdinInput" id="inputLabel" class="font-bold text-gray-200 mr-3 mt-2"
             >Input :</label
         >
         <textarea
@@ -440,7 +553,7 @@
     </div>
 
     <!-- Memory Visualization Section -->
-    <div class="mt-6" id="memorySection" style="display: none;">        <h3 id="memoryLabel" class="font-semibold text-white mb-2 flex items-center">
+    <div class="mt-6 hide-in-fullscreen" id="memorySection" style="display: none;">        <h3 id="memoryLabel" class="font-semibold text-white mb-2 flex items-center">
             <span class="mr-2">🧠</span>Memory Layout:
         </h3>
         <div id="memoryVisualization" class="bg-[#1e1e1e] border border-[#222] rounded-lg p-4">
@@ -514,9 +627,30 @@
         const savedTheme = localStorage.getItem("pycoder-theme");
         const editorTheme = savedTheme === "light" ? "vs" : "vs-dark";
         
+        // Check if there's temporarily saved code and language from fullscreen exit
+        const tempCode = localStorage.getItem("pycoder-temp-code");
+        const tempLanguage = localStorage.getItem("pycoder-temp-language");
+        
+        // Check for saved language and code preferences (persists across normal refreshes)
+        const savedLanguage = localStorage.getItem("pycoder-language");
+        const savedCode = localStorage.getItem("pycoder-code");
+        
+        // Priority: temp code (from fullscreen) > saved code > empty
+        const initialCode = tempCode || savedCode || "";
+        // Priority: temp language (from fullscreen) > saved language preference > default python
+        const initialLanguage = tempLanguage || savedLanguage || "python";
+        
+        // Clear the temporary data after using it
+        if (tempCode) {
+          localStorage.removeItem("pycoder-temp-code");
+        }
+        if (tempLanguage) {
+          localStorage.removeItem("pycoder-temp-language");
+        }
+        
         editor = monaco.editor.create(document.getElementById("editor"), {
-          value: "",
-          language: "python",
+          value: initialCode,
+          language: initialLanguage,
           theme: editorTheme,
           fontSize: 16,
           minimap: { enabled: false },
@@ -527,6 +661,31 @@
           readOnly: false,
           contextmenu: true,
         });
+
+        // Auto-save code to localStorage when editor content changes
+        let saveTimeout;
+        editor.onDidChangeModelContent(() => {
+          // Debounce saving to avoid excessive localStorage writes
+          clearTimeout(saveTimeout);
+          saveTimeout = setTimeout(() => {
+            const currentCode = editor.getValue();
+            if (currentCode.trim()) {
+              localStorage.setItem("pycoder-code", currentCode);
+            } else {
+              // Remove saved code if editor is empty
+              localStorage.removeItem("pycoder-code");
+            }
+          }, 1000); // Save after 1 second of no changes
+        });
+
+        // Restore language dropdown if coming back from fullscreen OR if language was saved
+        if (tempLanguage || savedLanguage) {
+          const languageSelect = document.getElementById("language");
+          if (languageSelect) {
+            languageSelect.value = initialLanguage;
+            // Update the language symbol as well - will be updated later when langSymbolMap is available
+          }
+        }
 
         // Monitor for Monaco Editor tooltips and style warnings with yellow background
         const observer = new MutationObserver((mutations) => {
@@ -2752,6 +2911,9 @@
           return errors;
       }
       
+      // Live output functionality for fullscreen mode
+
+
       // Live output functionality
       function runLiveOutput() {
         const code = editor.getValue();
@@ -3053,6 +3215,22 @@
       const languageSelect = document.getElementById("language");
       const langSymbol = document.getElementById("langSymbol");
       
+      // Restore saved language and update UI if needed
+      const savedLanguage = localStorage.getItem("pycoder-language");
+      const tempLanguage = localStorage.getItem("pycoder-temp-language");
+      const restoredLanguage = tempLanguage || savedLanguage;
+      
+      if (restoredLanguage && restoredLanguage !== languageSelect.value) {
+        languageSelect.value = restoredLanguage;
+        if (langSymbol) {
+          langSymbol.textContent = langSymbolMap[restoredLanguage] || "";
+        }
+        // Update Monaco editor language if it exists
+        if (editor) {
+          monaco.editor.setModelLanguage(editor.getModel(), restoredLanguage);
+        }
+      }
+      
       let currentLanguage = languageSelect.value; // Track current language
         languageSelect.addEventListener("change", function () {
         const newLang = this.value;
@@ -3155,6 +3333,9 @@
         
         // Update language symbol
         langSymbol.textContent = langSymbolMap[newLang] || "";
+        
+        // Save language preference to localStorage
+        localStorage.setItem("pycoder-language", newLang);
       }
       // Set initial symbol
       langSymbol.textContent = langSymbolMap[languageSelect.value] || "";
@@ -3346,11 +3527,18 @@
         createThemeTransition(this, newTheme);
         localStorage.setItem("pycoder-theme", newTheme);
       });      document.getElementById("runCode").addEventListener("click", function () {
-        const code = editor.getValue();
-        const lang = document.getElementById("language").value;
-        const stdin = document.getElementById("stdinInput").value;
-        const outputElement = document.getElementById("output");
-          // Clear live output indicator if it was showing
+        // Get the appropriate editor and output elements based on current mode
+        const currentEditor = isFullscreen ? fullscreenEditor : editor;
+        const code = currentEditor ? currentEditor.getValue() : '';
+        const lang = document.getElementById("language") ? document.getElementById("language").value : 'python';
+        const stdin = document.getElementById("stdinInput") ? document.getElementById("stdinInput").value : '';
+        const outputElement = isFullscreen ? 
+          document.getElementById("fullscreen-output") : 
+          document.getElementById("output");
+          
+        if (!outputElement) return;
+          
+        // Clear live output indicator if it was showing
         if (outputElement.textContent.startsWith("⚡")) {
           outputElement.textContent = "";
         }
@@ -3372,11 +3560,13 @@
             } else {
               outputElement.textContent = data.output || data.error || "No output.";
             }
-              // Update memory visualization with mock data
-            const language = document.getElementById("language").value;
-            const codeLength = editor.getValue().length;
-            const memoryData = generateMockMemoryData(language, codeLength);
-            updateMemoryVisualization(memoryData);
+              // Update memory visualization with mock data (only in normal mode)
+            if (!isFullscreen) {
+              const language = document.getElementById("language").value;
+              const codeLength = currentEditor.getValue().length;
+              const memoryData = generateMockMemoryData(language, codeLength);
+              updateMemoryVisualization(memoryData);
+            }
             
             // Update variable displays
             updateVariableDisplays();
@@ -3887,11 +4077,191 @@
           });
         }
       }
+      
+      // Fullscreen functionality
+      let isFullscreen = false;
+      let originalContent = '';
+      let fullscreenEditor = null;
+      
+      function toggleFullscreen() {
+        const mainContainer = document.querySelector(".max-w-3xl");
+        const maximizeIcon = document.getElementById("maximizeIcon");
+        
+        if (!isFullscreen) {
+          // Store original content before entering fullscreen
+          originalContent = mainContainer.innerHTML;
+          
+          // Enter fullscreen mode
+          isFullscreen = true;
+          mainContainer.classList.add("fullscreen-mode");
+          
+          // Get current editor content and language
+          const currentCode = editor ? editor.getValue() : '';
+          const currentLanguage = document.getElementById("language") ? document.getElementById("language").value : 'python';
+          // Don't copy output content to avoid showing live output text in fullscreen
+          
+          // Apply theme to fullscreen
+          if (!isDarkTheme) {
+            mainContainer.classList.add("light");
+          }
+          
+          // Create fullscreen layout with proper theme classes
+          const exitBtnClass = isDarkTheme ? 
+            "bg-[#23272e] text-white hover:bg-[#2a2f36]" : 
+            "bg-[#f5f5f5] text-[#333333] border border-[#e0e0e0] hover:bg-[#e8e8e8]";
+          
+          const editorClass = isDarkTheme ? 
+            "bg-[#23272e] border-[#222]" : 
+            "bg-[#ffffff] border-[#e0e0e0]";
+          
+          const outputClass = isDarkTheme ? 
+            "bg-[#1e1e1e] text-gray-200 border-[#222]" : 
+            "bg-[#f8f8f8] text-[#333333] border-[#e0e0e0]";
+          
+          const titleClass = isDarkTheme ? "text-white" : "text-[#333333]";
+          const headerClass = isDarkTheme ? "text-white" : "text-[#333333]";
+          
+          mainContainer.innerHTML = `
+            <div class="fullscreen-header">
+              <div class="fullscreen-title ${titleClass}">&lt;/&gt; PyCoder - Fullscreen Mode</div>
+              <div class="flex items-center space-x-3">
+                <button id="fullscreen-run" class="bg-gradient-to-r from-green-500 to-green-600 text-white font-bold py-2 px-4 rounded-md transition-colors hover:from-green-600 hover:to-green-700 flex items-center" title="Run code">
+                  <span class="text-lg mr-2">▶️</span>
+                  <span>Run</span>
+                </button>
+
+                <button id="exitFullscreen" class="${exitBtnClass} rounded-md px-3 py-1.5 focus:outline-none ring-1 focus:ring-2 focus:ring-[#00b7ff] shadow-sm transition-colors flex items-center" title="Exit fullscreen">
+                  <span class="text-xl">🗗</span>
+                </button>
+              </div>
+            </div>
+            <div class="fullscreen-container">
+              <div class="fullscreen-left">
+                <h3 class="font-semibold ${headerClass} mb-2">Code Editor:</h3>
+                <div id="fullscreen-editor" class="fullscreen-editor rounded-lg border ${editorClass}"></div>
+              </div>
+              <div class="fullscreen-right">
+                <h3 class="font-semibold ${headerClass} mb-2">Output:</h3>
+                <pre id="fullscreen-output" class="fullscreen-output ${outputClass} p-4 rounded-lg border overflow-auto whitespace-pre-wrap break-words">Click "Run" to execute your code...</pre>
+              </div>
+            </div>
+          `;
+          
+          // Create Monaco editor in fullscreen with a delay to ensure DOM is ready
+          setTimeout(() => {
+            if (monaco && monaco.editor) {
+              fullscreenEditor = monaco.editor.create(document.getElementById("fullscreen-editor"), {
+                value: currentCode,
+                language: currentLanguage,
+                theme: isDarkTheme ? "vs-dark" : "vs",
+                fontSize: 16,
+                minimap: { enabled: false },
+                scrollBeyondLastLine: false,
+                wordWrap: "on",
+                automaticLayout: true,
+                contextmenu: true
+              });
+              
+              // Focus the editor
+              fullscreenEditor.focus();
+            }
+          }, 200);
+          
+          // Set up exit fullscreen button and run button
+          setTimeout(() => {
+            const exitBtn = document.getElementById("exitFullscreen");
+            const runBtn = document.getElementById("fullscreen-run");
+            
+            if (exitBtn) {
+              exitBtn.addEventListener("click", exitFullscreen);
+            }
+            
+            if (runBtn) {
+              runBtn.addEventListener("click", function() {
+                // Get code from fullscreen editor
+                const code = fullscreenEditor ? fullscreenEditor.getValue() : '';
+                const outputElement = document.getElementById("fullscreen-output");
+                
+                if (!outputElement) return;
+                
+                outputElement.textContent = "Running...";
+                
+                fetch("/run_code/", {
+                  method: "POST",
+                  headers: {
+                    "Content-Type": "application/json",
+                    "X-CSRFToken": (document.cookie.match(/csrftoken=([^;]+)/) || [])[1] || "",
+                  },
+                  body: JSON.stringify({ code: code, lang: currentLanguage, stdin: '' }),
+                })
+                .then((response) => response.json())
+                .then((data) => {
+                  if (data.error) {
+                    outputElement.textContent = "Error: " + data.error;
+                  } else {
+                    outputElement.textContent = data.output || data.error || "No output.";
+                  }
+                })
+                .catch((err) => {
+                  outputElement.textContent = "Error: " + err;
+                });
+              });
+            }
+          }, 100);
+          
+        }
+      }
+      
+      function exitFullscreen() {
+        // Get current editor content and language before destroying
+        let currentCode = '';
+        let currentLanguage = 'python'; // default fallback
+        
+        if (fullscreenEditor) {
+          currentCode = fullscreenEditor.getValue();
+          // Get the language from the editor model
+          const model = fullscreenEditor.getModel();
+          if (model) {
+            currentLanguage = model.getLanguageId();
+          }
+          fullscreenEditor.dispose();
+          fullscreenEditor = null;
+        }
+        
+        // Save the current code and language to localStorage temporarily
+        if (currentCode) {
+          localStorage.setItem("pycoder-temp-code", currentCode);
+        }
+        localStorage.setItem("pycoder-temp-language", currentLanguage);
+        
+        // Exit fullscreen mode
+        isFullscreen = false;
+        
+        // Save fullscreen preference
+        localStorage.setItem("pycoder-fullscreen", "false");
+        
+        // Reload the page to restore original layout
+        location.reload();
+      }
+      
+      // Initialize fullscreen functionality
+      function initializeFullscreen() {
+        // Add event listener to maximize button
+        const maximizeToggle = document.getElementById("maximizeToggle");
+        if (maximizeToggle) {
+          maximizeToggle.addEventListener("click", toggleFullscreen);
+        }
+      }
+      
       // Wait for Monaco editor to be ready
       if (typeof require !== 'undefined') {
         require(["vs/editor/editor.main"], function () {
           autoResetMemoryOnEmpty();
+          initializeFullscreen();
         });
+      } else {
+        // Fallback if Monaco is not loaded
+        document.addEventListener('DOMContentLoaded', initializeFullscreen);
       }
     </script>
   </body>
