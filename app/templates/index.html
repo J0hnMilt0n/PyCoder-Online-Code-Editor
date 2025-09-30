@@ -437,8 +437,415 @@
       .fullscreen-mode.light #exitFullscreen:hover {
         background: #e8e8e8 !important;
       }
+      
+      /* Questions Panel Styles */
+      .questions-panel {
+        position: fixed;
+        top: 0;
+        right: -400px;
+        width: 400px;
+        height: 100vh;
+        background: #1a1e24;
+        border-left: 2px solid #00b7ff;
+        transition: right 0.3s ease;
+        z-index: 1000;
+        overflow-y: auto;
+        box-shadow: -5px 0 15px rgba(0, 0, 0, 0.5);
+        color: #e1e5e9;
+      }
+      
+      .questions-panel.open {
+        right: 0;
+      }
+      
+      .questions-panel.light {
+        background: #ffffff;
+        border-left-color: #0066cc;
+        color: #2c3e50;
+        box-shadow: -5px 0 15px rgba(0, 0, 0, 0.15);
+      }
+      
+      .questions-header {
+        padding: 20px;
+        border-bottom: 2px solid #2a2f36;
+        background: #141821;
+      }
+      
+      .questions-panel.light .questions-header {
+        background: #f1f3f4;
+        border-bottom-color: #d1d5db;
+      }
+      
+      .questions-panel .questions-header h2 {
+        color: #00b7ff !important;
+        font-size: 20px !important;
+        margin: 0 !important;
+        font-weight: bold !important;
+      }
+      
+      .questions-panel.light .questions-header h2 {
+        color: #0066cc !important;
+      }
+      
+      .questions-panel .questions-header p {
+        color: #9ca3af !important;
+        font-size: 14px !important;
+        margin: 5px 0 0 0 !important;
+      }
+      
+      .questions-panel.light .questions-header p {
+        color: #6b7280 !important;
+      }
+      
+      .questions-list {
+        padding: 20px;
+      }
+      
+      .question-item {
+        background: #242935;
+        border: 2px solid #374151;
+        border-radius: 10px;
+        padding: 16px;
+        margin-bottom: 16px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        color: #e1e5e9;
+      }
+      
+      .question-item:hover {
+        background: #2d3748;
+        border-color: #00b7ff;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(0, 183, 255, 0.2);
+      }
+      
+      .questions-panel.light .question-item {
+        background: #f9fafb;
+        border-color: #d1d5db;
+        color: #374151;
+      }
+      
+      .questions-panel.light .question-item:hover {
+        background: #f3f4f6;
+        border-color: #0066cc;
+        box-shadow: 0 4px 12px rgba(0, 102, 204, 0.15);
+      }
+      
+      .question-title {
+        font-weight: bold;
+        color: #00d4ff;
+        margin-bottom: 8px;
+        font-size: 16px;
+      }
+      
+      .questions-panel.light .question-title {
+        color: #0052cc;
+      }
+      
+      .question-difficulty {
+        display: inline-block;
+        padding: 4px 10px;
+        border-radius: 15px;
+        font-size: 12px;
+        font-weight: bold;
+        margin-bottom: 10px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+      }
+      
+      .difficulty-easy {
+        background: #10b981;
+        color: white;
+      }
+      
+      .difficulty-medium {
+        background: #f59e0b;
+        color: white;
+      }
+      
+      .difficulty-hard {
+        background: #ef4444;
+        color: white;
+      }
+      
+      .question-item .question-description {
+        color: #9ca3af;
+        font-size: 14px;
+        line-height: 1.5;
+      }
+      
+      .questions-panel.light .question-item .question-description {
+        color: #6b7280;
+      }
+      
+      .difficulty-easy {
+        background: #28a745;
+        color: white;
+      }
+      
+      .difficulty-medium {
+        background: #ffc107;
+        color: #333;
+      }
+      
+      .difficulty-hard {
+        background: #dc3545;
+        color: white;
+      }
+      
+      .question-toggle {
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        background: linear-gradient(135deg, #00b7ff, #0099cc);
+        color: white;
+        border: none;
+        border-radius: 10px;
+        padding: 12px 18px;
+        cursor: pointer;
+        font-weight: bold;
+        font-size: 14px;
+        transition: all 0.3s ease;
+        z-index: 1001;
+        box-shadow: 0 4px 12px rgba(0, 183, 255, 0.3);
+      }
+      
+      .question-toggle:hover {
+        background: linear-gradient(135deg, #0099cc, #007acc);
+        transform: translateY(-2px);
+        box-shadow: 0 6px 16px rgba(0, 183, 255, 0.4);
+      }
+      
+      .question-toggle.light {
+        background: linear-gradient(135deg, #0066cc, #0052a3);
+        box-shadow: 0 4px 12px rgba(0, 102, 204, 0.3);
+      }
+      
+      .question-toggle.light:hover {
+        background: linear-gradient(135deg, #0052a3, #003d7a);
+        box-shadow: 0 6px 16px rgba(0, 102, 204, 0.4);
+      }
+      
+      .question-viewer {
+        padding: 20px;
+        display: none;
+        color: #e1e5e9;
+      }
+      
+      .questions-panel.light .question-viewer {
+        color: #374151;
+      }
+      
+      .question-viewer.active {
+        display: block;
+      }
+      
+      .question-content h3 {
+        color: #00d4ff !important;
+        margin-bottom: 15px !important;
+        font-size: 22px !important;
+        font-weight: bold !important;
+      }
+      
+      .questions-panel.light .question-content h3 {
+        color: #0052cc !important;
+      }
+      
+      .question-content h4 {
+        color: #00b7ff !important;
+        margin-bottom: 10px !important;
+        font-size: 16px !important;
+        font-weight: 600 !important;
+      }
+      
+      .questions-panel.light .question-content h4 {
+        color: #0066cc !important;
+      }
+      
+      .question-viewer {
+        padding: 20px;
+        display: none;
+      }
+      
+      .question-viewer.active {
+        display: block;
+      }
+      
+      .question-content h3 {
+        color: #00b7ff;
+        margin-bottom: 15px;
+      }
+      
+      .questions-panel.light .question-content h3 {
+        color: #0066cc;
+      }
+      
+      .question-description {
+        line-height: 1.6;
+        margin-bottom: 20px;
+      }
+      
+      .test-cases {
+        background: #1e2228;
+        border: 1px solid #3a3f46;
+        border-radius: 8px;
+        padding: 15px;
+        margin-top: 15px;
+      }
+      
+      .questions-panel.light .test-cases {
+        background: #f8f9fa;
+        border-color: #e0e0e0;
+      }
+      
+      .test-case {
+        margin-bottom: 15px;
+        padding-bottom: 15px;
+        border-bottom: 1px solid #3a3f46;
+      }
+      
+      .questions-panel.light .test-case {
+        border-bottom-color: #e0e0e0;
+      }
+      
+      .test-case:last-child {
+        border-bottom: none;
+        margin-bottom: 0;
+        padding-bottom: 0;
+      }
+      
+      .test-case-label {
+        font-weight: bold;
+        color: #00b7ff;
+        margin-bottom: 5px;
+      }
+      
+      .questions-panel.light .test-case-label {
+        color: #0066cc;
+      }
+      
+      .test-case-content {
+        background: #23272e;
+        border: 1px solid #3a3f46;
+        border-radius: 4px;
+        padding: 10px;
+        font-family: "Fira Mono, Consolas, monospace";
+        font-size: 14px;
+      }
+      
+      .questions-panel.light .test-case-content {
+        background: #ffffff;
+        border-color: #d0d0d0;
+        color: #333333;
+      }
+      
+      .back-to-questions {
+        background: #6c757d;
+        color: white;
+        border: none;
+        border-radius: 6px;
+        padding: 8px 15px;
+        cursor: pointer;
+        margin-bottom: 15px;
+        transition: background 0.2s ease;
+      }
+      
+      .back-to-questions:hover {
+        background: #5a6268;
+      }
+      
+      .solve-question-btn {
+        background: #28a745;
+        color: white;
+        border: none;
+        border-radius: 6px;
+        padding: 10px 20px;
+        cursor: pointer;
+        font-weight: bold;
+        margin-top: 15px;
+        transition: background 0.2s ease;
+      }
+      
+      .solve-question-btn:hover {
+        background: #218838;
+      }
+      
+      .test-results {
+        margin-top: 20px;
+        padding: 15px;
+        border-radius: 8px;
+        display: none;
+      }
+      
+      .test-results.show {
+        display: block;
+      }
+      
+      .test-results.success {
+        background: rgba(40, 167, 69, 0.1);
+        border: 1px solid #28a745;
+        color: #28a745;
+      }
+      
+      .test-results.failure {
+        background: rgba(220, 53, 69, 0.1);
+        border: 1px solid #dc3545;
+        color: #dc3545;
+      }
+      
+      /* Example cases styling */
+      .questions-panel .example-case {
+        background: #1a1e24 !important;
+        border-color: #374151 !important;
+        color: #e1e5e9 !important;
+      }
+      
+      .questions-panel.light .example-case {
+        background: #f9fafb !important;
+        border-color: #d1d5db !important;
+        color: #374151 !important;
+      }
+      
+      .questions-panel .example-case code {
+        background: #0f1419 !important;
+        color: #e1e5e9 !important;
+      }
+      
+      .questions-panel.light .example-case code {
+        background: #ffffff !important;
+        color: #374151 !important;
+        border: 1px solid #d1d5db !important;
+      }
+      
+      /* Hide questions panel in fullscreen */
+      .fullscreen-mode .questions-panel,
+      .fullscreen-mode .question-toggle {
+        display: none !important;
+      }
     </style>
   </head>  <body class="bg-[#1e2228]/[0.98]">
+    <!-- Questions Toggle Button -->
+    <button id="questionToggle" class="question-toggle">📝 Problems</button>
+    
+    <!-- Questions Panel -->
+    <div id="questionsPanel" class="questions-panel">
+      <!-- Questions Header -->
+      <div class="questions-header">
+        <h2 style="margin: 0; color: #00b7ff; font-size: 20px;">📝 Coding Problems</h2>
+        <p style="margin: 5px 0 0 0; color: #888; font-size: 14px;">Choose a problem to solve</p>
+      </div>
+      
+      <!-- Questions List View -->
+      <div id="questionsList" class="questions-list">
+        <!-- Questions will be populated here -->
+      </div>
+      
+      <!-- Question Viewer -->
+      <div id="questionViewer" class="question-viewer">
+        <!-- Individual question details will be shown here -->
+      </div>
+    </div>
+    
     <!-- Theme transition overlay -->
     <div id="themeTransitionOverlay" class="theme-transition-overlay"></div>
     
@@ -4258,10 +4665,507 @@
         require(["vs/editor/editor.main"], function () {
           autoResetMemoryOnEmpty();
           initializeFullscreen();
+          initializeQuestionsSystem();
         });
       } else {
         // Fallback if Monaco is not loaded
-        document.addEventListener('DOMContentLoaded', initializeFullscreen);
+        document.addEventListener('DOMContentLoaded', function() {
+          initializeFullscreen();
+          initializeQuestionsSystem();
+        });
+      }
+      
+      // Questions System Implementation
+      function initializeQuestionsSystem() {
+        // Sample coding problems (like HackerRank)
+        const codingProblems = [
+          {
+            id: 1,
+            title: "Two Sum",
+            difficulty: "easy",
+            description: `Given an array of integers nums and an integer target, return indices of the two numbers such that they add up to target.
+
+You may assume that each input would have exactly one solution, and you may not use the same element twice.
+
+You can return the answer in any order.`,
+            examples: [
+              {
+                input: "nums = [2,7,11,15], target = 9",
+                output: "[0,1]",
+                explanation: "Because nums[0] + nums[1] == 9, we return [0, 1]."
+              },
+              {
+                input: "nums = [3,2,4], target = 6",
+                output: "[1,2]",
+                explanation: "Because nums[1] + nums[2] == 6, we return [1, 2]."
+              }
+            ],
+            testCases: [
+              { input: "[2,7,11,15]\n9", expectedOutput: "[0, 1]" },
+              { input: "[3,2,4]\n6", expectedOutput: "[1, 2]" },
+              { input: "[3,3]\n6", expectedOutput: "[0, 1]" }
+            ],
+            starterCode: {
+              python: `def two_sum(nums, target):
+    # Write your solution here
+    pass
+
+# Read input
+nums = list(map(int, input().split()))
+target = int(input())
+result = two_sum(nums, target)
+print(result)`,
+              java: `import java.util.*;
+
+public class Solution {
+    public static int[] twoSum(int[] nums, int target) {
+        // Write your solution here
+        return new int[]{};
+    }
+    
+    public static void main(String[] args) {
+        Scanner sc = new Scanner(System.in);
+        String[] numsStr = sc.nextLine().split(" ");
+        int[] nums = new int[numsStr.length];
+        for (int i = 0; i < numsStr.length; i++) {
+            nums[i] = Integer.parseInt(numsStr[i]);
+        }
+        int target = sc.nextInt();
+        
+        int[] result = twoSum(nums, target);
+        System.out.println(Arrays.toString(result));
+    }
+}`,
+              javascript: `function twoSum(nums, target) {
+    // Write your solution here
+    return [];
+}
+
+// Read input (simplified for demo)
+const nums = [2,7,11,15];
+const target = 9;
+const result = twoSum(nums, target);
+console.log(result);`
+            }
+          },
+          {
+            id: 2,
+            title: "Reverse String",
+            difficulty: "easy",
+            description: `Write a function that reverses a string. The input string is given as an array of characters s.
+
+You must do this by modifying the input array in-place with O(1) extra memory.`,
+            examples: [
+              {
+                input: 's = ["h","e","l","l","o"]',
+                output: '["o","l","l","e","h"]',
+                explanation: "The string is reversed in-place."
+              },
+              {
+                input: 's = ["H","a","n","n","a","h"]',
+                output: '["h","a","n","n","a","H"]',
+                explanation: "The string is reversed in-place."
+              }
+            ],
+            testCases: [
+              { input: "hello", expectedOutput: "olleh" },
+              { input: "Hannah", expectedOutput: "hannaH" },
+              { input: "race", expectedOutput: "ecar" }
+            ],
+            starterCode: {
+              python: `def reverse_string(s):
+    # Write your solution here
+    pass
+
+# Read input
+s = input().strip()
+s_list = list(s)
+reverse_string(s_list)
+print(''.join(s_list))`,
+              java: `import java.util.*;
+
+public class Solution {
+    public static void reverseString(char[] s) {
+        // Write your solution here
+    }
+    
+    public static void main(String[] args) {
+        Scanner sc = new Scanner(System.in);
+        String input = sc.nextLine();
+        char[] s = input.toCharArray();
+        
+        reverseString(s);
+        System.out.println(new String(s));
+    }
+}`,
+              javascript: `function reverseString(s) {
+    // Write your solution here
+    return s;
+}
+
+// Read input (simplified for demo)
+const s = "hello";
+const result = reverseString(s.split(''));
+console.log(result.join(''));`
+            }
+          },
+          {
+            id: 3,
+            title: "Valid Parentheses",
+            difficulty: "medium",
+            description: `Given a string s containing just the characters '(', ')', '{', '}', '[' and ']', determine if the input string is valid.
+
+An input string is valid if:
+1. Open brackets must be closed by the same type of brackets.
+2. Open brackets must be closed in the correct order.
+3. Every close bracket has a corresponding open bracket of the same type.`,
+            examples: [
+              {
+                input: 's = "()"',
+                output: "true",
+                explanation: "The string contains valid parentheses."
+              },
+              {
+                input: 's = "()[]{}"',
+                output: "true",
+                explanation: "All brackets are properly matched."
+              },
+              {
+                input: 's = "(]"',
+                output: "false",
+                explanation: "Brackets are not properly matched."
+              }
+            ],
+            testCases: [
+              { input: "()", expectedOutput: "true" },
+              { input: "()[]{}", expectedOutput: "true" },
+              { input: "(]", expectedOutput: "false" },
+              { input: "([)]", expectedOutput: "false" },
+              { input: "{[]}", expectedOutput: "true" }
+            ],
+            starterCode: {
+              python: `def is_valid(s):
+    # Write your solution here
+    pass
+
+# Read input
+s = input().strip()
+result = is_valid(s)
+print(str(result).lower())`,
+              java: `import java.util.*;
+
+public class Solution {
+    public static boolean isValid(String s) {
+        // Write your solution here
+        return false;
+    }
+    
+    public static void main(String[] args) {
+        Scanner sc = new Scanner(System.in);
+        String s = sc.nextLine();
+        
+        boolean result = isValid(s);
+        System.out.println(result);
+    }
+}`,
+              javascript: `function isValid(s) {
+    // Write your solution here
+    return false;
+}
+
+// Read input (simplified for demo)
+const s = "()";
+const result = isValid(s);
+console.log(result);`
+            }
+          },
+          {
+            id: 4,
+            title: "Maximum Subarray",
+            difficulty: "hard",
+            description: `Given an integer array nums, find the contiguous subarray (containing at least one number) which has the largest sum and return its sum.
+
+A subarray is a contiguous part of an array.`,
+            examples: [
+              {
+                input: "nums = [-2,1,-3,4,-1,2,1,-5,4]",
+                output: "6",
+                explanation: "[4,-1,2,1] has the largest sum = 6."
+              },
+              {
+                input: "nums = [1]",
+                output: "1",
+                explanation: "The array has only one element."
+              },
+              {
+                input: "nums = [5,4,-1,7,8]",
+                output: "23",
+                explanation: "The entire array has the largest sum."
+              }
+            ],
+            testCases: [
+              { input: "-2 1 -3 4 -1 2 1 -5 4", expectedOutput: "6" },
+              { input: "1", expectedOutput: "1" },
+              { input: "5 4 -1 7 8", expectedOutput: "23" },
+              { input: "-1", expectedOutput: "-1" }
+            ],
+            starterCode: {
+              python: `def max_subarray(nums):
+    # Write your solution here (Kadane's Algorithm)
+    pass
+
+# Read input
+nums = list(map(int, input().split()))
+result = max_subarray(nums)
+print(result)`,
+              java: `import java.util.*;
+
+public class Solution {
+    public static int maxSubArray(int[] nums) {
+        // Write your solution here (Kadane's Algorithm)
+        return 0;
+    }
+    
+    public static void main(String[] args) {
+        Scanner sc = new Scanner(System.in);
+        String[] numsStr = sc.nextLine().split(" ");
+        int[] nums = new int[numsStr.length];
+        for (int i = 0; i < numsStr.length; i++) {
+            nums[i] = Integer.parseInt(numsStr[i]);
+        }
+        
+        int result = maxSubArray(nums);
+        System.out.println(result);
+    }
+}`,
+              javascript: `function maxSubArray(nums) {
+    // Write your solution here (Kadane's Algorithm)
+    return 0;
+}
+
+// Read input (simplified for demo)
+const nums = [-2,1,-3,4,-1,2,1,-5,4];
+const result = maxSubArray(nums);
+console.log(result);`
+            }
+          }
+        ];
+        
+        let currentQuestion = null;
+        
+        // Initialize questions panel
+        const questionToggle = document.getElementById('questionToggle');
+        const questionsPanel = document.getElementById('questionsPanel');
+        const questionsList = document.getElementById('questionsList');
+        const questionViewer = document.getElementById('questionViewer');
+        
+        // Load questions into the list
+        function loadQuestionsList() {
+          questionsList.innerHTML = '';
+          codingProblems.forEach(problem => {
+            const questionItem = document.createElement('div');
+            questionItem.className = 'question-item';
+            questionItem.innerHTML = `
+              <div class="question-title">${problem.title}</div>
+              <div class="question-difficulty difficulty-${problem.difficulty}">${problem.difficulty.toUpperCase()}</div>
+              <div style="color: #888; font-size: 14px;">${problem.description.substring(0, 100)}...</div>
+            `;
+            questionItem.onclick = () => showQuestion(problem);
+            questionsList.appendChild(questionItem);
+          });
+        }
+        
+        // Show individual question
+        function showQuestion(problem) {
+          currentQuestion = problem;
+          const currentLang = document.getElementById('language').value;
+          const starterCode = problem.starterCode[currentLang] || problem.starterCode.python;
+          
+          questionViewer.innerHTML = `
+            <button class="back-to-questions" onclick="showQuestionsList()">← Back to Problems</button>
+            <div class="question-content">
+              <h3>${problem.title}</h3>
+              <div class="question-difficulty difficulty-${problem.difficulty}">${problem.difficulty.toUpperCase()}</div>
+              
+              <div class="question-description">
+                <h4 style="color: #00b7ff; margin-bottom: 10px;">Problem Description:</h4>
+                <p style="white-space: pre-line; line-height: 1.6;">${problem.description}</p>
+              </div>
+              
+              <div style="margin-top: 20px;">
+                <h4 style="color: #00b7ff; margin-bottom: 10px;">Examples:</h4>
+                ${problem.examples.map((example, index) => `
+                  <div class="example-case" style="margin-bottom: 15px; padding: 16px; background: #1a1e24; border: 2px solid #374151; border-radius: 10px; color: #e1e5e9;">
+                    <div style="color: #00d4ff; font-weight: bold; margin-bottom: 8px;">Example ${index + 1}:</div>
+                    <div style="margin-bottom: 6px;"><span style="color: #10b981; font-weight: 600;">Input:</span> <code style="background: #0f1419; padding: 2px 6px; border-radius: 4px; font-family: 'Fira Mono', monospace;">${example.input}</code></div>
+                    <div style="margin-bottom: 6px;"><span style="color: #f59e0b; font-weight: 600;">Output:</span> <code style="background: #0f1419; padding: 2px 6px; border-radius: 4px; font-family: 'Fira Mono', monospace;">${example.output}</code></div>
+                    <div><span style="color: #8b5cf6; font-weight: 600;">Explanation:</span> ${example.explanation}</div>
+                  </div>
+                `).join('')}
+              </div>
+              
+              <div class="test-cases">
+                <h4 style="color: #00b7ff; margin-bottom: 15px;">Test Cases:</h4>
+                ${problem.testCases.map((testCase, index) => `
+                  <div class="test-case">
+                    <div class="test-case-label">Test Case ${index + 1}:</div>
+                    <div style="margin-bottom: 8px;"><strong>Input:</strong></div>
+                    <div class="test-case-content">${testCase.input}</div>
+                    <div style="margin: 8px 0;"><strong>Expected Output:</strong></div>
+                    <div class="test-case-content">${testCase.expectedOutput}</div>
+                  </div>
+                `).join('')}
+              </div>
+              
+              <button class="solve-question-btn" onclick="loadQuestionCode()">Start Solving (${currentLang.toUpperCase()})</button>
+              <button class="solve-question-btn" onclick="runTests()" style="background: #007bff; margin-left: 10px;">Run Tests</button>
+              
+              <div id="testResults" class="test-results"></div>
+            </div>
+          `;
+          
+          questionsList.style.display = 'none';
+          questionViewer.style.display = 'block';
+        }
+        
+        // Show questions list
+        window.showQuestionsList = function() {
+          questionsList.style.display = 'block';
+          questionViewer.style.display = 'none';
+        }
+        
+        // Load question starter code into editor
+        window.loadQuestionCode = function() {
+          if (!currentQuestion) return;
+          
+          const currentLang = document.getElementById('language').value;
+          const starterCode = currentQuestion.starterCode[currentLang] || currentQuestion.starterCode.python;
+          
+          if (editor) {
+            editor.setValue(starterCode);
+          }
+          
+          // Close questions panel
+          questionsPanel.classList.remove('open');
+        }
+        
+        // Run tests for current question
+        window.runTests = function() {
+          if (!currentQuestion || !editor) return;
+          
+          const code = editor.getValue();
+          const currentLang = document.getElementById('language').value;
+          const testResults = document.getElementById('testResults');
+          
+          testResults.innerHTML = '<div style="color: #00b7ff;">Running tests...</div>';
+          testResults.classList.add('show');
+          
+          // Run tests sequentially
+          let passedTests = 0;
+          let totalTests = currentQuestion.testCases.length;
+          let results = [];
+          
+          function runSingleTest(testIndex) {
+            if (testIndex >= totalTests) {
+              // All tests completed
+              const allPassed = passedTests === totalTests;
+              testResults.className = `test-results show ${allPassed ? 'success' : 'failure'}`;
+              testResults.innerHTML = `
+                <h4>${allPassed ? '✅ All Tests Passed!' : '❌ Some Tests Failed'}</h4>
+                <p>Passed: ${passedTests}/${totalTests}</p>
+                <div style="margin-top: 10px;">
+                  ${results.map((result, index) => `
+                    <div style="margin-bottom: 8px; padding: 8px; background: rgba(0,0,0,0.2); border-radius: 4px;">
+                      <strong>Test ${index + 1}:</strong> ${result.passed ? '✅ PASS' : '❌ FAIL'}<br>
+                      ${!result.passed ? `Expected: ${result.expected}<br>Got: ${result.actual}` : ''}
+                    </div>
+                  `).join('')}
+                </div>
+              `;
+              return;
+            }
+            
+            const testCase = currentQuestion.testCases[testIndex];
+            
+            fetch("/run_code/", {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                "X-CSRFToken": (document.cookie.match(/csrftoken=([^;]+)/) || [])[1] || "",
+              },
+              body: JSON.stringify({ 
+                code: code, 
+                lang: currentLang, 
+                stdin: testCase.input 
+              }),
+            })
+            .then(response => response.json())
+            .then(data => {
+              const output = (data.output || '').trim();
+              const expected = testCase.expectedOutput.trim();
+              const passed = output === expected;
+              
+              if (passed) passedTests++;
+              
+              results.push({
+                passed: passed,
+                expected: expected,
+                actual: output
+              });
+              
+              // Run next test
+              setTimeout(() => runSingleTest(testIndex + 1), 500);
+            })
+            .catch(err => {
+              results.push({
+                passed: false,
+                expected: testCase.expectedOutput,
+                actual: 'Error: ' + err
+              });
+              
+              // Run next test
+              setTimeout(() => runSingleTest(testIndex + 1), 500);
+            });
+          }
+          
+          // Start running tests
+          runSingleTest(0);
+        }
+        
+        // Toggle questions panel
+        questionToggle.addEventListener('click', () => {
+          questionsPanel.classList.toggle('open');
+        });
+        
+        // Close panel when clicking outside
+        document.addEventListener('click', (e) => {
+          if (!questionsPanel.contains(e.target) && !questionToggle.contains(e.target)) {
+            questionsPanel.classList.remove('open');
+          }
+        });
+        
+        // Apply theme to questions panel
+        function updateQuestionsTheme() {
+          const isDark = localStorage.getItem("pycoder-theme") !== "light";
+          if (isDark) {
+            questionsPanel.classList.remove('light');
+            questionToggle.classList.remove('light');
+          } else {
+            questionsPanel.classList.add('light');
+            questionToggle.classList.add('light');
+          }
+        }
+        
+        // Initialize
+        loadQuestionsList();
+        updateQuestionsTheme();
+        
+        // Update theme when theme changes
+        const originalUpdateTheme = window.updateTheme;
+        window.updateTheme = function() {
+          if (originalUpdateTheme) originalUpdateTheme();
+          updateQuestionsTheme();
+        }
       }
     </script>
   </body>
