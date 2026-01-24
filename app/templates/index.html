@@ -916,6 +916,91 @@
         color: #9ca3af !important;
       }
       
+      .problem-filters {
+        display: flex;
+        gap: 8px;
+        margin-top: 12px;
+        align-items: center;
+      }
+      
+      .filter-btn {
+        padding: 6px 14px;
+        border: 1px solid #374151;
+        border-radius: 20px;
+        background: transparent;
+        color: #9ca3af;
+        cursor: pointer;
+        font-size: 12px;
+        font-weight: 500;
+        transition: all 0.2s ease;
+      }
+      
+      .filter-btn:hover {
+        border-color: #00b7ff;
+        color: #00b7ff;
+      }
+      
+      .filter-btn.active {
+        background: #00b7ff;
+        border-color: #00b7ff;
+        color: white;
+      }
+      
+      .questions-panel.light .filter-btn {
+        border-color: #d1d5db;
+        color: #6b7280;
+      }
+      
+      .questions-panel.light .filter-btn:hover {
+        border-color: #0066cc;
+        color: #0066cc;
+      }
+      
+      .questions-panel.light .filter-btn.active {
+        background: #0066cc;
+        border-color: #0066cc;
+        color: white;
+      }
+      
+      .sort-btn {
+        padding: 6px 14px;
+        border: 1px solid #374151;
+        border-radius: 20px;
+        background: transparent;
+        color: #9ca3af;
+        cursor: pointer;
+        font-size: 12px;
+        font-weight: 500;
+        transition: all 0.2s ease;
+        margin-left: auto;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+      }
+      
+      .sort-btn:hover {
+        border-color: #00b7ff;
+        color: #00b7ff;
+      }
+      
+      .questions-panel.light .sort-btn {
+        border-color: #d1d5db;
+        color: #6b7280;
+      }
+      
+      .questions-panel.light .sort-btn:hover {
+        border-color: #0066cc;
+        color: #0066cc;
+      }
+      
+      .sort-btn .sort-icon {
+        transition: transform 0.3s ease;
+      }
+      
+      .sort-btn.desc .sort-icon {
+        transform: rotate(180deg);
+      }
+      
       .questions-list {
         padding: 20px;
       }
@@ -1311,7 +1396,17 @@
       <div class="questions-header">
         <h2 style="margin: 0; color: #00b7ff; font-size: 20px;">📝 Coding Problems</h2>
         <p style="margin: 5px 0 0 0; color: #888; font-size: 14px;">Choose a problem to solve</p>
-        <input type="text" id="problemSearch" placeholder="🔍 Search problems..." style="margin-top: 12px; width: 100%; padding: 10px 14px; border-radius: 8px; border: 1px solid #374151; background: #0f1419; color: #e1e5e9; font-size: 14px; outline: none;" oninput="filterProblems(this.value)">
+        <input type="text" id="problemSearch" placeholder="🔍 Search problems..." style="margin-top: 12px; width: 100%; padding: 10px 14px; border-radius: 8px; border: 1px solid #374151; background: #0f1419; color: #e1e5e9; font-size: 14px; outline: none;" oninput="filterProblems()">
+        <div class="problem-filters" id="problemFilters">
+          <button class="filter-btn active" data-filter="all">All</button>
+          <button class="filter-btn" data-filter="easy">Easy</button>
+          <button class="filter-btn" data-filter="medium">Medium</button>
+          <button class="filter-btn" data-filter="hard">Hard</button>
+          <button class="sort-btn" id="sortBtn" title="Sort by difficulty">
+            <span class="sort-icon">↑</span>
+            <span class="sort-text">Easy</span>
+          </button>
+        </div>
       </div>
       
       <!-- Questions List View -->
@@ -5600,19 +5695,77 @@
             });
         }
         
+        // Current difficulty filter (load from localStorage)
+        let currentDifficultyFilter = localStorage.getItem('pycoder-difficulty-filter') || 'all';
+        
+        // Sort order: 'asc' = easy to hard, 'desc' = hard to easy (load from localStorage)
+        let sortOrder = localStorage.getItem('pycoder-sort-order') || 'asc';
+        
+        // Difficulty order for sorting
+        const difficultyOrder = { 'easy': 1, 'medium': 2, 'hard': 3 };
+        
+        // Initialize filter button active state from localStorage
+        document.querySelectorAll('#problemFilters .filter-btn').forEach(btn => {
+          if (btn.dataset.filter === currentDifficultyFilter) {
+            btn.classList.add('active');
+          } else {
+            btn.classList.remove('active');
+          }
+        });
+        
+        // Initialize sort button state
+        function updateSortButton() {
+          const sortBtn = document.getElementById('sortBtn');
+          if (sortBtn) {
+            // Hide sort button when a specific difficulty is selected
+            if (currentDifficultyFilter !== 'all') {
+              sortBtn.style.display = 'none';
+            } else {
+              sortBtn.style.display = 'flex';
+              const sortText = sortBtn.querySelector('.sort-text');
+              if (sortOrder === 'asc') {
+                sortBtn.classList.remove('desc');
+                sortText.textContent = 'Easy';
+              } else {
+                sortBtn.classList.add('desc');
+                sortText.textContent = 'Hard';
+              }
+            }
+          }
+        }
+        updateSortButton();
+        
         // Load questions into the list
-        function loadQuestionsList(filter = '') {
+        function loadQuestionsList() {
           questionsList.innerHTML = '';
-          const filteredProblems = filter 
-            ? codingProblems.filter(p => 
-                p.title.toLowerCase().includes(filter.toLowerCase()) ||
-                p.description.toLowerCase().includes(filter.toLowerCase()) ||
-                p.difficulty.toLowerCase().includes(filter.toLowerCase())
-              )
-            : codingProblems;
+          const searchTerm = document.getElementById('problemSearch')?.value || '';
+          
+          let filteredProblems = [...codingProblems];
+          
+          // Apply search filter
+          if (searchTerm) {
+            filteredProblems = filteredProblems.filter(p => 
+              p.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+              p.description.toLowerCase().includes(searchTerm.toLowerCase())
+            );
+          }
+          
+          // Apply difficulty filter
+          if (currentDifficultyFilter !== 'all') {
+            filteredProblems = filteredProblems.filter(p => 
+              p.difficulty.toLowerCase() === currentDifficultyFilter
+            );
+          }
+          
+          // Apply sorting
+          filteredProblems.sort((a, b) => {
+            const orderA = difficultyOrder[a.difficulty.toLowerCase()] || 0;
+            const orderB = difficultyOrder[b.difficulty.toLowerCase()] || 0;
+            return sortOrder === 'asc' ? orderA - orderB : orderB - orderA;
+          });
           
           if (filteredProblems.length === 0) {
-            questionsList.innerHTML = '<div style="padding: 20px; color: #888; text-align: center;">No problems found matching your search.</div>';
+            questionsList.innerHTML = '<div style="padding: 20px; color: #888; text-align: center;">No problems found matching your criteria.</div>';
             return;
           }
           
@@ -5630,9 +5783,29 @@
         }
         
         // Filter problems by search term
-        window.filterProblems = function(searchTerm) {
-          loadQuestionsList(searchTerm);
+        window.filterProblems = function() {
+          loadQuestionsList();
         }
+        
+        // Initialize filter buttons
+        document.querySelectorAll('#problemFilters .filter-btn').forEach(btn => {
+          btn.addEventListener('click', function() {
+            document.querySelectorAll('#problemFilters .filter-btn').forEach(b => b.classList.remove('active'));
+            this.classList.add('active');
+            currentDifficultyFilter = this.dataset.filter;
+            localStorage.setItem('pycoder-difficulty-filter', currentDifficultyFilter);
+            updateSortButton();
+            loadQuestionsList();
+          });
+        });
+        
+        // Sort button click handler
+        document.getElementById('sortBtn')?.addEventListener('click', function() {
+          sortOrder = sortOrder === 'asc' ? 'desc' : 'asc';
+          localStorage.setItem('pycoder-sort-order', sortOrder);
+          updateSortButton();
+          loadQuestionsList();
+        });
         
         // Show individual question
         function showQuestion(problem) {
@@ -5643,8 +5816,9 @@
           // Save current problem to localStorage
           localStorage.setItem('pycoder-current-problem', problem.id);
           
-          // Hide search bar when viewing a problem
+          // Hide search bar and filters when viewing a problem
           document.getElementById('problemSearch').style.display = 'none';
+          document.getElementById('problemFilters').style.display = 'none';
           
           questionViewer.innerHTML = `
             <button class="back-to-questions" onclick="showQuestionsList()">← Back to Problems</button>
@@ -5723,8 +5897,9 @@
           localStorage.removeItem('pycoder-problem-scroll');
           currentQuestion = null;
           
-          // Show search bar again
+          // Show search bar and filters again
           document.getElementById('problemSearch').style.display = 'block';
+          document.getElementById('problemFilters').style.display = 'flex';
         }
         
         // Load question starter code into editor
