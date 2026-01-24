@@ -24,4 +24,18 @@ urlpatterns = [
     path('', index, name='index'),
     path('run_code/', run_code, name='run_code'),
     path('check_syntax/', check_syntax, name='check_syntax'),
+    
+    # Admin authentication
+    path('admin-login/', admin_login_view, name='admin_login'),
+    path('admin-logout/', admin_logout_view, name='admin_logout'),
+    path('admin-dashboard/', admin_dashboard, name='admin_dashboard'),
+    
+    # Question management
+    path('add-question/', add_question, name='add_question'),
+    path('edit-question/<int:question_id>/', edit_question, name='edit_question'),
+    path('delete-question/<int:question_id>/', delete_question, name='delete_question'),
+    
+    # API endpoints
+    path('api/questions/', get_questions, name='get_questions'),
+    path('api/test-solution/', test_solution, name='test_solution'),
 ]

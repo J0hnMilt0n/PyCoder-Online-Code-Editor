@@ -1,11 +1,157 @@
 {% load static %}
 <!DOCTYPE html>
 <html lang="en">  <head>
+    <script>
+      // Apply theme immediately to prevent flash of wrong theme
+      (function() {
+        try {
+          var theme = localStorage.getItem('pycoder-theme');
+          if (theme === 'light') {
+            document.documentElement.classList.add('light');
+          }
+        } catch(e) {}
+      })();
+    </script>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Code Editor</title>
     <link rel="stylesheet" href="{% static 'style.css' %}">
     <style>
+      /* Prevent theme flash - apply immediately when html has light class */
+      html.light body {
+        background: #f3f4f6 !important;
+      }
+      html.light .bg-\[\#1e2228\]\/\[0\.98\] {
+        background: rgba(249, 250, 251, 0.98) !important;
+      }
+      
+      /* Light theme for editor and output - applied via CSS for instant effect */
+      html.light #editor,
+      body.light #editor {
+        background: #ffffff !important;
+        border-color: #d1d5db !important;
+      }
+      
+      html.light #output,
+      body.light #output {
+        background: #f9fafb !important;
+        color: #1f2937 !important;
+        border-color: #d1d5db !important;
+      }
+      
+      html.light #stdinInput,
+      body.light #stdinInput {
+        background: #ffffff !important;
+        color: #1f2937 !important;
+        border-color: #d1d5db !important;
+      }
+      
+      html.light #memoryVisualization,
+      body.light #memoryVisualization {
+        background: #f9fafb !important;
+        border-color: #d1d5db !important;
+      }
+      
+      /* Light theme for language selector */
+      html.light #language,
+      body.light #language {
+        background: #ffffff !important;
+        color: #1f2937 !important;
+        border-color: #d1d5db !important;
+      }
+      
+      /* Light theme for toolbar buttons */
+      html.light #themeToggle,
+      body.light #themeToggle {
+        background: #e5e7eb !important;
+        color: #374151 !important;
+      }
+      
+      html.light #liveOutputToggle,
+      body.light #liveOutputToggle {
+        background: #e5e7eb !important;
+        color: #374151 !important;
+      }
+      
+      html.light #clearEditor,
+      body.light #clearEditor {
+        background: #fee2e2 !important;
+        color: #dc2626 !important;
+      }
+      
+      html.light #maximizeToggle,
+      body.light #maximizeToggle {
+        background: #e5e7eb !important;
+        color: #374151 !important;
+      }
+      
+      html.light #runCode,
+      body.light #runCode {
+        background: #e5e7eb !important;
+      }
+      
+      /* Light theme for main container */
+      html.light .max-w-3xl,
+      body.light .max-w-3xl {
+        background: rgba(255, 255, 255, 0.98) !important;
+      }
+      
+      /* Light theme text colors */
+      html.light #languageLabel,
+      body.light #languageLabel,
+      html.light #inputLabel,
+      body.light #inputLabel {
+        color: #374151 !important;
+      }
+      
+      html.light #outputLabel,
+      body.light #outputLabel {
+        color: #1f2937 !important;
+      }
+      
+      html.light #title,
+      body.light #title {
+        color: #2563eb !important;
+      }
+      
+      html.light #subtitle,
+      body.light #subtitle {
+        color: #6b7280 !important;
+      }
+      
+      /* Light theme syntax status colors */
+      html.light #syntaxText.text-green-400,
+      body.light #syntaxText.text-green-400 {
+        color: #059669 !important;
+      }
+      
+      html.light #syntaxText.text-yellow-400,
+      body.light #syntaxText.text-yellow-400 {
+        color: #d97706 !important;
+      }
+      
+      html.light #syntaxText.text-orange-400,
+      body.light #syntaxText.text-orange-400 {
+        color: #ea580c !important;
+      }
+      
+      html.light #syntaxText.text-red-400,
+      body.light #syntaxText.text-red-400 {
+        color: #dc2626 !important;
+      }
+      
+      /* Light theme Monaco warning tooltip */
+      html.light .monaco-editor .hover-contents[data-warning="true"],
+      body.light .monaco-editor .hover-contents[data-warning="true"] {
+        background: #fef3c7 !important;
+        border: 1px solid #f59e0b !important;
+      }
+      
+      html.light .monaco-editor .hover-contents[data-warning="true"] .markdown-hover,
+      body.light .monaco-editor .hover-contents[data-warning="true"] .markdown-hover {
+        color: #92400e !important;
+      }
+      
       /* Responsive button row for small screens */
       @media (max-width: 700px) {
         .editor-toolbar-row {
@@ -26,6 +172,269 @@
           margin: 10px;
         }
       }
+      
+      /* Comprehensive Mobile Responsive Styles */
+      @media (max-width: 768px) {
+        /* Main container adjustments */
+        .max-w-3xl {
+          margin: 10px !important;
+          padding: 15px !important;
+          border-radius: 12px !important;
+        }
+        
+        /* Title section */
+        .flex.justify-between.items-center.mb-6 {
+          flex-direction: column !important;
+          text-align: center !important;
+          gap: 15px !important;
+        }
+        
+        #title {
+          font-size: 1.75rem !important;
+        }
+        
+        #subtitle {
+          font-size: 0.85rem !important;
+        }
+        
+        /* Admin buttons */
+        .admin-panel-btn,
+        .admin-login-btn {
+          padding: 8px 15px !important;
+          font-size: 13px !important;
+        }
+        
+        /* Language selector row */
+        .mb-4.flex.items-center.justify-between {
+          flex-direction: column !important;
+          gap: 12px !important;
+        }
+        
+        .mb-4.flex.items-center.justify-between .flex.items-center:first-child {
+          flex-wrap: wrap !important;
+          justify-content: center !important;
+          gap: 8px !important;
+        }
+        
+        #language {
+          min-width: 100px !important;
+        }
+        
+        /* Syntax status */
+        #syntaxStatus {
+          margin-left: 0 !important;
+          margin-top: 5px !important;
+        }
+        
+        /* Input section */
+        .mb-4.flex.items-start.whitespace-nowrap {
+          flex-direction: column !important;
+          white-space: normal !important;
+        }
+        
+        .mb-4.flex.items-start.whitespace-nowrap label {
+          margin-bottom: 5px !important;
+        }
+        
+        /* Editor height on mobile */
+        #editor {
+          height: 200px !important;
+        }
+        
+        /* Output section */
+        #output {
+          height: 150px !important;
+          font-size: 13px !important;
+        }
+        
+        /* Memory visualization */
+        #memoryVisualization .grid.grid-cols-2 {
+          grid-template-columns: 1fr !important;
+        }
+        
+        #memoryVisualization .grid.grid-cols-2.md\\:grid-cols-4 {
+          grid-template-columns: repeat(2, 1fr) !important;
+        }
+        
+        .memory-segment {
+          padding: 12px !important;
+        }
+        
+        /* Questions panel - full width on small screens */
+        .questions-panel {
+          width: 100% !important;
+          right: -100% !important;
+        }
+        
+        .questions-panel.open {
+          right: 0 !important;
+        }
+        
+        /* Questions toggle button */
+        .questions-toggle {
+          width: 40px !important;
+          padding: 8px !important;
+          font-size: 18px !important;
+        }
+        
+        .questions-header {
+          padding: 15px !important;
+        }
+        
+        .questions-header h2 {
+          font-size: 18px !important;
+        }
+        
+        .questions-list {
+          padding: 15px !important;
+        }
+        
+        .question-item {
+          padding: 12px !important;
+        }
+        
+        .question-title {
+          font-size: 14px !important;
+        }
+        
+        .question-viewer {
+          padding: 15px !important;
+        }
+        
+        /* Modal adjustments */
+        .modal-container {
+          width: 95% !important;
+          padding: 20px !important;
+        }
+        
+        .modal-title {
+          font-size: 18px !important;
+        }
+        
+        .modal-message {
+          font-size: 13px !important;
+        }
+        
+        .modal-button {
+          padding: 8px 16px !important;
+          font-size: 13px !important;
+        }
+      }
+      
+      @media (max-width: 480px) {
+        .max-w-3xl {
+          margin: 5px !important;
+          padding: 12px !important;
+        }
+        
+        #title {
+          font-size: 1.5rem !important;
+        }
+        
+        #subtitle {
+          font-size: 0.8rem !important;
+        }
+        
+        /* Toolbar buttons smaller */
+        #clearEditor,
+        #liveOutputToggle,
+        #themeToggle,
+        #maximizeToggle {
+          padding: 6px 10px !important;
+        }
+        
+        #clearEditor span.text-sm,
+        #liveOutputToggle span.text-sm {
+          display: none !important;
+        }
+        
+        #runCode {
+          padding: 4px 8px !important;
+        }
+        
+        #runCode span {
+          font-size: 1.5rem !important;
+        }
+        
+        /* Admin buttons smaller */
+        .admin-panel-btn,
+        .admin-login-btn {
+          padding: 6px 12px !important;
+          font-size: 12px !important;
+        }
+        
+        /* Language selector */
+        #languageLabel {
+          font-size: 13px !important;
+        }
+        
+        #langSymbol {
+          font-size: 1.5rem !important;
+        }
+        
+        /* Editor height */
+        #editor {
+          height: 180px !important;
+        }
+        
+        /* Output */
+        #output {
+          height: 120px !important;
+          padding: 10px !important;
+        }
+        
+        /* Memory stats grid */
+        #memoryVisualization .grid.grid-cols-2.md\\:grid-cols-4 {
+          grid-template-columns: 1fr 1fr !important;
+          gap: 8px !important;
+        }
+        
+        #memoryVisualization [class*="bg-[#23272e]"] {
+          padding: 8px !important;
+        }
+        
+        #memoryVisualization .text-lg {
+          font-size: 14px !important;
+        }
+        
+        #memoryVisualization .text-xs {
+          font-size: 10px !important;
+        }
+        
+        /* Question viewer content */
+        .question-content h3 {
+          font-size: 16px !important;
+        }
+        
+        .question-content p {
+          font-size: 13px !important;
+        }
+        
+        .solve-question-btn {
+          padding: 10px 20px !important;
+          font-size: 14px !important;
+        }
+        
+        .back-to-list {
+          padding: 8px 16px !important;
+          font-size: 13px !important;
+        }
+        
+        /* Test cases in question viewer */
+        .test-cases .test-case {
+          padding: 10px !important;
+        }
+        
+        .test-case-label {
+          font-size: 11px !important;
+        }
+        
+        .test-case pre {
+          font-size: 12px !important;
+          padding: 8px !important;
+        }
+      }
+      
       /* Theme transition overlay */
       .theme-transition-overlay {
         position: fixed;
@@ -497,6 +906,16 @@
         color: #6b7280 !important;
       }
       
+      .questions-panel.light #problemSearch {
+        background: #f9fafb !important;
+        border-color: #d1d5db !important;
+        color: #374151 !important;
+      }
+      
+      .questions-panel.light #problemSearch::placeholder {
+        color: #9ca3af !important;
+      }
+      
       .questions-list {
         padding: 20px;
       }
@@ -591,6 +1010,59 @@
       .difficulty-hard {
         background: #dc3545;
         color: white;
+      }
+      
+      /* Admin Panel Button Styles */
+      .admin-panel-btn {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white !important;
+        border-radius: 8px;
+        padding: 10px 16px;
+        font-size: 14px;
+        font-weight: 600;
+        text-decoration: none;
+        transition: all 0.3s ease;
+        display: inline-block;
+        box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3);
+      }
+      
+      .admin-panel-btn:hover {
+        background: linear-gradient(135deg, #5568d3 0%, #6a4190 100%);
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+      }
+      
+      .admin-login-btn {
+        background: #23272e;
+        color: white !important;
+        border: 1px solid #444;
+        border-radius: 8px;
+        padding: 10px 16px;
+        font-size: 14px;
+        font-weight: 600;
+        text-decoration: none;
+        transition: all 0.3s ease;
+        display: inline-block;
+      }
+      
+      .admin-login-btn:hover {
+        background: #2a2f36;
+      }
+      
+      /* Light theme for admin buttons */
+      body.light .admin-panel-btn {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white !important;
+      }
+      
+      body.light .admin-login-btn {
+        background: #e5e7eb;
+        color: #374151 !important;
+        border: 1px solid #d1d5db;
+      }
+      
+      body.light .admin-login-btn:hover {
+        background: #d1d5db;
       }
       
       .question-toggle {
@@ -824,6 +1296,12 @@
       }
     </style>
   </head>  <body class="bg-[#1e2228]/[0.98]">
+    <script>
+      // Sync theme class to body immediately
+      if (document.documentElement.classList.contains('light')) {
+        document.body.classList.add('light');
+      }
+    </script>
     <!-- Questions Toggle Button -->
     <button id="questionToggle" class="question-toggle">📝 Problems</button>
     
@@ -833,6 +1311,7 @@
       <div class="questions-header">
         <h2 style="margin: 0; color: #00b7ff; font-size: 20px;">📝 Coding Problems</h2>
         <p style="margin: 5px 0 0 0; color: #888; font-size: 14px;">Choose a problem to solve</p>
+        <input type="text" id="problemSearch" placeholder="🔍 Search problems..." style="margin-top: 12px; width: 100%; padding: 10px 14px; border-radius: 8px; border: 1px solid #374151; background: #0f1419; color: #e1e5e9; font-size: 14px; outline: none;" oninput="filterProblems(this.value)">
       </div>
       
       <!-- Questions List View -->
@@ -869,10 +1348,25 @@
     
     <div
       class="max-w-3xl mx-auto mt-10 bg-[#1e2228]/[0.98] rounded-xl shadow-2xl p-8"
-    ><h1 id="title" class="text-3xl font-bold mb-2 text-[#00b7ff]">&lt;/&gt; PyCoder</h1>
-    <p id="subtitle" class="text-gray-400 mb-6 hide-in-fullscreen">
-        Write, compile, and run code in any language!
-    </p>    <div class="mb-4 flex items-center justify-between editor-toolbar-row hide-in-fullscreen">
+    ><div class="flex justify-between items-center mb-6">
+      <div>
+        <h1 id="title" class="text-3xl font-bold mb-2 text-[#00b7ff]">&lt;/&gt; PyCoder</h1>
+        <p id="subtitle" class="text-gray-400 hide-in-fullscreen">
+            Write, compile, and run code in any language!
+        </p>
+      </div>
+      <div class="hide-in-fullscreen">
+        {% if user.is_authenticated and user.is_staff %}
+        <a href="{% url 'admin_dashboard' %}" class="admin-panel-btn">
+          ⚙️ Admin Panel
+        </a>
+        {% else %}
+        <a href="{% url 'admin_login' %}" class="admin-login-btn">
+          🔐 Admin Login
+        </a>
+        {% endif %}
+      </div>
+    </div>    <div class="mb-4 flex items-center justify-between editor-toolbar-row hide-in-fullscreen">
       <div class="flex items-center">
         <span id="langSymbol" class="text-2xl mr-2">🐍</span>        <label for="language" id="languageLabel" class="font-bold text-gray-200 mr-3 flex items-center">
           Language:
@@ -2025,6 +2519,116 @@
                       .InsertAsSnippet,
                   documentation: "Nonlocal statement.",
                 },
+                // Python constants
+                {
+                  label: "True",
+                  kind: monaco.languages.CompletionItemKind.Constant,
+                  insertText: "True",
+                  documentation: "Boolean true value.",
+                },
+                {
+                  label: "False",
+                  kind: monaco.languages.CompletionItemKind.Constant,
+                  insertText: "False",
+                  documentation: "Boolean false value.",
+                },
+                {
+                  label: "None",
+                  kind: monaco.languages.CompletionItemKind.Constant,
+                  insertText: "None",
+                  documentation: "Represents the absence of a value.",
+                },
+                // Additional keywords
+                {
+                  label: "and",
+                  kind: monaco.languages.CompletionItemKind.Keyword,
+                  insertText: "and",
+                  documentation: "Logical AND operator.",
+                },
+                {
+                  label: "or",
+                  kind: monaco.languages.CompletionItemKind.Keyword,
+                  insertText: "or",
+                  documentation: "Logical OR operator.",
+                },
+                {
+                  label: "not",
+                  kind: monaco.languages.CompletionItemKind.Keyword,
+                  insertText: "not",
+                  documentation: "Logical NOT operator.",
+                },
+                {
+                  label: "is",
+                  kind: monaco.languages.CompletionItemKind.Keyword,
+                  insertText: "is",
+                  documentation: "Identity comparison operator.",
+                },
+                {
+                  label: "in",
+                  kind: monaco.languages.CompletionItemKind.Keyword,
+                  insertText: "in",
+                  documentation: "Membership test operator.",
+                },
+                {
+                  label: "as",
+                  kind: monaco.languages.CompletionItemKind.Keyword,
+                  insertText: "as",
+                  documentation: "Used with 'import' and 'with' statements.",
+                },
+                {
+                  label: "from",
+                  kind: monaco.languages.CompletionItemKind.Keyword,
+                  insertText: "from ${1:module} import ${2:name}",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Import specific items from a module.",
+                },
+                {
+                  label: "assert",
+                  kind: monaco.languages.CompletionItemKind.Keyword,
+                  insertText: "assert ${1:condition}",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Assert statement for debugging.",
+                },
+                {
+                  label: "raise",
+                  kind: monaco.languages.CompletionItemKind.Keyword,
+                  insertText: "raise ${1:Exception}($2)",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Raise an exception.",
+                },
+                {
+                  label: "yield",
+                  kind: monaco.languages.CompletionItemKind.Keyword,
+                  insertText: "yield ${1:value}",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Yield a value from a generator.",
+                },
+                {
+                  label: "async",
+                  kind: monaco.languages.CompletionItemKind.Keyword,
+                  insertText: "async def ${1:func_name}($2):\n    $0",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Define an async function.",
+                },
+                {
+                  label: "await",
+                  kind: monaco.languages.CompletionItemKind.Keyword,
+                  insertText: "await ${1:coroutine}",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Await an async operation.",
+                },
               ];
             
             // Return combined suggestions (user-defined + built-in + imports)
@@ -2034,8 +2638,33 @@
           },
         });        monaco.languages.registerCompletionItemProvider("cpp", {
           provideCompletionItems: () => {
+            // Built-in keywords, constants, and types
+            const builtInSuggestions = [
+              'true', 'false', 'nullptr', 'NULL',
+              'int', 'double', 'float', 'bool', 'char', 'void', 'long', 'short', 'unsigned', 'signed', 'auto',
+              'const', 'static', 'virtual', 'override', 'inline', 'extern', 'volatile', 'mutable',
+              'public', 'private', 'protected',
+              'return', 'break', 'continue', 'goto',
+              'new', 'delete', 'sizeof', 'this', 'typeid',
+              'template', 'typename', 'namespace', 'using',
+              'struct', 'enum', 'union', 'typedef',
+              'try', 'catch', 'throw', 'noexcept',
+              'constexpr', 'static_cast', 'dynamic_cast', 'const_cast', 'reinterpret_cast',
+              'std', 'endl', 'begin', 'end', 'size', 'push_back', 'pop_back', 'front', 'back', 'empty', 'clear',
+              'pair', 'make_pair', 'first', 'second',
+              'set', 'unordered_set', 'unordered_map', 'queue', 'stack', 'deque', 'list', 'array',
+              'min', 'max', 'swap', 'find', 'count', 'reverse', 'fill', 'copy',
+              'getline', 'stoi', 'stod', 'to_string', 'substr', 'length', 'append', 'insert', 'erase'
+            ].map(word => ({
+              label: word,
+              kind: monaco.languages.CompletionItemKind.Keyword,
+              insertText: word,
+              documentation: `C++ keyword: ${word}`
+            }));
+
             return {
               suggestions: [
+                ...builtInSuggestions,
                 // Input/Output
                 {
                   label: "cout",
@@ -2212,6 +2841,32 @@
             const code = model.getValue();
             const currentSymbols = extractSymbolsFromCode(code, 'java');
             
+            // Built-in keywords, constants, and types
+            const builtInSuggestions = [
+              'true', 'false', 'null',
+              'int', 'double', 'float', 'boolean', 'char', 'void', 'long', 'short', 'byte',
+              'String', 'Integer', 'Double', 'Float', 'Boolean', 'Character', 'Long', 'Short', 'Byte',
+              'Object', 'Exception', 'RuntimeException', 'Error',
+              'public', 'private', 'protected', 'static', 'final', 'abstract', 'synchronized', 'volatile', 'transient', 'native',
+              'return', 'break', 'continue',
+              'new', 'this', 'super', 'instanceof',
+              'class', 'interface', 'extends', 'implements', 'enum',
+              'throw', 'throws', 'try', 'catch', 'finally',
+              'import', 'package',
+              'default', 'case',
+              'assert',
+              'length', 'size', 'get', 'set', 'add', 'remove', 'contains', 'isEmpty', 'clear', 'toArray',
+              'equals', 'hashCode', 'toString', 'compareTo', 'compare',
+              'parseInt', 'parseDouble', 'valueOf', 'charAt', 'substring', 'split', 'trim', 'toLowerCase', 'toUpperCase',
+              'Math', 'abs', 'min', 'max', 'sqrt', 'pow', 'floor', 'ceil', 'round', 'random',
+              'Arrays', 'Collections', 'sort', 'binarySearch', 'fill', 'reverse'
+            ].map(word => ({
+              label: word,
+              kind: monaco.languages.CompletionItemKind.Keyword,
+              insertText: word,
+              documentation: `Java keyword: ${word}`
+            }));
+
             // Static Java suggestions
             const staticSuggestions = [
                 // Basic output
@@ -2423,6 +3078,7 @@
             
             // Combine all suggestions
             const allSuggestions = [
+              ...builtInSuggestions,
               ...staticSuggestions,
               ...variableSuggestions,
               ...functionSuggestions,
@@ -2435,8 +3091,34 @@
           },
         });        monaco.languages.registerCompletionItemProvider("c", {
           provideCompletionItems: () => {
+            // Built-in keywords, constants, and types
+            const builtInSuggestions = [
+              'NULL', 'EOF', 'true', 'false',
+              'int', 'char', 'float', 'double', 'void', 'long', 'short', 'unsigned', 'signed',
+              'const', 'static', 'extern', 'auto', 'register', 'volatile', 'restrict',
+              'return', 'break', 'continue', 'goto',
+              'sizeof', 'typedef', 'enum', 'union',
+              'FILE', 'size_t', 'ptrdiff_t',
+              'fopen', 'fclose', 'fread', 'fwrite', 'fprintf', 'fscanf', 'fgets', 'fputs', 'fgetc', 'fputc',
+              'feof', 'ferror', 'fflush', 'rewind', 'fseek', 'ftell',
+              'memcpy', 'memmove', 'memset', 'memcmp',
+              'atoi', 'atof', 'atol', 'strtol', 'strtod',
+              'sprintf', 'snprintf', 'sscanf',
+              'isalpha', 'isdigit', 'isalnum', 'isspace', 'isupper', 'islower', 'toupper', 'tolower',
+              'abs', 'labs', 'fabs', 'sqrt', 'pow', 'log', 'log10', 'exp', 'sin', 'cos', 'tan', 'floor', 'ceil',
+              'rand', 'srand', 'time', 'clock',
+              'exit', 'abort', 'system', 'getenv',
+              'realloc', 'assert'
+            ].map(word => ({
+              label: word,
+              kind: monaco.languages.CompletionItemKind.Keyword,
+              insertText: word,
+              documentation: `C keyword: ${word}`
+            }));
+
             return {
               suggestions: [
+                ...builtInSuggestions,
                 // Input/Output functions
                 {
                   label: "printf",
@@ -3077,6 +3759,140 @@
                       .InsertAsSnippet,
                   documentation: "Convert to JSON string.",
                 },
+                // JavaScript constants
+                {
+                  label: "true",
+                  kind: monaco.languages.CompletionItemKind.Constant,
+                  insertText: "true",
+                  documentation: "Boolean true value.",
+                },
+                {
+                  label: "false",
+                  kind: monaco.languages.CompletionItemKind.Constant,
+                  insertText: "false",
+                  documentation: "Boolean false value.",
+                },
+                {
+                  label: "null",
+                  kind: monaco.languages.CompletionItemKind.Constant,
+                  insertText: "null",
+                  documentation: "Null value.",
+                },
+                {
+                  label: "undefined",
+                  kind: monaco.languages.CompletionItemKind.Constant,
+                  insertText: "undefined",
+                  documentation: "Undefined value.",
+                },
+                // Additional keywords
+                {
+                  label: "return",
+                  kind: monaco.languages.CompletionItemKind.Keyword,
+                  insertText: "return $1;",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Return statement.",
+                },
+                {
+                  label: "this",
+                  kind: monaco.languages.CompletionItemKind.Keyword,
+                  insertText: "this",
+                  documentation: "Reference to the current object.",
+                },
+                {
+                  label: "new",
+                  kind: monaco.languages.CompletionItemKind.Keyword,
+                  insertText: "new ${1:ClassName}($2)",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Create a new object instance.",
+                },
+                {
+                  label: "typeof",
+                  kind: monaco.languages.CompletionItemKind.Keyword,
+                  insertText: "typeof $1",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Get the type of a value.",
+                },
+                {
+                  label: "instanceof",
+                  kind: monaco.languages.CompletionItemKind.Keyword,
+                  insertText: "${1:obj} instanceof ${2:Class}",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Check if object is instance of a class.",
+                },
+                {
+                  label: "import",
+                  kind: monaco.languages.CompletionItemKind.Keyword,
+                  insertText: "import { $1 } from '$2';",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Import module.",
+                },
+                {
+                  label: "export",
+                  kind: monaco.languages.CompletionItemKind.Keyword,
+                  insertText: "export $1",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Export from module.",
+                },
+                {
+                  label: "export default",
+                  kind: monaco.languages.CompletionItemKind.Keyword,
+                  insertText: "export default $1",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Export default from module.",
+                },
+                {
+                  label: "break",
+                  kind: monaco.languages.CompletionItemKind.Keyword,
+                  insertText: "break;",
+                  documentation: "Break statement.",
+                },
+                {
+                  label: "continue",
+                  kind: monaco.languages.CompletionItemKind.Keyword,
+                  insertText: "continue;",
+                  documentation: "Continue statement.",
+                },
+                {
+                  label: "throw",
+                  kind: monaco.languages.CompletionItemKind.Keyword,
+                  insertText: "throw new Error('$1');",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Throw an error.",
+                },
+                {
+                  label: "catch",
+                  kind: monaco.languages.CompletionItemKind.Keyword,
+                  insertText: "catch (${1:error}) {\n    $0\n}",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Catch block.",
+                },
+                {
+                  label: "finally",
+                  kind: monaco.languages.CompletionItemKind.Keyword,
+                  insertText: "finally {\n    $0\n}",
+                  insertTextRules:
+                    monaco.languages.CompletionItemInsertTextRule
+                      .InsertAsSnippet,
+                  documentation: "Finally block.",
+                },
               ];
             
             // Return combined suggestions (user-defined + built-in + imports)
@@ -3096,7 +3912,7 @@
         initializeMemoryVisualization();
         
         // Update theme again after live output is initialized to fix button colors
-        updateTheme();
+        window.updateTheme();
       });// Syntax error highlighting functionality
       let syntaxCheckTimeout;
       let liveOutputTimeout;
@@ -3353,9 +4169,9 @@
           if (isLiveOutputEnabled) { // Only update if still enabled
             outputElement.classList.remove("live-output-active");
             if (data.error) {
-              outputElement.innerHTML = '<span class="live-output-text">⚡ Live Error:</span>\n' + data.error;
+              outputElement.innerHTML = '<span class="live-output-text">⚡ Live Error:</span>\n' + escapeHtml(data.error);
             } else {
-              outputElement.innerHTML = '<span class="live-output-text">⚡ Live Output:</span>\n' + (data.output || "No output.");
+              outputElement.innerHTML = '<span class="live-output-text">⚡ Live Output:</span>\n' + escapeHtml(data.output || "No output.");
             }
               // Update memory visualization for live output
             const language = document.getElementById("language").value;
@@ -3369,9 +4185,16 @@
         }).catch((err) => {
           if (isLiveOutputEnabled) {
             outputElement.classList.remove("live-output-active");
-            outputElement.innerHTML = '<span class="live-output-text">⚡ Live Error:</span> ' + err;
+            outputElement.innerHTML = '<span class="live-output-text">⚡ Live Error:</span> ' + escapeHtml(String(err));
           }
         });
+      }
+      
+      // Helper function to escape HTML special characters
+      function escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
       }
         function toggleLiveOutput() {
         isLiveOutputEnabled = !isLiveOutputEnabled;
@@ -3402,7 +4225,7 @@
         }
         
         // Apply correct theme styles based on new state
-        updateTheme();
+        window.updateTheme();
         
         // Save preference
         localStorage.setItem("pycoder-live-output", isLiveOutputEnabled);
@@ -3743,6 +4566,12 @@
         
         // Save language preference to localStorage
         localStorage.setItem("pycoder-language", newLang);
+        
+        // Update Start Solving button if question is open
+        const solveBtn = document.querySelector('.solve-question-btn');
+        if (solveBtn && solveBtn.textContent.includes('Start Solving')) {
+          solveBtn.textContent = `Start Solving (${newLang.toUpperCase()})`;
+        }
       }
       // Set initial symbol
       langSymbol.textContent = langSymbolMap[languageSelect.value] || "";
@@ -3762,7 +4591,7 @@
         if (savedTheme) {
           isDarkTheme = savedTheme === "dark";
         }
-        updateTheme();
+        window.updateTheme();
       }      function createThemeTransition(buttonElement, newTheme) {
         const overlay = document.getElementById('themeTransitionOverlay');
         const rect = buttonElement.getBoundingClientRect();
@@ -3803,7 +4632,7 @@
         });
           // Apply theme changes after a delay
         setTimeout(() => {
-          updateTheme();
+          window.updateTheme();
         }, 200);
         
         // Hide overlay after animation
@@ -3813,7 +4642,7 @@
             overlay.innerHTML = '';
           }, 100);
         }, 400);
-      }      function updateTheme() {
+      }      window.updateTheme = function updateTheme() {
         const title = document.getElementById("title");
         const subtitle = document.getElementById("subtitle");
         const languageLabel = document.getElementById("languageLabel");
@@ -3831,7 +4660,10 @@
             clearBtn.className = "bg-red-600/30 hover:bg-red-400/20 text-white rounded-md px-3 py-1.5 focus:outline-none ring-1 focus:ring-2 focus:ring-red-400 shadow-sm transition-colors flex items-center clear-btn-theme";
           }
           // Dark theme
-          body.className = "bg-[#1e2228]/[0.98]";
+          body.classList.remove('light');
+          body.classList.remove('bg-gray-100');
+          body.classList.add('bg-[#1e2228]/[0.98]');
+          document.documentElement.classList.remove('light');
           mainContainer.className = "max-w-3xl mx-auto mt-10 bg-[#1e2228]/[0.98] rounded-xl shadow-2xl p-8";
           title.className = "text-3xl font-bold mb-2 text-[#00b7ff]";
           subtitle.className = "text-gray-400 mb-6";
@@ -3866,7 +4698,10 @@
           }
         } else {
           // Light theme
-          body.className = "bg-gray-100";
+          body.classList.add('light');
+          body.classList.remove('bg-[#1e2228]/[0.98]');
+          body.classList.add('bg-gray-100');
+          document.documentElement.classList.add('light');
           mainContainer.className = "max-w-3xl mx-auto mt-10 bg-white rounded-xl shadow-2xl p-8";
           title.className = "text-3xl font-bold mb-2 text-blue-600";
           subtitle.className = "text-gray-600 mb-6";
@@ -3928,12 +4763,22 @@
         } else {
           updateSyntaxStatus('success', currentStatus);
         }
-      }themeToggle.addEventListener("click", function() {
+        
+        // Update questions panel theme
+        if (typeof updateQuestionsTheme === 'function') {
+          updateQuestionsTheme();
+        }
+      }
+      
+      // Theme toggle click handler
+      themeToggle.addEventListener("click", function() {
         isDarkTheme = !isDarkTheme;
         const newTheme = isDarkTheme ? 'dark' : 'light';
         createThemeTransition(this, newTheme);
         localStorage.setItem("pycoder-theme", newTheme);
-      });      document.getElementById("runCode").addEventListener("click", function () {
+      });
+      
+      document.getElementById("runCode").addEventListener("click", function () {
         // Get the appropriate editor and output elements based on current mode
         const currentEditor = isFullscreen ? fullscreenEditor : editor;
         const code = currentEditor ? currentEditor.getValue() : '';
@@ -3962,10 +4807,13 @@
           body: JSON.stringify({ code: code, lang: lang, stdin: stdin }),
         })
           .then((response) => response.json())          .then((data) => {
-            if (data.error) {
+            // Show output if it exists, otherwise show error
+            if (data.output && data.output.trim() !== '') {
+              outputElement.textContent = data.output;
+            } else if (data.error && data.error.trim() !== '') {
               outputElement.textContent = "Error: " + data.error;
             } else {
-              outputElement.textContent = data.output || data.error || "No output.";
+              outputElement.textContent = "No output.";
             }
               // Update memory visualization with mock data (only in normal mode)
             if (!isFullscreen) {
@@ -4677,292 +5525,98 @@
       
       // Questions System Implementation
       function initializeQuestionsSystem() {
-        // Sample coding problems (like HackerRank)
-        const codingProblems = [
-          {
-            id: 1,
-            title: "Two Sum",
-            difficulty: "easy",
-            description: `Given an array of integers nums and an integer target, return indices of the two numbers such that they add up to target.
-
-You may assume that each input would have exactly one solution, and you may not use the same element twice.
-
-You can return the answer in any order.`,
-            examples: [
-              {
-                input: "nums = [2,7,11,15], target = 9",
-                output: "[0,1]",
-                explanation: "Because nums[0] + nums[1] == 9, we return [0, 1]."
-              },
-              {
-                input: "nums = [3,2,4], target = 6",
-                output: "[1,2]",
-                explanation: "Because nums[1] + nums[2] == 6, we return [1, 2]."
-              }
-            ],
-            testCases: [
-              { input: "[2,7,11,15]\n9", expectedOutput: "[0, 1]" },
-              { input: "[3,2,4]\n6", expectedOutput: "[1, 2]" },
-              { input: "[3,3]\n6", expectedOutput: "[0, 1]" }
-            ],
-            starterCode: {
-              python: `def two_sum(nums, target):
-    # Write your solution here
-    pass
-
-# Read input
-nums = list(map(int, input().split()))
-target = int(input())
-result = two_sum(nums, target)
-print(result)`,
-              java: `import java.util.*;
-
-public class Solution {
-    public static int[] twoSum(int[] nums, int target) {
-        // Write your solution here
-        return new int[]{};
-    }
-    
-    public static void main(String[] args) {
-        Scanner sc = new Scanner(System.in);
-        String[] numsStr = sc.nextLine().split(" ");
-        int[] nums = new int[numsStr.length];
-        for (int i = 0; i < numsStr.length; i++) {
-            nums[i] = Integer.parseInt(numsStr[i]);
-        }
-        int target = sc.nextInt();
-        
-        int[] result = twoSum(nums, target);
-        System.out.println(Arrays.toString(result));
-    }
-}`,
-              javascript: `function twoSum(nums, target) {
-    // Write your solution here
-    return [];
-}
-
-// Read input (simplified for demo)
-const nums = [2,7,11,15];
-const target = 9;
-const result = twoSum(nums, target);
-console.log(result);`
-            }
-          },
-          {
-            id: 2,
-            title: "Reverse String",
-            difficulty: "easy",
-            description: `Write a function that reverses a string. The input string is given as an array of characters s.
-
-You must do this by modifying the input array in-place with O(1) extra memory.`,
-            examples: [
-              {
-                input: 's = ["h","e","l","l","o"]',
-                output: '["o","l","l","e","h"]',
-                explanation: "The string is reversed in-place."
-              },
-              {
-                input: 's = ["H","a","n","n","a","h"]',
-                output: '["h","a","n","n","a","H"]',
-                explanation: "The string is reversed in-place."
-              }
-            ],
-            testCases: [
-              { input: "hello", expectedOutput: "olleh" },
-              { input: "Hannah", expectedOutput: "hannaH" },
-              { input: "race", expectedOutput: "ecar" }
-            ],
-            starterCode: {
-              python: `def reverse_string(s):
-    # Write your solution here
-    pass
-
-# Read input
-s = input().strip()
-s_list = list(s)
-reverse_string(s_list)
-print(''.join(s_list))`,
-              java: `import java.util.*;
-
-public class Solution {
-    public static void reverseString(char[] s) {
-        // Write your solution here
-    }
-    
-    public static void main(String[] args) {
-        Scanner sc = new Scanner(System.in);
-        String input = sc.nextLine();
-        char[] s = input.toCharArray();
-        
-        reverseString(s);
-        System.out.println(new String(s));
-    }
-}`,
-              javascript: `function reverseString(s) {
-    // Write your solution here
-    return s;
-}
-
-// Read input (simplified for demo)
-const s = "hello";
-const result = reverseString(s.split(''));
-console.log(result.join(''));`
-            }
-          },
-          {
-            id: 3,
-            title: "Valid Parentheses",
-            difficulty: "medium",
-            description: `Given a string s containing just the characters '(', ')', '{', '}', '[' and ']', determine if the input string is valid.
-
-An input string is valid if:
-1. Open brackets must be closed by the same type of brackets.
-2. Open brackets must be closed in the correct order.
-3. Every close bracket has a corresponding open bracket of the same type.`,
-            examples: [
-              {
-                input: 's = "()"',
-                output: "true",
-                explanation: "The string contains valid parentheses."
-              },
-              {
-                input: 's = "()[]{}"',
-                output: "true",
-                explanation: "All brackets are properly matched."
-              },
-              {
-                input: 's = "(]"',
-                output: "false",
-                explanation: "Brackets are not properly matched."
-              }
-            ],
-            testCases: [
-              { input: "()", expectedOutput: "true" },
-              { input: "()[]{}", expectedOutput: "true" },
-              { input: "(]", expectedOutput: "false" },
-              { input: "([)]", expectedOutput: "false" },
-              { input: "{[]}", expectedOutput: "true" }
-            ],
-            starterCode: {
-              python: `def is_valid(s):
-    # Write your solution here
-    pass
-
-# Read input
-s = input().strip()
-result = is_valid(s)
-print(str(result).lower())`,
-              java: `import java.util.*;
-
-public class Solution {
-    public static boolean isValid(String s) {
-        // Write your solution here
-        return false;
-    }
-    
-    public static void main(String[] args) {
-        Scanner sc = new Scanner(System.in);
-        String s = sc.nextLine();
-        
-        boolean result = isValid(s);
-        System.out.println(result);
-    }
-}`,
-              javascript: `function isValid(s) {
-    // Write your solution here
-    return false;
-}
-
-// Read input (simplified for demo)
-const s = "()";
-const result = isValid(s);
-console.log(result);`
-            }
-          },
-          {
-            id: 4,
-            title: "Maximum Subarray",
-            difficulty: "hard",
-            description: `Given an integer array nums, find the contiguous subarray (containing at least one number) which has the largest sum and return its sum.
-
-A subarray is a contiguous part of an array.`,
-            examples: [
-              {
-                input: "nums = [-2,1,-3,4,-1,2,1,-5,4]",
-                output: "6",
-                explanation: "[4,-1,2,1] has the largest sum = 6."
-              },
-              {
-                input: "nums = [1]",
-                output: "1",
-                explanation: "The array has only one element."
-              },
-              {
-                input: "nums = [5,4,-1,7,8]",
-                output: "23",
-                explanation: "The entire array has the largest sum."
-              }
-            ],
-            testCases: [
-              { input: "-2 1 -3 4 -1 2 1 -5 4", expectedOutput: "6" },
-              { input: "1", expectedOutput: "1" },
-              { input: "5 4 -1 7 8", expectedOutput: "23" },
-              { input: "-1", expectedOutput: "-1" }
-            ],
-            starterCode: {
-              python: `def max_subarray(nums):
-    # Write your solution here (Kadane's Algorithm)
-    pass
-
-# Read input
-nums = list(map(int, input().split()))
-result = max_subarray(nums)
-print(result)`,
-              java: `import java.util.*;
-
-public class Solution {
-    public static int maxSubArray(int[] nums) {
-        // Write your solution here (Kadane's Algorithm)
-        return 0;
-    }
-    
-    public static void main(String[] args) {
-        Scanner sc = new Scanner(System.in);
-        String[] numsStr = sc.nextLine().split(" ");
-        int[] nums = new int[numsStr.length];
-        for (int i = 0; i < numsStr.length; i++) {
-            nums[i] = Integer.parseInt(numsStr[i]);
-        }
-        
-        int result = maxSubArray(nums);
-        System.out.println(result);
-    }
-}`,
-              javascript: `function maxSubArray(nums) {
-    // Write your solution here (Kadane's Algorithm)
-    return 0;
-}
-
-// Read input (simplified for demo)
-const nums = [-2,1,-3,4,-1,2,1,-5,4];
-const result = maxSubArray(nums);
-console.log(result);`
-            }
-          }
-        ];
-        
+        let codingProblems = [];
         let currentQuestion = null;
         
-        // Initialize questions panel
+        // Initialize questions panel - don't wait, elements should exist
         const questionToggle = document.getElementById('questionToggle');
         const questionsPanel = document.getElementById('questionsPanel');
         const questionsList = document.getElementById('questionsList');
         const questionViewer = document.getElementById('questionViewer');
         
+        // Debug log
+        console.log('Questions system initializing...', {
+          questionToggle: !!questionToggle,
+          questionsPanel: !!questionsPanel,
+          questionsList: !!questionsList,
+          questionViewer: !!questionViewer
+        });
+        
+        // Check if elements exist
+        if (!questionToggle || !questionsPanel || !questionsList || !questionViewer) {
+          console.error('Questions panel elements not found!');
+          return;
+        }
+        
+        // Fetch questions from API
+        function fetchQuestions() {
+          fetch('/api/questions/')
+            .then(response => response.json())
+            .then(data => {
+              codingProblems = data.questions.map(q => ({
+                id: q.id,
+                title: q.title,
+                difficulty: q.difficulty,
+                description: q.description,
+                language: q.language,
+                examples: (q.examples || []).map(ex => ({
+                  input: ex.input,
+                  output: ex.output,
+                  explanation: ex.explanation || `Expected output: ${ex.output}`
+                })),
+                testCases: q.test_cases.map(tc => ({
+                  input: tc.input,
+                  expectedOutput: tc.output
+                })),
+                starterCode: {
+                  python: q.starter_code_python || q.starter_code || '# Write your solution here\n',
+                  java: q.starter_code_java || '// Write your solution here\n',
+                  javascript: q.starter_code_javascript || '// Write your solution here\n',
+                  cpp: q.starter_code_cpp || '// Write your solution here\n',
+                  c: q.starter_code_c || '// Write your solution here\n'
+                }
+              }));
+              loadQuestionsList();
+              
+              // Restore previously opened problem if any
+              const savedProblemId = localStorage.getItem('pycoder-current-problem');
+              if (savedProblemId) {
+                const savedProblem = codingProblems.find(p => p.id === parseInt(savedProblemId));
+                if (savedProblem) {
+                  showQuestion(savedProblem);
+                  // Restore scroll position
+                  const savedScroll = localStorage.getItem('pycoder-problem-scroll');
+                  if (savedScroll) {
+                    setTimeout(() => {
+                      questionViewer.scrollTop = parseInt(savedScroll);
+                    }, 100);
+                  }
+                }
+              }
+            })
+            .catch(err => {
+              console.error('Failed to load questions:', err);
+              questionsList.innerHTML = '<div style="padding: 20px; color: #888; text-align: center;">No questions available. Admin can add questions.</div>';
+            });
+        }
+        
         // Load questions into the list
-        function loadQuestionsList() {
+        function loadQuestionsList(filter = '') {
           questionsList.innerHTML = '';
-          codingProblems.forEach(problem => {
+          const filteredProblems = filter 
+            ? codingProblems.filter(p => 
+                p.title.toLowerCase().includes(filter.toLowerCase()) ||
+                p.description.toLowerCase().includes(filter.toLowerCase()) ||
+                p.difficulty.toLowerCase().includes(filter.toLowerCase())
+              )
+            : codingProblems;
+          
+          if (filteredProblems.length === 0) {
+            questionsList.innerHTML = '<div style="padding: 20px; color: #888; text-align: center;">No problems found matching your search.</div>';
+            return;
+          }
+          
+          filteredProblems.forEach(problem => {
             const questionItem = document.createElement('div');
             questionItem.className = 'question-item';
             questionItem.innerHTML = `
@@ -4975,11 +5629,22 @@ console.log(result);`
           });
         }
         
+        // Filter problems by search term
+        window.filterProblems = function(searchTerm) {
+          loadQuestionsList(searchTerm);
+        }
+        
         // Show individual question
         function showQuestion(problem) {
           currentQuestion = problem;
           const currentLang = document.getElementById('language').value;
           const starterCode = problem.starterCode[currentLang] || problem.starterCode.python;
+          
+          // Save current problem to localStorage
+          localStorage.setItem('pycoder-current-problem', problem.id);
+          
+          // Hide search bar when viewing a problem
+          document.getElementById('problemSearch').style.display = 'none';
           
           questionViewer.innerHTML = `
             <button class="back-to-questions" onclick="showQuestionsList()">← Back to Problems</button>
@@ -4992,6 +5657,7 @@ console.log(result);`
                 <p style="white-space: pre-line; line-height: 1.6;">${problem.description}</p>
               </div>
               
+              ${problem.examples.length > 0 ? `
               <div style="margin-top: 20px;">
                 <h4 style="color: #00b7ff; margin-bottom: 10px;">Examples:</h4>
                 ${problem.examples.map((example, index) => `
@@ -5003,6 +5669,7 @@ console.log(result);`
                   </div>
                 `).join('')}
               </div>
+              ` : ''}
               
               <div class="test-cases">
                 <h4 style="color: #00b7ff; margin-bottom: 15px;">Test Cases:</h4>
@@ -5026,12 +5693,27 @@ console.log(result);`
           
           questionsList.style.display = 'none';
           questionViewer.style.display = 'block';
+          questionViewer.scrollTop = 0;
+          questionsPanel.scrollTop = 0;
+          
+          // Save scroll position when scrolling
+          questionViewer.onscroll = function() {
+            localStorage.setItem('pycoder-problem-scroll', questionViewer.scrollTop);
+          };
         }
         
         // Show questions list
         window.showQuestionsList = function() {
           questionsList.style.display = 'block';
           questionViewer.style.display = 'none';
+          
+          // Clear saved problem from localStorage
+          localStorage.removeItem('pycoder-current-problem');
+          localStorage.removeItem('pycoder-problem-scroll');
+          currentQuestion = null;
+          
+          // Show search bar again
+          document.getElementById('problemSearch').style.display = 'block';
         }
         
         // Load question starter code into editor
@@ -5077,7 +5759,9 @@ console.log(result);`
                   ${results.map((result, index) => `
                     <div style="margin-bottom: 8px; padding: 8px; background: rgba(0,0,0,0.2); border-radius: 4px;">
                       <strong>Test ${index + 1}:</strong> ${result.passed ? '✅ PASS' : '❌ FAIL'}<br>
-                      ${!result.passed ? `Expected: ${result.expected}<br>Got: ${result.actual}` : ''}
+                      <strong>Input:</strong> ${result.input.replace(/\n/g, ', ')}<br>
+                      <strong>Expected:</strong> ${result.expected}<br>
+                      ${!result.passed ? `<strong>Got:</strong> ${result.actual}<br>` : ''}
                     </div>
                   `).join('')}
                 </div>
@@ -5110,7 +5794,8 @@ console.log(result);`
               results.push({
                 passed: passed,
                 expected: expected,
-                actual: output
+                actual: output,
+                input: testCase.input
               });
               
               // Run next test
@@ -5120,7 +5805,8 @@ console.log(result);`
               results.push({
                 passed: false,
                 expected: testCase.expectedOutput,
-                actual: 'Error: ' + err
+                actual: 'Error: ' + err,
+                input: testCase.input
               });
               
               // Run next test
@@ -5133,19 +5819,32 @@ console.log(result);`
         }
         
         // Toggle questions panel
-        questionToggle.addEventListener('click', () => {
-          questionsPanel.classList.toggle('open');
-        });
-        
-        // Close panel when clicking outside
-        document.addEventListener('click', (e) => {
-          if (!questionsPanel.contains(e.target) && !questionToggle.contains(e.target)) {
-            questionsPanel.classList.remove('open');
-          }
-        });
+        if (questionToggle && questionsPanel) {
+          console.log('Setting up question toggle click listener');
+          questionToggle.addEventListener('click', (e) => {
+            e.stopPropagation(); // Prevent immediate close from document click
+            console.log('Question toggle clicked! Current state:', questionsPanel.classList.contains('open'));
+            questionsPanel.classList.toggle('open');
+            console.log('After toggle:', questionsPanel.classList.contains('open'));
+          });
+          
+          // Close panel when clicking outside
+          document.addEventListener('click', (e) => {
+            if (!questionsPanel.contains(e.target) && !questionToggle.contains(e.target)) {
+              questionsPanel.classList.remove('open');
+            }
+          });
+        } else {
+          console.error('Could not set up question toggle:', {
+            questionToggle: !!questionToggle,
+            questionsPanel: !!questionsPanel
+          });
+        }
         
         // Apply theme to questions panel
-        function updateQuestionsTheme() {
+        window.updateQuestionsTheme = function updateQuestionsTheme() {
+          if (!questionsPanel || !questionToggle) return;
+          
           const isDark = localStorage.getItem("pycoder-theme") !== "light";
           if (isDark) {
             questionsPanel.classList.remove('light');
@@ -5157,16 +5856,11 @@ console.log(result);`
         }
         
         // Initialize
-        loadQuestionsList();
-        updateQuestionsTheme();
-        
-        // Update theme when theme changes
-        const originalUpdateTheme = window.updateTheme;
-        window.updateTheme = function() {
-          if (originalUpdateTheme) originalUpdateTheme();
-          updateQuestionsTheme();
+        if (questionsList) {
+          fetchQuestions();
         }
-      }
+        updateQuestionsTheme();
+      } // End of initializeQuestionsSystem
     </script>
   </body>
 </html>

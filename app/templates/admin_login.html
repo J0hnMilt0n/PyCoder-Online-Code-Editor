@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Login - PyCoder</title>
+    <script>
+        // Apply theme immediately to prevent flash
+        (function() {
+            const savedTheme = localStorage.getItem('pycoder-theme') || 'dark';
+            if (savedTheme === 'light') {
+                document.documentElement.classList.add('light');
+            }
+        })();
+    </script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        /* Dark theme (default) */
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0f1419 0%, #1a1f2e 50%, #0d1117 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.3s ease;
+        }
+        
+        .login-container {
+            background: #1e2329;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+            padding: 40px;
+            width: 100%;
+            max-width: 400px;
+            border: 1px solid #2d3748;
+            transition: all 0.3s ease;
+        }
+        
+        .login-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .login-header h1 {
+            color: #00b7ff;
+            font-size: 32px;
+            margin-bottom: 10px;
+        }
+        
+        .login-header p {
+            color: #9ca3af;
+            font-size: 14px;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .form-group label {
+            display: block;
+            color: #e5e7eb;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+        
+        .form-group input {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #374151;
+            border-radius: 10px;
+            font-size: 14px;
+            transition: border-color 0.3s, background 0.3s;
+            background: #0f1419;
+            color: #e5e7eb;
+        }
+        
+        .form-group input:focus {
+            outline: none;
+            border-color: #00b7ff;
+        }
+        
+        .btn-login {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(135deg, #00b7ff 0%, #0095cc 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        
+        .btn-login:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(0, 183, 255, 0.4);
+        }
+        
+        .back-link {
+            text-align: center;
+            margin-top: 20px;
+        }
+        
+        .back-link a {
+            color: #00b7ff;
+            text-decoration: none;
+            font-weight: 600;
+        }
+        
+        .back-link a:hover {
+            text-decoration: underline;
+        }
+        
+        .messages {
+            margin-bottom: 20px;
+        }
+        
+        .alert {
+            padding: 12px 15px;
+            border-radius: 10px;
+            margin-bottom: 10px;
+        }
+        
+        .alert-error {
+            background: #3b1a1a;
+            color: #f87171;
+            border: 1px solid #7f1d1d;
+        }
+        
+        .alert-success {
+            background: #1a3b1a;
+            color: #4ade80;
+            border: 1px solid #166534;
+        }
+        
+        .theme-toggle {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: #1e2329;
+            border: 1px solid #374151;
+            border-radius: 8px;
+            padding: 8px 12px;
+            cursor: pointer;
+            font-size: 18px;
+            transition: all 0.3s ease;
+        }
+        
+        .theme-toggle:hover {
+            background: #2d3748;
+        }
+        
+        /* Light theme styles */
+        html.light body,
+        body.light {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        
+        html.light .login-container,
+        body.light .login-container {
+            background: white;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            border-color: #e5e7eb;
+        }
+        
+        html.light .login-header h1,
+        body.light .login-header h1 {
+            color: #667eea;
+        }
+        
+        html.light .login-header p,
+        body.light .login-header p {
+            color: #666;
+        }
+        
+        html.light .form-group label,
+        body.light .form-group label {
+            color: #333;
+        }
+        
+        html.light .form-group input,
+        body.light .form-group input {
+            background: white;
+            color: #333;
+            border-color: #e0e0e0;
+        }
+        
+        html.light .form-group input:focus,
+        body.light .form-group input:focus {
+            border-color: #667eea;
+        }
+        
+        html.light .btn-login,
+        body.light .btn-login {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        
+        html.light .btn-login:hover,
+        body.light .btn-login:hover {
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+        
+        html.light .back-link a,
+        body.light .back-link a {
+            color: #667eea;
+        }
+        
+        html.light .alert-error,
+        body.light .alert-error {
+            background: #fee;
+            color: #c33;
+            border: 1px solid #fcc;
+        }
+        
+        html.light .alert-success,
+        body.light .alert-success {
+            background: #efe;
+            color: #3c3;
+            border: 1px solid #cfc;
+        }
+        
+        html.light .theme-toggle,
+        body.light .theme-toggle {
+            background: #f3f4f6;
+            border-color: #d1d5db;
+        }
+        
+        html.light .theme-toggle:hover,
+        body.light .theme-toggle:hover {
+            background: #e5e7eb;
+        }
+        
+        /* Mobile Responsive Styles */
+        @media (max-width: 480px) {
+            .login-container {
+                margin: 15px;
+                padding: 25px;
+                border-radius: 15px;
+            }
+            
+            .login-header h1 {
+                font-size: 24px;
+            }
+            
+            .login-header p {
+                font-size: 13px;
+            }
+            
+            .theme-toggle {
+                top: 10px;
+                right: 10px;
+                padding: 6px 10px;
+                font-size: 16px;
+            }
+            
+            .form-group input {
+                padding: 10px 12px;
+                font-size: 14px;
+            }
+            
+            .btn-login {
+                padding: 10px;
+                font-size: 15px;
+            }
+            
+            .back-link a {
+                font-size: 14px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <button class="theme-toggle" id="themeToggle" title="Toggle theme">🌙</button>
+    
+    <div class="login-container">
+        <div class="login-header">
+            <h1>🔐 Admin Login</h1>
+            <p>Access the PyCoder admin panel</p>
+        </div>
+        
+        {% if messages %}
+        <div class="messages">
+            {% for message in messages %}
+            <div class="alert alert-{{ message.tags }}">{{ message }}</div>
+            {% endfor %}
+        </div>
+        {% endif %}
+        
+        <form method="POST">
+            {% csrf_token %}
+            <div class="form-group">
+                <label for="username">Username</label>
+                <input type="text" id="username" name="username" required>
+            </div>
+            
+            <div class="form-group">
+                <label for="password">Password</label>
+                <input type="password" id="password" name="password" required>
+            </div>
+            
+            <button type="submit" class="btn-login">Login</button>
+        </form>
+        
+        <div class="back-link">
+            <a href="{% url 'index' %}">← Back to Code Editor</a>
+        </div>
+    </div>
+    
+    <script>
+        const themeToggle = document.getElementById('themeToggle');
+        const savedTheme = localStorage.getItem('pycoder-theme') || 'dark';
+        
+        // Apply saved theme
+        function applyTheme(theme) {
+            if (theme === 'light') {
+                document.documentElement.classList.add('light');
+                document.body.classList.add('light');
+                themeToggle.textContent = '☀️';
+            } else {
+                document.documentElement.classList.remove('light');
+                document.body.classList.remove('light');
+                themeToggle.textContent = '🌙';
+            }
+        }
+        
+        // Initialize theme
+        applyTheme(savedTheme);
+        
+        // Toggle theme on button click
+        themeToggle.addEventListener('click', function() {
+            const currentTheme = localStorage.getItem('pycoder-theme') || 'dark';
+            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            localStorage.setItem('pycoder-theme', newTheme);
+            applyTheme(newTheme);
+        });
+    </script>
+</body>
+</html>
