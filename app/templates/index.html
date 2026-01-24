@@ -814,7 +814,7 @@
       }
       
       .fullscreen-mode.light .fullscreen-title {
-        color: #333333 !important;
+        color: #0066cc !important;
       }
       
       .fullscreen-mode.light .fullscreen-left h3,
@@ -5445,6 +5445,16 @@
           isFullscreen = true;
           mainContainer.classList.add("fullscreen-mode");
           
+          // Request browser fullscreen
+          const elem = document.documentElement;
+          if (elem.requestFullscreen) {
+            elem.requestFullscreen();
+          } else if (elem.webkitRequestFullscreen) {
+            elem.webkitRequestFullscreen();
+          } else if (elem.msRequestFullscreen) {
+            elem.msRequestFullscreen();
+          }
+          
           // Get current editor content and language
           const currentCode = editor ? editor.getValue() : '';
           const currentLanguage = document.getElementById("language") ? document.getElementById("language").value : 'python';
@@ -5587,12 +5597,33 @@
         // Exit fullscreen mode
         isFullscreen = false;
         
+        // Exit browser fullscreen
+        if (document.exitFullscreen) {
+          document.exitFullscreen();
+        } else if (document.webkitExitFullscreen) {
+          document.webkitExitFullscreen();
+        } else if (document.msExitFullscreen) {
+          document.msExitFullscreen();
+        }
+        
         // Save fullscreen preference
         localStorage.setItem("pycoder-fullscreen", "false");
         
         // Reload the page to restore original layout
         location.reload();
       }
+      
+      // Handle browser fullscreen change (e.g., user presses Escape)
+      document.addEventListener('fullscreenchange', function() {
+        if (!document.fullscreenElement && isFullscreen) {
+          exitFullscreen();
+        }
+      });
+      document.addEventListener('webkitfullscreenchange', function() {
+        if (!document.webkitFullscreenElement && isFullscreen) {
+          exitFullscreen();
+        }
+      });
       
       // Initialize fullscreen functionality
       function initializeFullscreen() {
