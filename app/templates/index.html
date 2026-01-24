@@ -5671,18 +5671,29 @@
               </div>
               ` : ''}
               
-              <div class="test-cases">
-                <h4 style="color: #00b7ff; margin-bottom: 15px;">Test Cases:</h4>
-                ${problem.testCases.map((testCase, index) => `
-                  <div class="test-case">
-                    <div class="test-case-label">Test Case ${index + 1}:</div>
-                    <div style="margin-bottom: 8px;"><strong>Input:</strong></div>
-                    <div class="test-case-content">${testCase.input}</div>
-                    <div style="margin: 8px 0;"><strong>Expected Output:</strong></div>
-                    <div class="test-case-content">${testCase.expectedOutput}</div>
-                  </div>
-                `).join('')}
-              </div>
+              ${(() => {
+                // Filter out test cases that are already shown as examples
+                const exampleInputs = new Set(problem.examples.map(ex => ex.input.trim() + '|||' + ex.output.trim()));
+                const filteredTestCases = problem.testCases.filter(tc => 
+                  !exampleInputs.has(tc.input.trim() + '|||' + tc.expectedOutput.trim())
+                );
+                
+                if (filteredTestCases.length === 0) return '';
+                
+                return `
+                <div class="test-cases">
+                  <h4 style="color: #00b7ff; margin-bottom: 15px;">Test Cases:</h4>
+                  ${filteredTestCases.map((testCase, index) => `
+                    <div class="test-case">
+                      <div class="test-case-label">Test Case ${index + 1}:</div>
+                      <div style="margin-bottom: 8px;"><strong>Input:</strong></div>
+                      <div class="test-case-content">${testCase.input}</div>
+                      <div style="margin: 8px 0;"><strong>Expected Output:</strong></div>
+                      <div class="test-case-content">${testCase.expectedOutput}</div>
+                    </div>
+                  `).join('')}
+                </div>`;
+              })()}
               
               <button class="solve-question-btn" onclick="loadQuestionCode()">Start Solving (${currentLang.toUpperCase()})</button>
               <button class="solve-question-btn" onclick="runTests()" style="background: #007bff; margin-left: 10px;">Run Tests</button>
