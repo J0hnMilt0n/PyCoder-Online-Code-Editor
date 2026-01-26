@@ -185,7 +185,7 @@
         border-radius: 8px;
         padding: 10px;
         cursor: pointer;
-        z-index: 1002;
+        z-index: 10002;
         width: 45px;
         height: 45px;
         flex-direction: column;
@@ -484,6 +484,7 @@
         
         .questions-header {
           padding: 15px !important;
+          padding-top: 70px !important;
         }
         
         .questions-header h2 {
@@ -526,10 +527,107 @@
         }
       }
       
+      /* Tablet and mobile fullscreen adjustments */
+      @media (max-width: 768px) {
+        /* Fullscreen container stacks vertically on tablet/mobile */
+        .fullscreen-mode .fullscreen-container {
+          flex-direction: column !important;
+          gap: 15px !important;
+          height: calc(100vh - 120px) !important;
+          overflow-y: auto !important;
+        }
+        
+        /* Editor and output sections for tablet/mobile */
+        .fullscreen-mode .fullscreen-left,
+        .fullscreen-mode .fullscreen-right {
+          flex: none !important;
+          width: 100% !important;
+          height: auto !important;
+        }
+
+        .fullscreen-mode .fullscreen-editor {
+          min-height: 80px !important;
+          height: 110px !important;
+          max-height: 120px !important;
+        }
+        .fullscreen-mode .fullscreen-output {
+          min-height: 100px !important;
+          height: 160px !important;
+          max-height: 180px !important;
+        }
+      }
+      
       @media (max-width: 480px) {
         .max-w-3xl {
           margin: 5px !important;
           padding: 12px !important;
+        }
+        
+        /* Fullscreen header adjustments for mobile */
+        .fullscreen-mode .fullscreen-header {
+          flex-direction: column !important;
+          gap: 10px !important;
+          margin-bottom: 15px !important;
+        }
+        
+        .fullscreen-mode .fullscreen-title {
+          font-size: 16px !important;
+          text-align: center !important;
+        }
+        
+        #exitFullscreen {
+          padding: 8px 12px !important;
+          font-size: 14px !important;
+        }
+        
+        #exitFullscreen span {
+          font-size: 14px !important;
+        }
+        
+        #fullscreen-run {
+          padding: 8px 16px !important;
+          font-size: 14px !important;
+        }
+        
+        /* Fullscreen container stacks vertically on mobile */
+        .fullscreen-mode .fullscreen-container {
+          flex-direction: column !important;
+          gap: 15px !important;
+          height: calc(100vh - 150px) !important;
+          overflow-y: auto !important;
+        }
+        
+        /* Editor and output sections for mobile */
+        .fullscreen-mode .fullscreen-left,
+        .fullscreen-mode .fullscreen-right {
+          flex: none !important;
+          width: 100% !important;
+          height: auto !important;
+        }
+        
+        .fullscreen-mode .fullscreen-left {
+          min-height: auto !important;
+        }
+        
+        .fullscreen-mode .fullscreen-right {
+          min-height: auto !important;
+        }
+
+        .fullscreen-mode .fullscreen-editor {
+          min-height: 60px !important;
+          height: 90px !important;
+          max-height: 100px !important;
+        }
+        .fullscreen-mode .fullscreen-output {
+          min-height: 80px !important;
+          height: 120px !important;
+          max-height: 140px !important;
+        }
+        
+        .fullscreen-mode .fullscreen-left h3,
+        .fullscreen-mode .fullscreen-right h3 {
+          font-size: 14px !important;
+          margin-bottom: 8px !important;
         }
         
         #title {
@@ -1579,9 +1677,31 @@
         border: 1px solid #d1d5db !important;
       }
       
-      /* Hide questions panel in fullscreen */
-      .fullscreen-mode .questions-panel,
-      .fullscreen-mode .question-toggle {
+      /* Hide desktop problems button in fullscreen */
+      .fullscreen-mode .question-toggle,
+      body.fullscreen-active .question-toggle {
+        display: none !important;
+      }
+      
+      /* Additional rule: Hide problems button for non-mobile views in fullscreen */
+      @media (min-width: 769px) {
+        .fullscreen-mode .question-toggle,
+        body.fullscreen-active .question-toggle {
+          display: none !important;
+          visibility: hidden !important;
+          opacity: 0 !important;
+          pointer-events: none !important;
+        }
+      }
+      
+      /* Keep questions panel visible and above fullscreen */
+      .fullscreen-mode .questions-panel {
+        z-index: 10001 !important;
+      }
+      
+      /* Hide mobile menu button in fullscreen */
+      .fullscreen-mode .mobile-menu-btn,
+      body.fullscreen-active .mobile-menu-btn {
         display: none !important;
       }
     </style>
@@ -5645,6 +5765,66 @@
       let isFullscreen = false;
       let originalContent = '';
       let fullscreenEditor = null;
+      let fullscreenResizeHandler = null;
+
+      // Adjust editor and output heights in fullscreen (mobile-friendly)
+      function adjustFullscreenPanels() {
+        const header = document.querySelector('.fullscreen-header');
+        const headerHeight = header ? header.getBoundingClientRect().height : 0;
+        const padding = 40; // approximate top/bottom padding
+        const available = Math.max(window.innerHeight - headerHeight - padding, 100);
+
+        // Use half height for editor/output but cap to reasonable min/max
+        const editorEl = document.getElementById('fullscreen-editor');
+        const outputEl = document.getElementById('fullscreen-output');
+        if (!editorEl || !outputEl) return;
+
+        // Bias split based on screen width: smaller screens get more output space
+        let editorRatio = 0.45; // default
+        if (window.innerWidth <= 480) {
+          editorRatio = 0.35; // give more to output on small phones
+        } else if (window.innerWidth <= 768) {
+          editorRatio = 0.40; // slightly more output on tablets
+        }
+        const editorH = Math.max(Math.round(available * editorRatio), 50);
+        const outputH = Math.max(available - editorH, 50);
+
+        // Use setProperty with 'important' so JS overrides any CSS !important rules
+        editorEl.style.setProperty('height', editorH + 'px', 'important');
+        editorEl.style.setProperty('min-height', editorH + 'px', 'important');
+        editorEl.style.setProperty('max-height', editorH + 'px', 'important');
+
+        outputEl.style.setProperty('height', outputH + 'px', 'important');
+        outputEl.style.setProperty('min-height', outputH + 'px', 'important');
+        outputEl.style.setProperty('max-height', outputH + 'px', 'important');
+
+        // Double-check by scheduling a small follow-up adjustment (addresses race conditions)
+        setTimeout(() => {
+          try {
+            const hdr = document.querySelector('.fullscreen-header');
+            const hdrH = hdr ? hdr.getBoundingClientRect().height : 0;
+            const avail = Math.max(window.innerHeight - hdrH - 40, 100);
+            const eH = Math.max(Math.round(avail * 0.45), 60);
+            const oH = Math.max(avail - eH, 60);
+            editorEl.style.setProperty('height', eH + 'px', 'important');
+            editorEl.style.setProperty('min-height', eH + 'px', 'important');
+            editorEl.style.setProperty('max-height', eH + 'px', 'important');
+            outputEl.style.setProperty('height', oH + 'px', 'important');
+            outputEl.style.setProperty('min-height', oH + 'px', 'important');
+            outputEl.style.setProperty('max-height', oH + 'px', 'important');
+            if (fullscreenEditor && typeof fullscreenEditor.layout === 'function') fullscreenEditor.layout();
+          } catch (err) { console.warn('adjustFullscreenPanels follow-up failed', err); }
+        }, 120);
+
+        // Force Monaco to relayout if present
+        try {
+          if (fullscreenEditor && typeof fullscreenEditor.layout === 'function') {
+            fullscreenEditor.layout();
+          }
+        } catch (err) {
+          console.warn('Failed to layout fullscreen editor:', err);
+        }
+      }
       
       function toggleFullscreen() {
         const mainContainer = document.querySelector(".max-w-3xl");
@@ -5657,6 +5837,19 @@
           // Enter fullscreen mode
           isFullscreen = true;
           mainContainer.classList.add("fullscreen-mode");
+          document.body.classList.add("fullscreen-active");
+          
+          // Hide desktop problems button
+          const questionToggleBtn = document.getElementById("questionToggle");
+          if (questionToggleBtn) {
+            questionToggleBtn.style.display = "none";
+          }
+          
+          // Hide mobile menu button
+          const mobileMenuBtn = document.getElementById("mobileMenuBtn");
+          if (mobileMenuBtn) {
+            mobileMenuBtn.style.display = "none";
+          }
           
           // Request browser fullscreen
           const elem = document.documentElement;
@@ -5704,7 +5897,7 @@
                 </button>
 
                 <button id="exitFullscreen" class="${exitBtnClass} rounded-md px-3 py-1.5 focus:outline-none ring-1 focus:ring-2 focus:ring-[#00b7ff] shadow-sm transition-colors flex items-center" title="Exit fullscreen">
-                  <span class="text-xl">🗗</span>
+                  <span class="text-lg font-bold">✕</span>
                 </button>
               </div>
             </div>
@@ -5737,6 +5930,15 @@
               
               // Focus the editor
               fullscreenEditor.focus();
+
+              // Adjust panels now that DOM & styles are ready
+              setTimeout(() => {
+                adjustFullscreenPanels();
+                // Create and attach resize/orientation handlers to keep layout in sync
+                fullscreenResizeHandler = () => adjustFullscreenPanels();
+                window.addEventListener('resize', fullscreenResizeHandler);
+                window.addEventListener('orientationchange', fullscreenResizeHandler);
+              }, 80);
             }
           }, 200);
           
@@ -5809,6 +6011,26 @@
         
         // Exit fullscreen mode
         isFullscreen = false;
+        document.body.classList.remove("fullscreen-active");
+        
+        // Restore desktop problems button
+        const questionToggleBtn = document.getElementById("questionToggle");
+        if (questionToggleBtn) {
+          questionToggleBtn.style.display = "";
+        }
+        
+        // Restore mobile menu button
+        const mobileMenuBtn = document.getElementById("mobileMenuBtn");
+        if (mobileMenuBtn) {
+          mobileMenuBtn.style.display = "";
+        }
+
+        // Remove fullscreen resize handlers
+        if (fullscreenResizeHandler) {
+          window.removeEventListener('resize', fullscreenResizeHandler);
+          window.removeEventListener('orientationchange', fullscreenResizeHandler);
+          fullscreenResizeHandler = null;
+        }
         
         // Exit browser fullscreen
         if (document.exitFullscreen) {
