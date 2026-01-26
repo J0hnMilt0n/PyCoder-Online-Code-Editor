@@ -1094,18 +1094,29 @@
         flex-direction: column !important;
       }
       
+      /* Reset default min-heights so mobile/tablet are not affected */
       .fullscreen-mode .fullscreen-editor {
         flex: 1 !important;
         height: auto !important;
-        min-height: 500px !important;
+        min-height: 0 !important;
       }
       
       .fullscreen-mode .fullscreen-output {
         flex: 1 !important;
         height: auto !important;
-        min-height: 500px !important;
+        min-height: 0 !important;
         max-height: none !important;
         font-size: 16px !important;
+      }
+      
+      /* Desktop-only fullscreen sizes */
+      @media (min-width: 769px) {
+        .fullscreen-mode .fullscreen-editor {
+          min-height: 500px !important;
+        }
+        .fullscreen-mode .fullscreen-output {
+          min-height: 500px !important;
+        }
       }
       
       .fullscreen-mode .hide-in-fullscreen {
@@ -5780,51 +5791,102 @@
       let fullscreenEditor = null;
       let fullscreenResizeHandler = null;
 
-      // Adjust editor and output heights in fullscreen (mobile-friendly)
+      // Adjust editor and output heights in fullscreen (handles desktop and mobile)
       function adjustFullscreenPanels() {
         const header = document.querySelector('.fullscreen-header');
         const headerHeight = header ? header.getBoundingClientRect().height : 0;
-        const padding = 40; // approximate top/bottom padding
+        const padding = 24; // smaller padding to better use available space
         const available = Math.max(window.innerHeight - headerHeight - padding, 100);
 
-        // Use half height for editor/output but cap to reasonable min/max
+        // Ensure the container fills the available area below the header
+        const container = document.querySelector('.fullscreen-container');
+        if (container) {
+          container.style.setProperty('height', available + 'px', 'important');
+          container.style.setProperty('min-height', available + 'px', 'important');
+          container.style.setProperty('max-height', available + 'px', 'important');
+          container.style.setProperty('overflow', 'hidden', 'important');
+        }
+
+        // Use left/right containers for desktop so editor can expand fully
+        const leftCol = document.querySelector('.fullscreen-left');
+        const rightCol = document.querySelector('.fullscreen-right');
+        if (window.innerWidth >= 769) {
+          if (leftCol) leftCol.style.setProperty('height', available + 'px', 'important');
+          if (rightCol) rightCol.style.setProperty('height', available + 'px', 'important');
+        } else {
+          if (leftCol) leftCol.style.removeProperty('height');
+          if (rightCol) rightCol.style.removeProperty('height');
+        }
+
+        // Use half height for editor/output on mobile or full height columns on desktop
         const editorEl = document.getElementById('fullscreen-editor');
         const outputEl = document.getElementById('fullscreen-output');
         if (!editorEl || !outputEl) return;
 
-        // Bias split based on screen width: smaller screens get more output space
-        let editorRatio = 0.45; // default
-        if (window.innerWidth <= 480) {
-          editorRatio = 0.35; // give more to output on small phones
-        } else if (window.innerWidth <= 768) {
-          editorRatio = 0.40; // slightly more output on tablets
+        if (window.innerWidth >= 769) {
+          // Desktop: columns share available height, set editor/output to fill their columns
+          editorEl.style.setProperty('height', '100%', 'important');
+          editorEl.style.setProperty('min-height', '100%', 'important');
+          editorEl.style.setProperty('max-height', '100%', 'important');
+
+          outputEl.style.setProperty('height', '100%', 'important');
+          outputEl.style.setProperty('min-height', '100%', 'important');
+          outputEl.style.setProperty('max-height', '100%', 'important');
+          outputEl.style.setProperty('overflow-y', 'auto', 'important');
+        } else {
+          // Mobile/tablet: split available height
+          let editorRatio = 0.45; // default
+          if (window.innerWidth <= 480) {
+            editorRatio = 0.35; // give more to output on small phones
+          } else if (window.innerWidth <= 768) {
+            editorRatio = 0.40; // slightly more output on tablets
+          }
+          const editorH = Math.max(Math.round(available * editorRatio), 50);
+          const outputH = Math.max(available - editorH, 50);
+
+          editorEl.style.setProperty('height', editorH + 'px', 'important');
+          editorEl.style.setProperty('min-height', editorH + 'px', 'important');
+          editorEl.style.setProperty('max-height', editorH + 'px', 'important');
+
+          outputEl.style.setProperty('height', outputH + 'px', 'important');
+          outputEl.style.setProperty('min-height', outputH + 'px', 'important');
+          outputEl.style.setProperty('max-height', outputH + 'px', 'important');
+          outputEl.style.setProperty('overflow-y', 'auto', 'important');
         }
-        const editorH = Math.max(Math.round(available * editorRatio), 50);
-        const outputH = Math.max(available - editorH, 50);
 
-        // Use setProperty with 'important' so JS overrides any CSS !important rules
-        editorEl.style.setProperty('height', editorH + 'px', 'important');
-        editorEl.style.setProperty('min-height', editorH + 'px', 'important');
-        editorEl.style.setProperty('max-height', editorH + 'px', 'important');
-
-        outputEl.style.setProperty('height', outputH + 'px', 'important');
-        outputEl.style.setProperty('min-height', outputH + 'px', 'important');
-        outputEl.style.setProperty('max-height', outputH + 'px', 'important');
+        // Ensure body doesn't scroll behind fullscreen
+        document.body.style.setProperty('overflow', 'hidden', 'important');
 
         // Double-check by scheduling a small follow-up adjustment (addresses race conditions)
         setTimeout(() => {
           try {
             const hdr = document.querySelector('.fullscreen-header');
             const hdrH = hdr ? hdr.getBoundingClientRect().height : 0;
-            const avail = Math.max(window.innerHeight - hdrH - 40, 100);
-            const eH = Math.max(Math.round(avail * 0.45), 60);
-            const oH = Math.max(avail - eH, 60);
-            editorEl.style.setProperty('height', eH + 'px', 'important');
-            editorEl.style.setProperty('min-height', eH + 'px', 'important');
-            editorEl.style.setProperty('max-height', eH + 'px', 'important');
-            outputEl.style.setProperty('height', oH + 'px', 'important');
-            outputEl.style.setProperty('min-height', oH + 'px', 'important');
-            outputEl.style.setProperty('max-height', oH + 'px', 'important');
+            const avail = Math.max(window.innerHeight - hdrH - 24, 100);
+
+            if (container) {
+              container.style.setProperty('height', avail + 'px', 'important');
+            }
+            if (window.innerWidth >= 769) {
+              if (leftCol) leftCol.style.setProperty('height', avail + 'px', 'important');
+              if (rightCol) rightCol.style.setProperty('height', avail + 'px', 'important');
+            }
+
+            if (window.innerWidth >= 769) {
+              editorEl.style.setProperty('height', '100%', 'important');
+              outputEl.style.setProperty('height', '100%', 'important');
+            } else {
+              const eH = Math.max(Math.round(avail * (window.innerWidth <= 480 ? 0.35 : 0.45)), 60);
+              const oH = Math.max(avail - eH, 60);
+              editorEl.style.setProperty('height', eH + 'px', 'important');
+              editorEl.style.setProperty('min-height', eH + 'px', 'important');
+              editorEl.style.setProperty('max-height', eH + 'px', 'important');
+              outputEl.style.setProperty('height', oH + 'px', 'important');
+              outputEl.style.setProperty('min-height', oH + 'px', 'important');
+              outputEl.style.setProperty('max-height', oH + 'px', 'important');
+              outputEl.style.setProperty('overflow-y', 'auto', 'important');
+            }
+
             if (fullscreenEditor && typeof fullscreenEditor.layout === 'function') fullscreenEditor.layout();
           } catch (err) { console.warn('adjustFullscreenPanels follow-up failed', err); }
         }, 120);
@@ -5873,6 +5935,8 @@
           } else if (elem.msRequestFullscreen) {
             elem.msRequestFullscreen();
           }
+          // Prevent body scrolling while in fullscreen
+          document.body.style.setProperty('overflow', 'hidden', 'important');
           
           // Get current editor content and language
           const currentCode = editor ? editor.getValue() : '';
@@ -5925,7 +5989,10 @@
               </div>
             </div>
           `;
-          
+
+          // Initial layout adjustment (small delay to allow browser paint)
+          setTimeout(() => { try { adjustFullscreenPanels(); } catch(e){} }, 40);
+
           // Create Monaco editor in fullscreen with a delay to ensure DOM is ready
           setTimeout(() => {
             if (monaco && monaco.editor) {
@@ -6044,6 +6111,39 @@
           window.removeEventListener('orientationchange', fullscreenResizeHandler);
           fullscreenResizeHandler = null;
         }
+
+        // Clean inline styles applied during fullscreen
+        const container = document.querySelector('.fullscreen-container');
+        if (container) {
+          container.style.removeProperty('height');
+          container.style.removeProperty('min-height');
+          container.style.removeProperty('max-height');
+          container.style.removeProperty('overflow');
+        }
+        const leftCol = document.querySelector('.fullscreen-left');
+        const rightCol = document.querySelector('.fullscreen-right');
+        if (leftCol) {
+          leftCol.style.removeProperty('height');
+        }
+        if (rightCol) {
+          rightCol.style.removeProperty('height');
+        }
+        const editorEl = document.getElementById('fullscreen-editor');
+        const outputEl = document.getElementById('fullscreen-output');
+        if (editorEl) {
+          editorEl.style.removeProperty('height');
+          editorEl.style.removeProperty('min-height');
+          editorEl.style.removeProperty('max-height');
+        }
+        if (outputEl) {
+          outputEl.style.removeProperty('height');
+          outputEl.style.removeProperty('min-height');
+          outputEl.style.removeProperty('max-height');
+          outputEl.style.removeProperty('overflow-y');
+        }
+
+        // Restore body scrolling
+        document.body.style.removeProperty('overflow');
         
         // Exit browser fullscreen
         if (document.exitFullscreen) {
