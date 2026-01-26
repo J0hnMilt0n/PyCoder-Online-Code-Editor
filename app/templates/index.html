@@ -382,9 +382,16 @@
         
         /* Main container adjustments */
         .max-w-3xl {
-          margin: 70px 10px 10px 10px !important;
+          /* Increased top margin so mobile menu button doesn't overlap header */
+          margin: 100px 10px 10px 10px !important;
           padding: 15px !important;
           border-radius: 12px !important;
+        }
+        
+        /* Move mobile menu button slightly down to clear header */
+        .mobile-menu-btn {
+          top: 22px !important;
+          right: 16px !important;
         }
         
         /* Title section */
@@ -559,8 +566,14 @@
       
       @media (max-width: 480px) {
         .max-w-3xl {
-          margin: 5px !important;
+          /* Add extra top spacing for very small screens so mobile button doesn't overlap */
+          margin: 120px 8px 8px 8px !important;
           padding: 12px !important;
+        }
+        /* Nudge mobile menu button on very small screens */
+        .mobile-menu-btn {
+          top: 24px !important;
+          right: 12px !important;
         }
         
         /* Fullscreen header adjustments for mobile */
