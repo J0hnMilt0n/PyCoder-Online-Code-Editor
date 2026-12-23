@@ -5064,8 +5064,16 @@
             const errorText = (liveMode ? "⚡ Live Error: " : "Error: ") + data.error;
             const inputMarkers = prepared.prompts.map((_, index) =>
               "__PYCODER_LIVE_INPUT_" + index + "__").join("\n");
+            // subprocess stdout is returned separately even when stderr contains
+            // a runtime error. Keep successful output before showing the error.
+            const outputBeforeError = (data.output || "").trimEnd();
+            const combinedOutput = [
+              outputBeforeError,
+              errorText,
+              inputMarkers
+            ].filter(Boolean).join("\n\n");
             outputElement.innerHTML = renderLiveOutputText(
-              errorText + (inputMarkers ? "\n\n" + inputMarkers : ""),
+              combinedOutput,
               prepared.prompts,
               displayValues
             );
