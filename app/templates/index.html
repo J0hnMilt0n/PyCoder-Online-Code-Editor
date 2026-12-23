@@ -1900,6 +1900,31 @@
         }
       }
 
+
+      /* Consistent language selector border and accessible focus treatment. */
+      #language,
+      html.light #language,
+      body.light #language {
+        border: 1px solid #64748b !important;
+        outline: none !important;
+        box-shadow: none !important;
+      }
+
+      #language:focus,
+      #language:focus-visible,
+      html.light #language:focus,
+      html.light #language:focus-visible,
+      body.light #language:focus,
+      body.light #language:focus-visible {
+        border-color: #00b7ff !important;
+        outline: none !important;
+        box-shadow: 0 0 0 2px rgba(0, 183, 255, 0.2) !important;
+      }
+
+      html.light #language,
+      body.light #language {
+        border-color: #cbd5e1 !important;
+      }
 </style>
   </head>  <body class="bg-[#1e2228]/[0.98]">
     <script>
