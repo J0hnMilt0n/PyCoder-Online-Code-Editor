@@ -4905,8 +4905,8 @@
           // scanf/fscanf are treated as one input interaction per call, not per conversion.
           transformed = transformed.replace(/\bscanf\s*\(([^;]*?)\)\s*;/gs, (call, args) => {
             const format = (args.match(/["']([^"']*)["']/) || [,""])[1];
-            const specs = format.match(/%(?:\\*?\\d+)?(?:hh|h|ll|l|L|z|j|t)?[diuoxXfFeEgGaAcspn]/g) || [];
-            const defaults = specs.map(spec => /[fFeEgGaA]/.test(spec) ? "0.0" : (/c/.test(spec) ? "a" : "0")).join("\\n");
+            const specs = format.match(/%(?:\*?\d+)?(?:hh|h|ll|l|L|z|j|t)?[diuoxXfFeEgGaAcspn]/g) || [];
+            const defaults = specs.map(spec => /[fFeEgGaA]/.test(spec) ? "0.0" : (/c/.test(spec) ? "a" : "0")).join("\n");
             const id = addPrompt("", defaults);
             return 'printf("__PYCODER_LIVE_INPUT_' + id + '__"); fflush(stdout); scanf(' + args + ');';
           });
@@ -4923,8 +4923,13 @@
             return '(printf("__PYCODER_LIVE_INPUT_' + id + '__"), fflush(stdout), ' + method + (method === "getc" ? '(stdin)' : '()') + ')';
           });
         } else if (lang === "cpp") {
-          transformed = transformed.replace(/\b(?:std\s*::\s*)?cin\s*>>\s*([^;]+);/g, (call, targets) => targets.split(/\s*>>\s*/).map(target => {
-            const id = addPrompt("");
+          transformed = transformed.replace(/\b(?:std\s*::\s*)?cin\s*>>\s*([^;]+);/g, (call, targets, offset) => targets.split(/\s*>>\s*/).map(target => {
+            const name = target.trim().replace(/^&/, "");
+            const typeMatch = code.slice(0, offset).match(new RegExp("\\b(int|long|short|float|double|char|bool|string)\\s+(?:[&*]\\s*)?" + name + "\\b"));
+            const type = typeMatch ? typeMatch[1] : "";
+            const defaultValue = /^(float|double)$/.test(type) ? "0.0" :
+              (type === "char" ? "a" : (type === "bool" ? "0" : (/^(int|long|short)$/.test(type) ? "0" : "")));
+            const id = addPrompt("", defaultValue);
             return 'std::cout << "__PYCODER_LIVE_INPUT_' + id + '__" << std::flush; std::cin >> ' + target.trim() + ';';
           }).join("\n"));
           transformed = transformed.replace(/\b(?:std\s*::\s*)?getline\s*\(\s*(?:std\s*::\s*)?cin\s*,\s*([^)]+)\)/g, (call, target) => {
@@ -4938,8 +4943,8 @@
         } else if (lang === "javascript") {
           transformed = transformed.replace(/\bprompt\s*\(\s*(?:(["'])(.*?)\1\s*)?\)/gs, (call, quote, prompt, offset) => {
             const beforePrompt = code.slice(0, offset);
-            const defaultValue = /(?:Number|parseInt)\\s*\\(\\s*$/.test(beforePrompt) ? "0" :
-              (/parseFloat\\s*\\(\\s*$/.test(beforePrompt) ? "0.0" : "");
+            const defaultValue = /(?:Number|parseInt)\s*\(\s*$/.test(beforePrompt) ? "0" :
+              (/parseFloat\s*\(\s*$/.test(beforePrompt) ? "0.0" : "");
             const id = addPrompt(prompt || "", defaultValue);
             return '__pycoderPrompt(' + id + ', ' + JSON.stringify(prompt || "") + ')';
           });
