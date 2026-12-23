@@ -5433,7 +5433,7 @@
       document.getElementById("runCode").addEventListener("click", runManualInlineRun);
 
       // Function to extract variables from user code
-      function extractVariablesFromCode(code, language) {tVariablesFromCode(code, language) {
+      function extractVariablesFromCode(code, language) {
         if (!code || code.trim() === '') {
           return {
             stack: ['No variables found'],
@@ -5441,7 +5441,8 @@
             data: ['No global/static found'],
             code: ['No functions found']
           };
-        }        const variables = { stack: [], heap: [], data: [], code: [] };
+        }
+        const variables = { stack: [], heap: [], data: [], code: [] };
         const classVariables = []; // Separate array to collect class variables
         const globalVariables = []; // Separate array to collect global variables
 
