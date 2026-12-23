@@ -5079,49 +5079,27 @@
             let skipCaret = false;
             for (const line of cleanedErrorLines) {
               const trimmed = line.trim();
-              // Tracebacks refer to the transformed program, not the learner's
-              // original source. The injected marker/print expression can
-              // contain the prompt text and must not be displayed as output.
-              const isInjectedInputSource = /__PYCODER_LIVE_INPUT_/.test(line) ||
-                /__pycoder_(?:stdin|read|prompt)/i.test(line);
-              if (inputSourceLines.has(trimmed) || isInjectedInputSource) {
-                skipCaret = true;
-                continue;
-              }
-              if (skipCaret && /^[\^~\s]+$/.test(trimmed)) {
-                skipCaret = false;
-                continue;
-              }
+              if (inputSourceLines.has(trimmed)) { skipCaret = true; continue; }
+              if (skipCaret && /^[\^~\s]+$/.test(trimmed)) { skipCaret = false; continue; }
               skipCaret = false;
               filteredErrorLines.push(line);
             }
             const errorText = (liveMode ? "⚡ Live Error: " : "Error: ") + filteredErrorLines.join("\n");
             const markerPattern = /__PYCODER_LIVE_INPUT_(\d+)__/g;
-            let rawOutput = data.output || "";
-            const emittedMatches = Array.from(rawOutput.matchAll(markerPattern));
-            const emittedIndexes = new Set(emittedMatches.map(match => Number(match[1])));
-            // On failure, put the last input that was actually reached inside
-            // the Live Error block, after the traceback, so the learner can
-            // correct it right beside the error. Keep earlier prompts in place.
-            const failedInputIndex = emittedMatches.length
-              ? Number(emittedMatches[emittedMatches.length - 1][1])
-              : -1;
-            const failedInputMarker = failedInputIndex >= 0
-              ? "__PYCODER_LIVE_INPUT_" + failedInputIndex + "__"
-              : "";
-            if (failedInputMarker) {
-              rawOutput = rawOutput.replace(failedInputMarker, "");
-            }
+            const rawOutput = data.output || "";
+            // Input prompts are emitted by Python's input() into stdout as
+            // marker tokens. Keep them in place so output between successive
+            // inputs (for example, "Your age is 8") is not lost.
+            const emittedIndexes = new Set(
+              Array.from(rawOutput.matchAll(markerPattern), match => Number(match[1]))
+            );
             const missingMarkers = prepared.prompts
-              .map((_, index) => emittedIndexes.has(index) && index !== failedInputIndex
-                ? "" : (index === failedInputIndex ? "" : "__PYCODER_LIVE_INPUT_" + index + "__"))
+              .map((_, index) => emittedIndexes.has(index) ? "" : "__PYCODER_LIVE_INPUT_" + index + "__")
               .filter(Boolean).join("\n");
             const outputSeparator = rawOutput && !/[\r\n]$/.test(rawOutput) ? "\n" : "";
-            const errorInput = failedInputMarker ? "\n" + failedInputMarker : "";
             const combinedOutput = rawOutput +
               outputSeparator +
               errorText +
-              errorInput +
               (missingMarkers ? "\n" + missingMarkers : "");
             outputElement.innerHTML = renderLiveOutputText(
               combinedOutput,
