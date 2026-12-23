@@ -5006,32 +5006,39 @@
       function bindLiveInputFields(outputElement) {
         outputElement.querySelectorAll(".live-python-input").forEach(input => {
           const inputIndex = Number(input.dataset.inputIndex);
+          const getCurrentInputContext = () => {
+            const activeEditor = isFullscreen ? fullscreenEditor : editor;
+            return {
+              code: activeEditor ? activeEditor.getValue() : "",
+              language: document.getElementById("language").value
+            };
+          };
+          const persistInputValues = () => {
+            const context = getCurrentInputContext();
+            saveLiveInputValues(context.language, context.code, liveInputValues);
+          };
+          const rerunCurrentView = () => {
+            if (isFullscreen) runManualInlineRun();
+            else if (isLiveOutputEnabled) runLiveOutput();
+          };
+
           input.addEventListener("input", () => {
             liveInputValues[inputIndex] = input.value;
-            const currentCode = editor ? editor.getValue() : "";
-            const currentLanguage = document.getElementById("language").value;
-            saveLiveInputValues(currentLanguage, currentCode, liveInputValues);
-            if (!isLiveOutputEnabled) return;
+            persistInputValues();
             clearTimeout(liveInputDebounce);
-            liveInputDebounce = setTimeout(() => {
-              if (!isLiveOutputEnabled) return;
-              // Fullscreen has its own Monaco instance and output element.
-              // Never route fullscreen input edits through the normal editor.
-              if (isFullscreen) runManualInlineRun();
-              else runLiveOutput();
-            }, 650);
+            // Fullscreen always uses the same inline-input renderer and runner,
+            // independent of the normal editor's Live Output preference.
+            if (isFullscreen || isLiveOutputEnabled) {
+              liveInputDebounce = setTimeout(rerunCurrentView, 650);
+            }
           });
           input.addEventListener("keydown", event => {
             if (event.key !== "Enter") return;
             event.preventDefault();
             liveInputValues[inputIndex] = input.value;
-            const currentCode = editor ? editor.getValue() : "";
-            const currentLanguage = document.getElementById("language").value;
-            saveLiveInputValues(currentLanguage, currentCode, liveInputValues);
+            persistInputValues();
             clearTimeout(liveInputDebounce);
-            // Fullscreen input fields always rerun the fullscreen editor/output.
-            if (isFullscreen || !isLiveOutputEnabled) runManualInlineRun();
-            else runLiveOutput();
+            rerunCurrentView();
           });
         });
       }
