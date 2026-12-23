@@ -5087,7 +5087,16 @@
             // duplicate editable fields; the real fields are rendered from stdout.
             const errorText = (liveMode ? "⚡ Live Error: " : "Error: ") + (data.error || "");
             const markerPattern = /__PYCODER_LIVE_INPUT_(\d+)__/g;
-            const rawOutput = (data.output || "").replace(/__PYCODER_LIVE_INPUT_\d+__/g, "");
+            // If the traceback already contains the failed input marker in its
+            // echoed source line, remove only that duplicate from stdout.
+            // Keep all earlier successful input markers and their output order.
+            const errorMarkerIndexes = new Set(
+              Array.from((data.error || "").matchAll(markerPattern), match => Number(match[1]))
+            );
+            const rawOutput = (data.output || "").replace(markerPattern, marker => {
+              const index = Number(marker.match(/\d+/)[0]);
+              return errorMarkerIndexes.has(index) ? "" : marker;
+            });
             // Input prompts are emitted by Python's input() into stdout as
             // marker tokens. Keep them in place so output between successive
             // inputs (for example, "Your age is 8") is not lost.
