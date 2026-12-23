@@ -4878,13 +4878,23 @@
         if (lang === "python") return preparePythonLiveCode(code);
         let index = 0;
         const prompts = [];
-        const addPrompt = (prompt) => { const id = index++; prompts.push(prompt || ""); return id; };
+        const defaults = [];
+        const addPrompt = (prompt, defaultValue = "") => {
+          const id = index++;
+          prompts.push(prompt || "");
+          defaults.push(String(defaultValue));
+          return id;
+        };
         let transformed = code;
 
         if (lang === "java") {
           // Scanner and BufferedReader-style APIs, plus Console.readLine().
           transformed = transformed.replace(/\b([A-Za-z_$][\w$]*)\s*\.\s*(next(?:Line|Int|Long|Double|Float|Boolean|Short|Byte)?|readLine)\s*\(\s*\)/g,
-            (call, reader, method) => '__pycoderRead(' + addPrompt("") + ', () -> ' + reader + '.' + method + '())');
+            (call, reader, method) => {
+              const defaultValue = /^(nextInt|nextLong|nextShort|nextByte)$/.test(method) ? "0" :
+                (/^(nextDouble|nextFloat)$/.test(method) ? "0.0" : (method === "nextBoolean" ? "false" : ""));
+              return '__pycoderRead(' + addPrompt("", defaultValue) + ', () -> ' + reader + '.' + method + '())';
+            });
           transformed = transformed.replace(/\bSystem\s*\.\s*console\s*\(\s*\)\s*\.\s*readLine\s*\(\s*\)/g,
             () => '__pycoderRead(' + addPrompt("") + ', () -> System.console().readLine())');
           if (prompts.length) {
@@ -4894,7 +4904,10 @@
         } else if (lang === "c") {
           // scanf/fscanf are treated as one input interaction per call, not per conversion.
           transformed = transformed.replace(/\bscanf\s*\(([^;]*?)\)\s*;/gs, (call, args) => {
-            const id = addPrompt("");
+            const format = (args.match(/["']([^"']*)["']/) || [,""])[1];
+            const specs = format.match(/%(?:\\*?\\d+)?(?:hh|h|ll|l|L|z|j|t)?[diuoxXfFeEgGaAcspn]/g) || [];
+            const defaults = specs.map(spec => /[fFeEgGaA]/.test(spec) ? "0.0" : (/c/.test(spec) ? "a" : "0")).join("\\n");
+            const id = addPrompt("", defaults);
             return 'printf("__PYCODER_LIVE_INPUT_' + id + '__"); fflush(stdout); scanf(' + args + ');';
           });
           transformed = transformed.replace(/\bfscanf\s*\(\s*stdin\s*,([^;]*?)\)\s*;/gs, (call, args) => {
@@ -4923,8 +4936,11 @@
             return '(std::cout << "__PYCODER_LIVE_INPUT_' + id + '__" << std::flush, std::cin.' + method + '(' + args + '))';
           });
         } else if (lang === "javascript") {
-          transformed = transformed.replace(/\bprompt\s*\(\s*(?:(["'])(.*?)\1\s*)?\)/gs, (call, quote, prompt) => {
-            const id = addPrompt(prompt || "");
+          transformed = transformed.replace(/\bprompt\s*\(\s*(?:(["'])(.*?)\1\s*)?\)/gs, (call, quote, prompt, offset) => {
+            const beforePrompt = code.slice(0, offset);
+            const defaultValue = /(?:Number|parseInt)\\s*\\(\\s*$/.test(beforePrompt) ? "0" :
+              (/parseFloat\\s*\\(\\s*$/.test(beforePrompt) ? "0.0" : "");
+            const id = addPrompt(prompt || "", defaultValue);
             return '__pycoderPrompt(' + id + ', ' + JSON.stringify(prompt || "") + ')';
           });
           const hasReadlineQuestion = /\.\s*question\s*\(/.test(transformed);
@@ -4942,7 +4958,7 @@
               transformed;
           }
         }
-        return { code: transformed, prompts, defaults: prompts.map(() => "") };
+        return { code: transformed, prompts, defaults };
       }
 
       function renderLiveOutputText(outputText, prompts, values) {
