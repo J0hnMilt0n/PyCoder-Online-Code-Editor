@@ -5041,9 +5041,9 @@
             liveInputValues[inputIndex] = input.value;
             persistInputValues();
             clearTimeout(liveInputDebounce);
-            // Fullscreen always uses the same inline-input renderer and runner,
-            // independent of the normal editor's Live Output preference.
-            if (isFullscreen || isLiveOutputEnabled) {
+            // Typing only triggers automatic execution when Live Mode is enabled.
+            // In fullscreen with Live Mode off, wait for Enter before rerunning.
+            if (isLiveOutputEnabled) {
               liveInputDebounce = setTimeout(rerunCurrentView, 650);
             }
           });
