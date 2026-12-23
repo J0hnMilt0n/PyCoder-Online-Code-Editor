@@ -5082,7 +5082,11 @@
           if (sequence !== liveRunSequence || (liveMode && !isLiveOutputEnabled)) return;
           outputElement.classList.remove("live-output-active");
           if (data.error) {
-            const errorText = (liveMode ? "⚡ Live Error: " : "Error: ") + data.error;
+            // Tracebacks can echo transformed source lines containing input markers.
+            // Strip those marker tokens from the error text so they do not render
+            // duplicate editable fields; the real fields are rendered from stdout.
+            const cleanError = (data.error || "").replace(/__PYCODER_LIVE_INPUT_\d+__/g, "");
+            const errorText = (liveMode ? "⚡ Live Error: " : "Error: ") + cleanError;
             const markerPattern = /__PYCODER_LIVE_INPUT_(\d+)__/g;
             const rawOutput = data.output || "";
             // Input prompts are emitted by Python's input() into stdout as
