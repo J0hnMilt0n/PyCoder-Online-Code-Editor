@@ -4722,8 +4722,19 @@
             const id = addPrompt(prompt || "");
             return '__pycoderPrompt(' + id + ', ' + JSON.stringify(prompt || "") + ')';
           });
+          // Support the common callback and promises forms of Node.js readline.question().
+          const hasReadlineQuestion = /\\.\\s*question\\s*\\(/.test(transformed);
+          if (hasReadlineQuestion) {
+            transformed = transformed.replace(/\\.\\s*question\\s*\\(\\s*(["'])(.*?)\\1/g,
+              (call, quote, prompt) => { addPrompt(prompt || ""); return '.question(' + quote + prompt + quote; });
+          }
           if (prompts.length) {
-            transformed = 'const __pycoderFs = require("fs");\\nfunction __pycoderPrompt(n,p) { if(p) process.stdout.write(p); process.stdout.write("__PYCODER_LIVE_INPUT_" + n + "__"); const b=Buffer.alloc(1); let line=""; while(__pycoderFs.readSync(0,b,0,1,null)>0 && b[0]!==10) line+=b.toString(); return line.replace(/\\\\r$/, ""); }\\n' + transformed;
+            transformed = 'const __pycoderFs = require("fs");\\n' +
+              'function __pycoderPrompt(n,p) { if(p) process.stdout.write(p); process.stdout.write("__PYCODER_LIVE_INPUT_" + n + "__"); const b=Buffer.alloc(1); let line=""; while(__pycoderFs.readSync(0,b,0,1,null)>0 && b[0]!==10) line+=b.toString(); return line.replace(/\\\\r$/, ""); }\\n' +
+              (hasReadlineQuestion ?
+                'const __pycoderInstallReadline = (mod) => { if (!mod || !mod.createInterface) return; mod.createInterface = () => { let q=0; return { question: (p, cb) => { const value=__pycoderPrompt(' + (prompts.length - 1) + '-q++, p); return typeof cb === "function" ? cb(value) : Promise.resolve(value); }, close: () => {}, on: () => {}, once: () => {}, off: () => {} }; }; };\\n' +
+                'try { __pycoderInstallReadline(require("readline")); } catch(e) {}\\ntry { __pycoderInstallReadline(require("readline/promises")); } catch(e) {}\\n' : '') +
+              transformed;
           }
         }
         return { code: transformed, prompts };
