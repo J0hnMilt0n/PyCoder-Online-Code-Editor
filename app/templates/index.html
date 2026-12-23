@@ -5336,57 +5336,73 @@
       });
       
       document.getElementById("runCode").addEventListener("click", function () {
-        // Get the appropriate editor and output elements based on current mode
         const currentEditor = isFullscreen ? fullscreenEditor : editor;
-        const code = currentEditor ? currentEditor.getValue() : '';
-        const lang = document.getElementById("language") ? document.getElementById("language").value : 'python';
-        const pythonInputCount = lang === "python" ? getPythonInputPrompts(code).length : 0;
-        const stdin = pythonInputCount ? liveInputValues.slice(0, pythonInputCount).join("\n") + "\n" : (document.getElementById("stdinInput") ? document.getElementById("stdinInput").value : '');
-        const outputElement = isFullscreen ? 
-          document.getElementById("fullscreen-output") : 
-          document.getElementById("output");
-          
+        const code = currentEditor ? currentEditor.getValue() : "";
+        const lang = document.getElementById("language") ? document.getElementById("language").value : "python";
+        const outputElement = isFullscreen
+          ? document.getElementById("fullscreen-output")
+          : document.getElementById("output");
+
         if (!outputElement) return;
-          
-        // Clear live output indicator if it was showing
-        if (outputElement.textContent.startsWith("⚡")) {
-          outputElement.textContent = "";
+        if (!code.trim()) {
+          outputElement.textContent = "No code to run.";
+          return;
         }
+
+        // Use the same inline-input transformation/rendering as Live Output for Python.
+        // Other languages continue to receive stdin through the existing backend contract.
+        const prepared = lang === "python"
+          ? preparePythonLiveCode(code)
+          : { code: code, prompts: [] };
+        const prompts = prepared.prompts;
+        if (lang === "python") {
+          liveInputValues = Array.from(
+            { length: prompts.length },
+            (_, index) => liveInputValues[index] || ""
+          );
+        }
+        const values = liveInputValues.slice();
+        const stdin = lang === "python" && prompts.length
+          ? values.slice(0, prompts.length).join("\n") + "\n"
+          : (document.getElementById("stdinInput") ? document.getElementById("stdinInput").value : "");
+        const sequence = ++liveRunSequence;
+
         outputElement.classList.remove("live-output-active");
         outputElement.textContent = "Running...";
-        
+
         fetch("/run_code/", {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            "X-CSRFToken":
-              (document.cookie.match(/csrftoken=([^;]+)/) || [])[1] || "",
+            "X-CSRFToken": (document.cookie.match(/csrftoken=([^;]+)/) || [])[1] || "",
           },
-          body: JSON.stringify({ code: code, lang: lang, stdin: stdin }),
+          body: JSON.stringify({ code: prepared.code, lang: lang, stdin: stdin }),
         })
-          .then((response) => response.json())          .then((data) => {
-            // Show output if it exists, otherwise show error
-            if (data.output && data.output.trim() !== '') {
-              outputElement.textContent = data.output;
-            } else if (data.error && data.error.trim() !== '') {
-              outputElement.textContent = "Error: " + data.error;
-            } else {
-              outputElement.textContent = "No output.";
-            }
-              // Update memory visualization with mock data (only in normal mode)
-            if (!isFullscreen) {
-              const language = document.getElementById("language").value;
-              const codeLength = currentEditor.getValue().length;
-              const memoryData = generateMockMemoryData(language, codeLength);
-              updateMemoryVisualization(memoryData);
-            }
-            
-            // Update variable displays
-            updateVariableDisplays();
-          })
-          .catch((err) => {
-            outputElement.textContent = "Error: " + err;
-          });      });
+        .then((response) => response.json())
+        .then((data) => {
+          if (sequence !== liveRunSequence) return;
+          if (data.error && data.error.trim() !== "") {
+            outputElement.textContent = "Error: " + data.error;
+          } else if (lang === "python") {
+            outputElement.innerHTML = renderLiveOutputText(data.output || "No output.", prompts, values);
+            bindLiveInputFields(outputElement);
+          } else if (data.output && data.output.trim() !== "") {
+            outputElement.textContent = data.output;
+          } else {
+            outputElement.textContent = "No output.";
+          }
+
+          if (!isFullscreen) {
+            const memoryData = generateMockMemoryData(lang, code.length);
+            updateMemoryVisualization(memoryData);
+          }
+          updateVariableDisplays();
+        })
+        .catch((err) => {
+          if (sequence !== liveRunSequence) return;
+          outputElement.textContent = "Error: " + err;
+        });
+      });
 
       // Function to extract variables from user code
       function extractVariablesFromCode(code, language) {
