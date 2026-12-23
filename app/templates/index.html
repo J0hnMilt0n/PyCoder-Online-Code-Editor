@@ -5067,7 +5067,24 @@
           if (sequence !== liveRunSequence || (liveMode && !isLiveOutputEnabled)) return;
           outputElement.classList.remove("live-output-active");
           if (data.error) {
-            const errorText = (liveMode ? "⚡ Live Error: " : "Error: ") + data.error;
+            // The backend traceback may include the original input(...) source
+            // line. The prompt is already rendered at its execution marker, so
+            // remove that source echo (and its caret underline) to avoid showing
+            // the same prompt again after the traceback.
+            const inputSourceLines = new Set(
+              code.split(/\r?\n/).filter(line => /\binput\s*\(/.test(line)).map(line => line.trim())
+            );
+            const cleanedErrorLines = String(data.error || "").split(/\r?\n/);
+            const filteredErrorLines = [];
+            let skipCaret = false;
+            for (const line of cleanedErrorLines) {
+              const trimmed = line.trim();
+              if (inputSourceLines.has(trimmed)) { skipCaret = true; continue; }
+              if (skipCaret && /^[\^~\s]+$/.test(trimmed)) { skipCaret = false; continue; }
+              skipCaret = false;
+              filteredErrorLines.push(line);
+            }
+            const errorText = (liveMode ? "⚡ Live Error: " : "Error: ") + filteredErrorLines.join("\n");
             const markerPattern = /__PYCODER_LIVE_INPUT_(\d+)__/g;
             const rawOutput = data.output || "";
             // Input prompts are emitted by Python's input() into stdout as
