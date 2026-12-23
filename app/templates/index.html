@@ -4606,7 +4606,7 @@
         return prompts;
       }
 
-      function renderLiveOutput(outputElement, outputText, prompts) {
+      function renderLiveOutput(outputElement, outputText, prompts, errorText = "") {
         const activeInput = document.activeElement && document.activeElement.dataset.liveInputIndex !== undefined
           ? document.activeElement : null;
         const focusedIndex = activeInput ? Number(activeInput.dataset.liveInputIndex)
@@ -4615,13 +4615,14 @@
           : (pendingLiveInputFocus ? pendingLiveInputFocus.cursor : null);
         pendingLiveInputFocus = null;
         outputElement.replaceChildren();
+
         const heading = document.createElement("span");
         heading.className = "live-output-text";
-        heading.textContent = "⚡ Live Output:";
+        heading.textContent = errorText ? "⚡ Live Output (input required):" : "⚡ Live Output:";
         outputElement.appendChild(heading);
         outputElement.appendChild(document.createTextNode("\n"));
-        let cursor = 0;
 
+        let cursor = 0;
         prompts.forEach((prompt, index) => {
           const position = prompt ? outputText.indexOf(prompt, cursor) : -1;
           if (position >= cursor) {
@@ -4633,7 +4634,10 @@
             label.textContent = "Input " + (index + 1) + ": ";
             outputElement.appendChild(label);
           } else {
-            outputElement.appendChild(document.createTextNode(outputText.slice(cursor) + prompt));
+            if (cursor < outputText.length) {
+              outputElement.appendChild(document.createTextNode(outputText.slice(cursor)));
+            }
+            outputElement.appendChild(document.createTextNode(prompt));
             cursor = outputText.length;
           }
 
@@ -4658,6 +4662,12 @@
 
         if (cursor < outputText.length) outputElement.appendChild(document.createTextNode(outputText.slice(cursor)));
         if (!prompts.length) outputElement.appendChild(document.createTextNode(outputText || "No output."));
+        if (errorText) {
+          const error = document.createElement("pre");
+          error.className = "live-output-error";
+          error.textContent = errorText;
+          outputElement.appendChild(error);
+        }
       }
 
       function runLiveOutput() {
@@ -4683,8 +4693,10 @@
           };
         }
         const sequence = ++liveRunSequence;
+        // Keep existing inline fields mounted while the request is running.
+        // Replacing outputElement.textContent here discarded the inputs and
+        // made the first blank-input error impossible to recover from.
         outputElement.classList.add("live-output-active");
-        outputElement.textContent = "⚡ Live running...";
 
         fetch("/run_code/", {
           method: "POST",
@@ -4698,16 +4710,26 @@
         .then(data => {
           if (sequence !== liveRunSequence || !isLiveOutputEnabled) return;
           outputElement.classList.remove("live-output-active");
-          if (data.error) outputElement.textContent = "⚡ Live Error:\\n" + data.error;
-          else if (lang === "python" && prompts.length) renderLiveOutput(outputElement, data.output || "", prompts);
-          else outputElement.textContent = "⚡ Live Output:\\n" + (data.output || "No output.");
+          if (lang === "python" && prompts.length) {
+            // Keep the input controls visible even when blank inputs cause
+            // ValueError/EOFError; the learner can then enter a valid value.
+            renderLiveOutput(outputElement, data.output || "", prompts, data.error || "");
+          } else if (data.error) {
+            outputElement.textContent = "⚡ Live Error:\\n" + data.error;
+          } else {
+            outputElement.textContent = "⚡ Live Output:\\n" + (data.output || "No output.");
+          }
           updateMemoryVisualization(generateMockMemoryData(lang, code.length));
           updateVariableDisplays();
         })
         .catch(err => {
           if (sequence !== liveRunSequence || !isLiveOutputEnabled) return;
           outputElement.classList.remove("live-output-active");
-          outputElement.textContent = "⚡ Live Error: " + String(err);
+          if (lang === "python" && prompts.length) {
+            renderLiveOutput(outputElement, "", prompts, "Execution request failed: " + String(err));
+          } else {
+            outputElement.textContent = "⚡ Live Error: " + String(err);
+          }
         });
       }
 
