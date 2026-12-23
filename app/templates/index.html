@@ -5097,20 +5097,31 @@
             }
             const errorText = (liveMode ? "⚡ Live Error: " : "Error: ") + filteredErrorLines.join("\n");
             const markerPattern = /__PYCODER_LIVE_INPUT_(\d+)__/g;
-            const rawOutput = data.output || "";
-            // Preserve every emitted input marker exactly where the program
-            // reached it. This keeps the failed input editable beside its
-            // original prompt instead of moving/removing it after the error.
-            const emittedIndexes = new Set(
-              Array.from(rawOutput.matchAll(markerPattern), match => Number(match[1]))
-            );
+            let rawOutput = data.output || "";
+            const emittedMatches = Array.from(rawOutput.matchAll(markerPattern));
+            const emittedIndexes = new Set(emittedMatches.map(match => Number(match[1])));
+            // On failure, put the last input that was actually reached inside
+            // the Live Error block, after the traceback, so the learner can
+            // correct it right beside the error. Keep earlier prompts in place.
+            const failedInputIndex = emittedMatches.length
+              ? Number(emittedMatches[emittedMatches.length - 1][1])
+              : -1;
+            const failedInputMarker = failedInputIndex >= 0
+              ? "__PYCODER_LIVE_INPUT_" + failedInputIndex + "__"
+              : "";
+            if (failedInputMarker) {
+              rawOutput = rawOutput.replace(failedInputMarker, "");
+            }
             const missingMarkers = prepared.prompts
-              .map((_, index) => emittedIndexes.has(index) ? "" : "__PYCODER_LIVE_INPUT_" + index + "__")
+              .map((_, index) => emittedIndexes.has(index) && index !== failedInputIndex
+                ? "" : (index === failedInputIndex ? "" : "__PYCODER_LIVE_INPUT_" + index + "__"))
               .filter(Boolean).join("\n");
             const outputSeparator = rawOutput && !/[\r\n]$/.test(rawOutput) ? "\n" : "";
+            const errorInput = failedInputMarker ? "\n" + failedInputMarker : "";
             const combinedOutput = rawOutput +
               outputSeparator +
               errorText +
+              errorInput +
               (missingMarkers ? "\n" + missingMarkers : "");
             outputElement.innerHTML = renderLiveOutputText(
               combinedOutput,
