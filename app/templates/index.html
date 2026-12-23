@@ -1793,6 +1793,113 @@
         border-color: #0066cc;
         box-shadow: 0 0 0 2px rgba(0, 102, 204, 0.16);
       }
+
+      /* Keep the editor controls aligned when Tailwind's responsive utilities are active. */
+      .editor-toolbar-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        column-gap: 16px;
+        row-gap: 10px;
+      }
+
+      .editor-toolbar-row > div {
+        width: auto;
+        min-width: 0;
+      }
+
+      .editor-toolbar-row > div:first-child {
+        display: flex;
+        align-items: center;
+        flex-wrap: nowrap;
+        column-gap: 0;
+      }
+
+      .editor-toolbar-row #language {
+        flex: 0 1 auto;
+        min-width: 112px;
+        margin-left: 8px;
+      }
+
+      .editor-toolbar-row #runCode {
+        flex: 0 0 auto;
+        margin-left: 12px;
+      }
+
+      .editor-toolbar-row #syntaxStatus {
+        flex: 0 0 auto;
+        margin-left: 14px;
+        margin-right: 0;
+      }
+
+      .editor-toolbar-row #clearEditor {
+        flex: 0 0 auto;
+        margin-right: 4px;
+      }
+
+      .editor-toolbar-row > div:last-child {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 12px;
+      }
+
+      @media (max-width: 768px) {
+        .editor-toolbar-row {
+          flex-direction: row !important;
+          align-items: center !important;
+          justify-content: flex-start !important;
+          flex-wrap: wrap !important;
+          gap: 10px 14px !important;
+        }
+
+        .editor-toolbar-row > div,
+        .editor-toolbar-row > button {
+          width: auto !important;
+          margin-left: 0;
+          margin-right: 0;
+        }
+
+        .editor-toolbar-row > div:first-child {
+          flex: 1 1 100%;
+          width: 100% !important;
+          flex-wrap: wrap;
+          justify-content: flex-start;
+          gap: 8px;
+        }
+
+        .editor-toolbar-row > div:last-child {
+          flex: 1 1 100%;
+          width: 100% !important;
+          justify-content: flex-start;
+          margin: 0 !important;
+          gap: 10px;
+        }
+
+        .editor-toolbar-row #language {
+          margin-left: 4px;
+        }
+
+        .editor-toolbar-row #runCode,
+        .editor-toolbar-row #syntaxStatus {
+          margin-left: 8px;
+        }
+      }
+
+      @media (max-width: 380px) {
+        .editor-toolbar-row > div:first-child {
+          column-gap: 5px;
+        }
+
+        .editor-toolbar-row #language {
+          min-width: 96px;
+        }
+
+        .editor-toolbar-row #syntaxStatus {
+          margin-left: 4px;
+        }
+      }
+
 </style>
   </head>  <body class="bg-[#1e2228]/[0.98]">
     <script>
