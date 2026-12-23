@@ -5066,24 +5066,8 @@
             const errorText = (liveMode ? "⚡ Live Error: " : "Error: ") + data.error;
             const inputMarkers = prepared.prompts.map((_, index) =>
               "__PYCODER_LIVE_INPUT_" + index + "__").join("\n");
-            // subprocess stdout is returned separately even when stderr contains
-            // a runtime error. Keep successful output before showing the error.
-            // Input markers may already be present in stdout because the
-            // transformed program prints them immediately before reading input.
-            // Strip those copies and append one marker per field after the error.
-            const markerPattern = /__PYCODER_LIVE_INPUT_\d+__/g;
-            // Put the editable fields directly after the error so learners can
-            // correct invalid input beside the traceback. Remove marker tokens
-            // from captured stdout first to ensure each field appears once.
-            const outputBeforeError = (data.output || "").replace(markerPattern, "").trimEnd();
-            const cleanErrorText = errorText.replace(markerPattern, "");
-            const combinedOutput = [
-              outputBeforeError,
-              cleanErrorText,
-              inputMarkers
-            ].filter(Boolean).join("\n");
             outputElement.innerHTML = renderLiveOutputText(
-              combinedOutput,
+              errorText + (inputMarkers ? "\n\n" + inputMarkers : ""),
               prepared.prompts,
               displayValues
             );
