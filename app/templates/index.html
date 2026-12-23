@@ -5097,16 +5097,17 @@
               Array.from(rawOutput.matchAll(markerPattern), match => Number(match[1]))
                 .map(match => Number(match[1]))
             );
-            // Keep the failed input field at its original prompt position.
-            // Append the error only after all output and the editable field.
-            const missingMarkers = prepared.prompts
+            // Preserve execution order: completed output and the input that
+            // failed stay first; show the error next; inputs never reached
+            // because execution stopped are shown after the error.
+            const remainingInputMarkers = prepared.prompts
               .map((_, index) => emittedIndexes.has(index) ? "" : "__PYCODER_LIVE_INPUT_" + index + "__")
               .filter(Boolean).join("\n");
             const outputSeparator = rawOutput && !/[\r\n]$/.test(rawOutput) ? "\n" : "";
             const combinedOutput = rawOutput +
-              (missingMarkers ? (outputSeparator + missingMarkers) : "") +
-              ((rawOutput || missingMarkers) ? "\n" : "") +
-              errorText;
+              outputSeparator +
+              errorText +
+              (remainingInputMarkers ? "\n" + remainingInputMarkers : "");
             outputElement.innerHTML = renderLiveOutputText(
               combinedOutput,
               prepared.prompts,
