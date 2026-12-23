@@ -5079,37 +5079,34 @@
             let skipCaret = false;
             for (const line of cleanedErrorLines) {
               const trimmed = line.trim();
-              if (inputSourceLines.has(trimmed)) { skipCaret = true; continue; }
+              // Hide both the original input source and the injected
+              // marker wrapper shown by Python's transformed traceback.
+              if (inputSourceLines.has(trimmed) ||
+                  /__PYCODER_LIVE_INPUT_|__import__\(["']builtins["']\).*\.input\(/.test(line)) {
+                skipCaret = true;
+                continue;
+              }
               if (skipCaret && /^[\^~\s]+$/.test(trimmed)) { skipCaret = false; continue; }
               skipCaret = false;
               filteredErrorLines.push(line);
             }
             const errorText = (liveMode ? "⚡ Live Error: " : "Error: ") + filteredErrorLines.join("\n");
             const markerPattern = /__PYCODER_LIVE_INPUT_(\d+)__/g;
-            let rawOutput = data.output || "";
-            const emittedMatches = Array.from(rawOutput.matchAll(markerPattern));
-            const emittedIndexes = new Set(emittedMatches.map(match => Number(match[1])));
-            // The final emitted marker is the input that triggered the error.
-            // Keep earlier input fields with their output, and render the
-            // failed prompt + editable textbox immediately after Live Error.
-            const failedInputIndex = emittedMatches.length
-              ? Number(emittedMatches[emittedMatches.length - 1][1])
-              : -1;
-            const failedInputMarker = failedInputIndex >= 0
-              ? "__PYCODER_LIVE_INPUT_" + failedInputIndex + "__"
-              : "";
-            if (failedInputMarker) {
-              rawOutput = rawOutput.replace(failedInputMarker, "");
-            }
+            const rawOutput = data.output || "";
+            const emittedIndexes = new Set(
+              Array.from(rawOutput.matchAll(markerPattern), match => Number(match[1]))
+                .map(match => Number(match[1]))
+            );
+            // Keep the failed input field at its original prompt position.
+            // Append the error only after all output and the editable field.
             const missingMarkers = prepared.prompts
               .map((_, index) => emittedIndexes.has(index) ? "" : "__PYCODER_LIVE_INPUT_" + index + "__")
               .filter(Boolean).join("\n");
             const outputSeparator = rawOutput && !/[\r\n]$/.test(rawOutput) ? "\n" : "";
             const combinedOutput = rawOutput +
-              outputSeparator +
-              errorText +
-              (failedInputMarker ? "\n" + failedInputMarker : "") +
-              (missingMarkers ? "\n" + missingMarkers : "");
+              (missingMarkers ? (outputSeparator + missingMarkers) : "") +
+              ((rawOutput || missingMarkers) ? "\n" : "") +
+              errorText;
             outputElement.innerHTML = renderLiveOutputText(
               combinedOutput,
               prepared.prompts,
