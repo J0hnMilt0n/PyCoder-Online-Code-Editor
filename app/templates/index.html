@@ -5069,12 +5069,14 @@
               "__PYCODER_LIVE_INPUT_" + index + "__").join("\n");
             // Keep stdout produced before the exception, but move generated
             // input placeholders to one location immediately after the traceback.
-            const outputBeforeError = (data.output || "").replace(markerPattern, "").trimEnd();
-            const combinedOutput = [
-              outputBeforeError,
-              errorText,
-              inputMarkers
-            ].filter(Boolean).join("\n");
+            const outputBeforeError = (data.output || "").replace(markerPattern, "");
+            // Preserve all stdout exactly as returned, including its trailing
+            // newlines and spacing; append the traceback rather than replacing it.
+            const outputSeparator = outputBeforeError && !/[\r\n]$/.test(outputBeforeError) ? "\n" : "";
+            const combinedOutput = outputBeforeError +
+              outputSeparator +
+              errorText +
+              (inputMarkers ? "\n" + inputMarkers : "");
             outputElement.innerHTML = renderLiveOutputText(
               combinedOutput,
               prepared.prompts,
