@@ -1728,7 +1728,64 @@
       body.fullscreen-active .mobile-menu-btn {
         display: none !important;
       }
-    </style>
+          
+      /* Inline Python input fields in Live Output */
+      .live-input-list {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
+        margin-bottom: 12px;
+      }
+      .live-input-row {
+        display: flex;
+        align-items: center;
+        justify-content: flex-start;
+        gap: 9px;
+        flex-wrap: wrap;
+        width: 100%;
+      }
+      .live-input-prompt {
+        color: #00b7ff;
+        font-weight: 600;
+        white-space: pre-wrap;
+      }
+      .live-python-input {
+        box-sizing: border-box;
+        width: min(240px, 100%);
+        min-width: 120px;
+        background: #111827;
+        color: #f9fafb;
+        border: 1px solid #4b5563;
+        border-radius: 6px;
+        padding: 6px 9px;
+        outline: none;
+        font: inherit;
+      }
+      .live-python-input:focus {
+        border-color: #00b7ff;
+        box-shadow: 0 0 0 2px rgba(0, 183, 255, 0.18);
+      }
+      html.light .live-input-prompt,
+      body.light .live-input-prompt {
+        color: #0066cc;
+      }
+      html.light .live-python-input,
+      body.light .live-python-input {
+        background: #ffffff;
+        color: #1f2937;
+        border-color: #cbd5e1;
+      }
+      html.light .live-python-input::placeholder,
+      body.light .live-python-input::placeholder {
+        color: #6b7280;
+      }
+      html.light .live-python-input:focus,
+      body.light .live-python-input:focus {
+        border-color: #0066cc;
+        box-shadow: 0 0 0 2px rgba(0, 102, 204, 0.16);
+      }
+</style>
   </head>  <body class="bg-[#1e2228]/[0.98]">
     <script>
       // Sync theme class to body immediately
@@ -4604,15 +4661,12 @@
 
       function renderLiveInputFields(prompts, values) {
         if (!prompts.length) return "";
-        return '<div class="live-input-list" style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px;">' +
+        return '<div class="live-input-list">' +
           prompts.map((prompt, index) =>
-            '<label style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
-              '<span style="color:#00b7ff;font-weight:600;">' +
-                escapeHtml(prompt || ("Input " + (index + 1))) +
-              '</span>' +
+            '<label class="live-input-row">' +
+              (prompt ? '<span class="live-input-prompt">' + escapeHtml(prompt) + '</span>' : '') +
               '<input class="live-python-input" data-input-index="' + index + '" type="text" autocomplete="off" ' +
-                'value="' + escapeHtml(values[index] || "") + '" placeholder="Enter value" ' +
-                'style="min-width:120px;max-width:100%;flex:1;background:#111827;color:#f9fafb;border:1px solid #4b5563;border-radius:6px;padding:6px 9px;" />' +
+                'value="' + escapeHtml(values[index] || "") + '" aria-label="' + escapeHtml(prompt || ('Python input ' + (index + 1))) + '" />' +
             '</label>'
           ).join("") +
         '</div>';
