@@ -5089,10 +5089,9 @@
               .filter(Boolean).join("\n");
             const outputSeparator = rawOutput && !/[\r\n]$/.test(rawOutput) ? "\n" : "";
             const combinedOutput = rawOutput +
-              // outputSeparator +
-              errorText;
-              //  +
-              // (missingMarkers ? "\n" + missingMarkers : "");
+              outputSeparator +
+              errorText +
+              (missingMarkers ? "\n" + missingMarkers : "");
             outputElement.innerHTML = renderLiveOutputText(
               combinedOutput,
               prepared.prompts,
