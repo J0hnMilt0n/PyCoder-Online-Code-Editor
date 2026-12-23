@@ -4590,7 +4590,7 @@
 
       function getPythonInputPrompts(code) {
         const prompts = [];
-        const pattern = /\\binput\\s*\\(\\s*(?:(["'])(.*?)\\1\\s*)?\\)/gs;
+        const pattern = /\binput\s*\(\s*(?:(["'])(.*?)\1\s*)?\)/gs;
         let match;
         while ((match = pattern.exec(code)) !== null) prompts.push(match[2] || "");
         return prompts;
@@ -4605,7 +4605,7 @@
         heading.className = "live-output-text";
         heading.textContent = "⚡ Live Output:";
         outputElement.appendChild(heading);
-        outputElement.appendChild(document.createTextNode("\\n"));
+        outputElement.appendChild(document.createTextNode("\n"));
         let cursor = 0;
 
         prompts.forEach((prompt, index) => {
@@ -4652,12 +4652,12 @@
         if (!code.trim() || !isLiveOutputEnabled) return;
 
         const prompts = lang === "python" ? getPythonInputPrompts(code) : [];
-        const signature = lang + "|" + prompts.length + "|" + prompts.join("\\u0001");
+        const signature = lang + "|" + prompts.length + "|" + prompts.join("\u0001");
         if (signature !== liveInputSignature) {
           liveInputValues = prompts.map(() => "");
           liveInputSignature = signature;
         }
-        const stdin = prompts.length ? liveInputValues.map(value => value || "").join("\\n") + "\\n" : "";
+        const stdin = prompts.length ? liveInputValues.map(value => value || "").join("\n") + "\n" : "";
         const outputElement = document.getElementById("output");
         if (!outputElement) return;
         const sequence = ++liveRunSequence;
@@ -5283,7 +5283,7 @@
         const code = currentEditor ? currentEditor.getValue() : '';
         const lang = document.getElementById("language") ? document.getElementById("language").value : 'python';
         const runPrompts = lang === "python" ? getPythonInputPrompts(code) : [];
-        const stdin = runPrompts.length ? runPrompts.map(() => "").join("\\n") + "\\n" : "";
+        const stdin = runPrompts.length ? runPrompts.map(() => "").join("\n") + "\n" : "";
         const outputElement = isFullscreen ? 
           document.getElementById("fullscreen-output") : 
           document.getElementById("output");
