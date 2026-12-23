@@ -4993,9 +4993,11 @@
         let html = escapeHtml(outputText || "No output.");
         prompts.forEach((prompt, index) => {
           const marker = "__PYCODER_LIVE_INPUT_" + index + "__";
-          const field = (prompt ? '<span class="live-input-prompt">' + escapeHtml(prompt) + '</span>' : '') +
+          const field = '<span class="live-input-row">' +
+            (prompt ? '<span class="live-input-prompt">' + escapeHtml(prompt) + '</span>' : '') +
             '<input class="live-python-input" data-input-index="' + index + '" type="text" autocomplete="off" value="' +
-            escapeHtml(values[index] || "") + '" aria-label="' + escapeHtml(prompt || ("Program input " + (index + 1))) + '" /><br />';
+            escapeHtml(values[index] || "") + '" aria-label="' + escapeHtml(prompt || ("Program input " + (index + 1))) + '" />' +
+            '</span>';
           html = html.split(marker).join(field);
         });
         return html;
@@ -5079,7 +5081,7 @@
               outputBeforeError,
               cleanErrorText,
               inputMarkers
-            ].filter(Boolean).join("\n\n");
+            ].filter(Boolean).join("\n");
             outputElement.innerHTML = renderLiveOutputText(
               combinedOutput,
               prepared.prompts,
