@@ -4660,91 +4660,124 @@
       }
 
       function preparePythonLiveCode(code) {
-        let inputIndex = 0;
+        let index = 0;
         const prompts = [];
-        const transformedCode = code.replace(/\binput\s*\(\s*(?:(["'])(.*?)\1\s*)?\)/gs, (call, quote, rawPrompt) => {
-          const prompt = rawPrompt
-            ? rawPrompt.replace(/\\n/g, "\n").replace(/\\t/g, "\t").replace(/\\'/g, "'").replace(/\\"/g, '"')
-            : "";
-          const index = inputIndex++;
+        const transformedCode = code.replace(/\binput\s*\(\s*(?:((["'])(.*?)\2)\s*)?\)/gs, (call, literal, quote, rawPrompt) => {
+          const prompt = rawPrompt ? rawPrompt.replace(/\\n/g, "\n").replace(/\\t/g, "\t") : "";
+          const id = index++;
           prompts.push(prompt);
-          return 'input("__PYCODER_LIVE_INPUT_' + index + '__")';
+          return 'input("__PYCODER_LIVE_INPUT_' + id + '__")';
         });
         return { code: transformedCode, prompts };
+      }
+
+      function prepareInlineInputCode(code, lang) {
+        if (lang === "python") return preparePythonLiveCode(code);
+        let index = 0;
+        const prompts = [];
+        const addPrompt = () => { const id = index++; prompts.push(""); return id; };
+        let transformed = code;
+
+        if (lang === "java") {
+          transformed = transformed.replace(/\b([A-Za-z_$][\w$]*)\s*\.\s*(next(?:Line|Int|Long|Double|Float|Boolean|Short|Byte)?\s*\(\s*\))/g,
+            (call, scanner, read) => {
+              const id = addPrompt();
+              return '(__pycoderMark(' + id + '), ' + scanner + '.' + read + ')';
+            });
+          if (prompts.length) {
+            transformed = transformed.replace(/\bpublic\s+static\s+void\s+main\s*\(/,
+              'static void __pycoderMark(int n) { System.out.print("__PYCODER_LIVE_INPUT_" + n + "__"); }\npublic static void main(');
+          }
+        } else if (lang === "c") {
+          transformed = transformed.replace(/\bscanf\s*\(([^;]*?)\)\s*;/gs, (call, args) => {
+            const id = addPrompt();
+            return 'printf("__PYCODER_LIVE_INPUT_' + id + '__"); scanf(' + args + ');';
+          });
+        } else if (lang === "cpp") {
+          transformed = transformed.replace(/\bcin\s*>>\s*([^;]+);/g, (call, targets) => targets.split(/\s*>>\s*/).map(target => {
+            const id = addPrompt();
+            return 'cout << "__PYCODER_LIVE_INPUT_' + id + '__"; cin >> ' + target.trim() + ';';
+          }).join("\n"));
+        } else if (lang === "javascript") {
+          transformed = transformed.replace(/\bprompt\s*\(\s*(?:(["'])(.*?)\1\s*)?\)/gs, (call, quote, prompt) => {
+            const id = addPrompt();
+            return '__pycoderPrompt(' + id + ', ' + JSON.stringify(prompt || "") + ')';
+          });
+          if (prompts.length) {
+            transformed = 'const __pycoderFs = require("fs");\nfunction __pycoderPrompt(n,p) { if(p) process.stdout.write(p); process.stdout.write("__PYCODER_LIVE_INPUT_" + n + "__"); const b=Buffer.alloc(1); let line=""; while(__pycoderFs.readSync(0,b,0,1,null)>0 && b[0]!==10) line+=b.toString(); return line.replace(/\\r$/, ""); }\n' + transformed;
+          }
+        }
+        return { code: transformed, prompts };
       }
 
       function renderLiveOutputText(outputText, prompts, values) {
         let html = escapeHtml(outputText || "No output.");
         prompts.forEach((prompt, index) => {
           const marker = "__PYCODER_LIVE_INPUT_" + index + "__";
-          const field =
-            (prompt ? '<span class="live-input-prompt">' + escapeHtml(prompt) + '</span>' : '') +
-            '<input class="live-python-input" data-input-index="' + index + '" type="text" autocomplete="off" ' +
-              'value="' + escapeHtml(values[index] || "") + '" aria-label="' +
-              escapeHtml(prompt || ("Python input " + (index + 1))) + '" />';
+          const field = (prompt ? '<span class="live-input-prompt">' + escapeHtml(prompt) + '</span>' : '') +
+            '<input class="live-python-input" data-input-index="' + index + '" type="text" autocomplete="off" value="' +
+            escapeHtml(values[index] || "") + '" aria-label="' + escapeHtml(prompt || ("Program input " + (index + 1))) + '" />';
           html = html.split(marker).join(field);
         });
         return html;
       }
 
       function bindLiveInputFields(outputElement) {
-        outputElement.querySelectorAll(".live-python-input").forEach((input) => {
+        outputElement.querySelectorAll(".live-python-input").forEach(input => {
           input.addEventListener("input", () => {
-            const index = Number(input.dataset.inputIndex);
-            liveInputValues[index] = input.value;
+            liveInputValues[Number(input.dataset.inputIndex)] = input.value;
             clearTimeout(liveInputDebounce);
-            liveInputDebounce = setTimeout(() => runLiveOutput(), 650);
+            liveInputDebounce = setTimeout(() => {
+              if (isLiveOutputEnabled) runLiveOutput();
+              else runManualInlineRun();
+            }, 650);
           });
         });
       }
 
-      function runLiveOutput() {
-        const code = editor.getValue();
+      function executeInlineRun(currentEditor, outputElement, liveMode) {
+        const code = currentEditor ? currentEditor.getValue() : "";
         const lang = document.getElementById("language").value;
-        const outputElement = document.getElementById("output");
-        if (!code.trim() || !isLiveOutputEnabled) return;
-
-        const prepared = lang === "python"
-          ? preparePythonLiveCode(code)
-          : { code, prompts: [] };
-        const prompts = prepared.prompts;
-        if (liveInputValues.length !== prompts.length) {
-          liveInputValues = Array.from({ length: prompts.length }, (_, index) => liveInputValues[index] || "");
-        }
+        if (!code.trim()) { outputElement.textContent = "No code to run."; return; }
+        const prepared = prepareInlineInputCode(code, lang);
+        liveInputValues = Array.from({ length: prepared.prompts.length }, (_, i) => liveInputValues[i] || "");
         const values = liveInputValues.slice();
+        const stdin = prepared.prompts.length ? values.join("\n") + "\n" :
+          (liveMode ? "" : (document.getElementById("stdinInput") ? document.getElementById("stdinInput").value : ""));
         const sequence = ++liveRunSequence;
-        const stdin = prompts.length ? values.join("\n") + "\n" : "";
-
-        outputElement.classList.add("live-output-active");
-        outputElement.innerHTML = '<span class="live-output-text">⚡ Live running...</span>';
-
+        outputElement.classList.toggle("live-output-active", !!liveMode);
+        outputElement.textContent = liveMode ? "⚡ Live running..." : "Running...";
         fetch("/run_code/", {
           method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "X-CSRFToken": (document.cookie.match(/csrftoken=([^;]+)/) || [])[1] || "",
-          },
-          body: JSON.stringify({ code: prepared.code, lang: lang, stdin: stdin }),
-        })
-        .then((response) => response.json())
-        .then((data) => {
-          if (sequence !== liveRunSequence || !isLiveOutputEnabled) return;
+          headers: { "Content-Type": "application/json", "X-CSRFToken": (document.cookie.match(/csrftoken=([^;]+)/) || [])[1] || "" },
+          body: JSON.stringify({ code: prepared.code, lang, stdin })
+        }).then(response => response.json()).then(data => {
+          if (sequence !== liveRunSequence || (liveMode && !isLiveOutputEnabled)) return;
           outputElement.classList.remove("live-output-active");
-          const result = data.error
-            ? '<span class="live-output-text">⚡ Live Error:</span>\n' + escapeHtml(data.error)
-            : '<span class="live-output-text">⚡ Live Output:</span>\n' +
-                renderLiveOutputText(data.output || "No output.", prompts, values);
-          outputElement.innerHTML = result;
-          bindLiveInputFields(outputElement);
-          const memoryData = generateMockMemoryData(lang, code.length);
-          updateMemoryVisualization(memoryData);
+          if (data.error) outputElement.textContent = (liveMode ? "⚡ Live Error: " : "Error: ") + data.error;
+          else {
+            outputElement.innerHTML = (liveMode ? '<span class="live-output-text">⚡ Live Output:</span>\n' : '') +
+              renderLiveOutputText(data.output || "No output.", prepared.prompts, values);
+            bindLiveInputFields(outputElement);
+          }
+          if (!isFullscreen || liveMode) updateMemoryVisualization(generateMockMemoryData(lang, code.length));
           updateVariableDisplays();
-        })
-        .catch((err) => {
-          if (sequence !== liveRunSequence || !isLiveOutputEnabled) return;
-          outputElement.classList.remove("live-output-active");
-          outputElement.innerHTML = '<span class="live-output-text">⚡ Live Error:</span> ' + escapeHtml(String(err));
+        }).catch(err => {
+          if (sequence === liveRunSequence) {
+            outputElement.classList.remove("live-output-active");
+            outputElement.textContent = "Error: " + err;
+          }
         });
+      }
+
+      function runManualInlineRun() {
+        executeInlineRun(isFullscreen ? fullscreenEditor : editor,
+          isFullscreen ? document.getElementById("fullscreen-output") : document.getElementById("output"), false);
+      }
+
+      function runLiveOutput() {
+        if (!editor || !isLiveOutputEnabled) return;
+        executeInlineRun(editor, document.getElementById("output"), true);
       }
 
       // Helper function to escape HTML special characters
@@ -5335,76 +5368,7 @@
         localStorage.setItem("pycoder-theme", newTheme);
       });
       
-      document.getElementById("runCode").addEventListener("click", function () {
-        const currentEditor = isFullscreen ? fullscreenEditor : editor;
-        const code = currentEditor ? currentEditor.getValue() : "";
-        const lang = document.getElementById("language") ? document.getElementById("language").value : "python";
-        const outputElement = isFullscreen
-          ? document.getElementById("fullscreen-output")
-          : document.getElementById("output");
-
-        if (!outputElement) return;
-        if (!code.trim()) {
-          outputElement.textContent = "No code to run.";
-          return;
-        }
-
-        // Use the same inline-input transformation/rendering as Live Output for Python.
-        // Other languages continue to receive stdin through the existing backend contract.
-        const prepared = lang === "python"
-          ? preparePythonLiveCode(code)
-          : { code: code, prompts: [] };
-        const prompts = prepared.prompts;
-        if (lang === "python") {
-          liveInputValues = Array.from(
-            { length: prompts.length },
-            (_, index) => liveInputValues[index] || ""
-          );
-        }
-        const values = liveInputValues.slice();
-        const stdin = lang === "python" && prompts.length
-          ? values.slice(0, prompts.length).join("\n") + "\n"
-          : (document.getElementById("stdinInput") ? document.getElementById("stdinInput").value : "");
-        const sequence = ++liveRunSequence;
-
-        outputElement.classList.remove("live-output-active");
-        outputElement.textContent = "Running...";
-
-        fetch("/run_code/", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "X-CSRFToken": (document.cookie.match(/csrftoken=([^;]+)/) || [])[1] || "",
-          },
-          body: JSON.stringify({ code: prepared.code, lang: lang, stdin: stdin }),
-        })
-        .then((response) => response.json())
-        .then((data) => {
-          if (sequence !== liveRunSequence) return;
-          if (data.error && data.error.trim() !== "") {
-            outputElement.textContent = "Error: " + data.error;
-          } else if (lang === "python") {
-            outputElement.innerHTML = renderLiveOutputText(data.output || "No output.", prompts, values);
-            bindLiveInputFields(outputElement);
-          } else if (data.output && data.output.trim() !== "") {
-            outputElement.textContent = data.output;
-          } else {
-            outputElement.textContent = "No output.";
-          }
-
-          if (!isFullscreen) {
-            const memoryData = generateMockMemoryData(lang, code.length);
-            updateMemoryVisualization(memoryData);
-          }
-          updateVariableDisplays();
-        })
-        .catch((err) => {
-          if (sequence !== liveRunSequence) return;
-          outputElement.textContent = "Error: " + err;
-        });
-      });
-
-      // Function to extract variables from user code
+      document.getElementById("runCode").addEventListener("click", runManualInlineRun);\n\n      // Function to extract variables from user code
       function extractVariablesFromCode(code, language) {
         if (!code || code.trim() === '') {
           return {
