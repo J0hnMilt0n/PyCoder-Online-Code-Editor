@@ -5025,8 +5025,17 @@
         }).then(response => response.json()).then(data => {
           if (sequence !== liveRunSequence || (liveMode && !isLiveOutputEnabled)) return;
           outputElement.classList.remove("live-output-active");
-          if (data.error) outputElement.textContent = (liveMode ? "⚡ Live Error: " : "Error: ") + data.error;
-          else {
+          if (data.error) {
+            const errorText = (liveMode ? "⚡ Live Error: " : "Error: ") + data.error;
+            const inputMarkers = prepared.prompts.map((_, index) =>
+              "__PYCODER_LIVE_INPUT_" + index + "__").join("\n");
+            outputElement.innerHTML = renderLiveOutputText(
+              errorText + (inputMarkers ? "\n\n" + inputMarkers : ""),
+              prepared.prompts,
+              values
+            );
+            bindLiveInputFields(outputElement);
+          } else {
             outputElement.innerHTML = (liveMode ? '<span class="live-output-text">⚡ Live Output:</span>\n' : '') +
               renderLiveOutputText(data.output || "No output.", prepared.prompts, values);
             bindLiveInputFields(outputElement);
@@ -5036,7 +5045,14 @@
         }).catch(err => {
           if (sequence === liveRunSequence) {
             outputElement.classList.remove("live-output-active");
-            outputElement.textContent = "Error: " + err;
+            const inputMarkers = prepared.prompts.map((_, index) =>
+              "__PYCODER_LIVE_INPUT_" + index + "__").join("\n");
+            outputElement.innerHTML = renderLiveOutputText(
+              "Error: " + err + (inputMarkers ? "\n\n" + inputMarkers : ""),
+              prepared.prompts,
+              values
+            );
+            bindLiveInputFields(outputElement);
           }
         });
       }
