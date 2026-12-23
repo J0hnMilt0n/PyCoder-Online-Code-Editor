@@ -5110,7 +5110,7 @@
             bindLiveInputFields(outputElement);
           }
           if (!isFullscreen || liveMode) updateMemoryVisualization(generateMockMemoryData(lang, code.length));
-          updateVariableDisplays();
+          updateVariableDisplays(currentEditor, lang);
         }).catch(err => {
           if (sequence === liveRunSequence) {
             outputElement.classList.remove("live-output-active");
@@ -6181,9 +6181,12 @@
       }
 
       // Update variable displays
-      function updateVariableDisplays() {
-        const code = editor ? editor.getValue() : '';
-        const language = document.getElementById("language").value;
+      function updateVariableDisplays(sourceEditor = editor, sourceLanguage = null) {
+        const code = sourceEditor ? sourceEditor.getValue() : '';
+        const languageSelect = document.getElementById("language");
+        const language = sourceLanguage ||
+          (sourceEditor && sourceEditor.getModel ? sourceEditor.getModel().getLanguageId() : null) ||
+          (languageSelect ? languageSelect.value : "python");
         const variables = extractVariablesFromCode(code, language);
 
         const elements = {
