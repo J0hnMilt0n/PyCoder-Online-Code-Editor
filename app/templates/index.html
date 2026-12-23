@@ -5273,7 +5273,7 @@
         const code = currentEditor ? currentEditor.getValue() : '';
         const lang = document.getElementById("language") ? document.getElementById("language").value : 'python';
         const pythonInputCount = lang === "python" ? getPythonInputPrompts(code).length : 0;
-        const stdin = pythonInputCount ? liveInputValues.slice(0, pythonInputCount).join("\\n") + "\\n" : (document.getElementById("stdinInput") ? document.getElementById("stdinInput").value : '');
+        const stdin = pythonInputCount ? liveInputValues.slice(0, pythonInputCount).join("\n") + "\n" : (document.getElementById("stdinInput") ? document.getElementById("stdinInput").value : '');
         const outputElement = isFullscreen ? 
           document.getElementById("fullscreen-output") : 
           document.getElementById("output");
