@@ -5097,15 +5097,25 @@
               Array.from(rawOutput.matchAll(markerPattern), match => Number(match[1]))
                 .map(match => Number(match[1]))
             );
-            // Preserve execution order: completed output and the input that
-            // failed stay first; show the error next; inputs never reached
-            // because execution stopped are shown after the error.
-            const remainingInputMarkers = prepared.prompts
-              .map((_, index) => emittedIndexes.has(index) ? "" : "__PYCODER_LIVE_INPUT_" + index + "__")
-              .filter(Boolean).join("\n");
+            // If an input conversion fails before its marker is returned by
+            // the runner, keep that first missing input immediately before
+            // the error. Inputs after it were never reached and stay below.
+            const missingInputIndexes = prepared.prompts
+              .map((_, index) => index)
+              .filter(index => !emittedIndexes.has(index));
+            const failedInputIndex = /ValueError: invalid literal for (?:int|float)\(\)/.test(errorText)
+              ? missingInputIndexes.shift()
+              : undefined;
+            const failedInputMarker = failedInputIndex == null
+              ? ""
+              : "__PYCODER_LIVE_INPUT_" + failedInputIndex + "__";
+            const remainingInputMarkers = missingInputIndexes
+              .map(index => "__PYCODER_LIVE_INPUT_" + index + "__")
+              .join("\n");
             const outputSeparator = rawOutput && !/[\r\n]$/.test(rawOutput) ? "\n" : "";
             const combinedOutput = rawOutput +
               outputSeparator +
+              (failedInputMarker ? failedInputMarker + "\n" : "") +
               errorText +
               (remainingInputMarkers ? "\n" + remainingInputMarkers : "");
             outputElement.innerHTML = renderLiveOutputText(
