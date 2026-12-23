@@ -2186,6 +2186,24 @@
         </div>
     </div>
 
+    <!-- Restore the saved language before Monaco loads to prevent a Python flash. -->
+    <script>
+      (function () {
+        try {
+          const language = localStorage.getItem("pycoder-temp-language") || localStorage.getItem("pycoder-language");
+          const select = document.getElementById("language");
+          if (language && select && Array.from(select.options).some(option => option.value === language)) {
+            select.value = language;
+            const symbol = document.getElementById("langSymbol");
+            const symbols = { python: "🐍", javascript: "🎯", cpp: "💠", java: "☕", c: "©️" };
+            if (symbol) symbol.textContent = symbols[language] || "";
+          }
+        } catch (error) {
+          console.warn("Unable to restore language before editor load:", error);
+        }
+      })();
+    </script>
+
     <!-- Monaco Editor CDN -->
     <script src="https://cdn.jsdelivr.net/npm/monaco-editor@0.45.0/min/vs/loader.js"></script>
     <script>
