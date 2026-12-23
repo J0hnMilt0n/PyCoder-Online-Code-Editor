@@ -4972,7 +4972,7 @@
           const marker = "__PYCODER_LIVE_INPUT_" + index + "__";
           const field = (prompt ? '<span class="live-input-prompt">' + escapeHtml(prompt) + '</span>' : '') +
             '<input class="live-python-input" data-input-index="' + index + '" type="text" autocomplete="off" value="' +
-            escapeHtml(values[index] || "") + '" aria-label="' + escapeHtml(prompt || ("Program input " + (index + 1))) + '" /><br />';
+            escapeHtml(values[index] == null ? "" : String(values[index])) + '" aria-label="' + escapeHtml(prompt || ("Program input " + (index + 1))) + '" /><br />';
           html = html.split(marker).join(field);
         });
         return html;
@@ -4980,8 +4980,14 @@
 
       function bindLiveInputFields(outputElement) {
         outputElement.querySelectorAll(".live-python-input").forEach(input => {
+          const inputIndex = Number(input.dataset.inputIndex);
+          // Set the DOM property explicitly as well as the HTML value attribute.
+          // This keeps generated defaults (including "0") visible in every browser.
+          if (liveInputValues[inputIndex] != null) {
+            input.value = String(liveInputValues[inputIndex]);
+          }
           input.addEventListener("input", () => {
-            liveInputValues[Number(input.dataset.inputIndex)] = input.value;
+            liveInputValues[inputIndex] = input.value;
             if (!isLiveOutputEnabled) return;
             clearTimeout(liveInputDebounce);
             liveInputDebounce = setTimeout(() => {
@@ -4991,7 +4997,7 @@
           input.addEventListener("keydown", event => {
             if (event.key !== "Enter") return;
             event.preventDefault();
-            liveInputValues[Number(input.dataset.inputIndex)] = input.value;
+            liveInputValues[inputIndex] = input.value;
             clearTimeout(liveInputDebounce);
             if (isLiveOutputEnabled) runLiveOutput();
             else runManualInlineRun();
