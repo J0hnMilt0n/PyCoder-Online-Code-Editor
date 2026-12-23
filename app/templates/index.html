@@ -5021,8 +5021,15 @@
             saveLiveInputValues(context.language, context.code, liveInputValues);
           };
           const rerunCurrentView = () => {
-            if (isFullscreen) runFullscreenLiveOutput();
-            else if (isLiveOutputEnabled) runLiveOutput();
+            if (isFullscreen) {
+              runFullscreenLiveOutput();
+            } else if (isLiveOutputEnabled) {
+              runLiveOutput();
+            } else {
+              // With Live Mode disabled, Enter still submits the current inputs
+              // and runs the program once.
+              runManualInlineRun();
+            }
           };
 
           input.addEventListener("input", () => {
