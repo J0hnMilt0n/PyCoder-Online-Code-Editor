@@ -4748,47 +4748,42 @@
         const outputElement = document.getElementById("output");
         
         if (isLiveOutputEnabled) {
-          // Enable live output
           toggleIcon.textContent = "⚡";
           toggleText.textContent = "Live";
-          
-          // Run initial live output if there's code
-          if (editor.getValue().trim()) {
-            runLiveOutput();
-          }
+          if (editor.getValue().trim()) runLiveOutput();
+          // Live Mode is enabled by default on the next page load as well.
+          localStorage.setItem("pycoder-live-output", "true");
         } else {
-          // Disable live output
           toggleIcon.textContent = "⚡";
-          toggleText.textContent = "Live";
-          
-          // Clear live output if it was showing
-          if (outputElement.textContent.startsWith("⚡")) {
+          toggleText.textContent = "Live Off";
+          if (outputElement && outputElement.textContent.startsWith("⚡")) {
             outputElement.textContent = "";
           }
+          // Treat Off as a temporary session toggle, not a sticky preference.
+          localStorage.removeItem("pycoder-live-output");
         }
         
-        // Apply correct theme styles based on new state
         window.updateTheme();
-        
-        // Save preference
-        localStorage.setItem("pycoder-live-output", isLiveOutputEnabled);
       }
       
       function initializeLiveOutput() {
-        // Restore the saved preference without toggling the state as a side effect.
-        const savedPreference = localStorage.getItem("pycoder-live-output");
-        if (savedPreference === "true") isLiveOutputEnabled = true;
-        else if (savedPreference === "false") isLiveOutputEnabled = false;
+        // Preserve the original behaviour: Live Mode starts enabled on every load.
+        // Older builds could persist "false", which left Live Output silently disabled.
+        isLiveOutputEnabled = true;
+        localStorage.setItem("pycoder-live-output", "true");
 
         const toggleIcon = document.getElementById("liveOutputIcon");
         const toggleText = document.getElementById("liveOutputText");
         const toggleButton = document.getElementById("liveOutputToggle");
         if (toggleIcon) toggleIcon.textContent = "⚡";
-        if (toggleText) toggleText.textContent = isLiveOutputEnabled ? "Live" : "Live Off";
-        if (toggleButton) toggleButton.addEventListener("click", toggleLiveOutput);
+        if (toggleText) toggleText.textContent = "Live";
+        if (toggleButton && !toggleButton.dataset.liveOutputBound) {
+          toggleButton.addEventListener("click", toggleLiveOutput);
+          toggleButton.dataset.liveOutputBound = "true";
+        }
 
         window.updateTheme();
-        if (isLiveOutputEnabled && editor.getValue().trim()) runLiveOutput();
+        if (editor.getValue().trim()) runLiveOutput();
       }      // Memory visualization functionality
       function initializeMemoryVisualization() {
         // Load saved preference
