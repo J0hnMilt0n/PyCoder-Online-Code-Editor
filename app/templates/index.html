@@ -1840,8 +1840,28 @@
       .editor-toolbar-row > div:last-child {
         display: flex;
         align-items: center;
-        flex-wrap: wrap;
+        flex-wrap: nowrap;
+        flex: 0 0 auto;
         gap: 12px;
+        white-space: nowrap;
+      }
+
+      @media (min-width: 769px) {
+        .editor-toolbar-row {
+          flex-wrap: nowrap !important;
+        }
+
+        .editor-toolbar-row > div:first-child {
+          flex: 1 1 auto;
+          min-width: 0;
+          flex-wrap: nowrap;
+        }
+
+        .editor-toolbar-row > div:last-child {
+          flex: 0 0 auto;
+          width: auto !important;
+          margin: 0 !important;
+        }
       }
 
       @media (max-width: 768px) {
