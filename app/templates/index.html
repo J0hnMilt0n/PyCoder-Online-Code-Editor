@@ -4595,6 +4595,8 @@
       let liveInputSignature = "";
       let liveRunSequence = 0;
       let liveRunTimer = null;
+      // Preserve the active inline input while a rerun temporarily replaces Live Output.
+      let pendingLiveInputFocus = null;
 
       function getPythonInputPrompts(code) {
         const prompts = [];
@@ -4605,9 +4607,13 @@
       }
 
       function renderLiveOutput(outputElement, outputText, prompts) {
-        const focusedIndex = document.activeElement && document.activeElement.dataset.liveInputIndex !== undefined
-          ? Number(document.activeElement.dataset.liveInputIndex) : -1;
-        const cursorPosition = focusedIndex >= 0 ? document.activeElement.selectionStart : null;
+        const activeInput = document.activeElement && document.activeElement.dataset.liveInputIndex !== undefined
+          ? document.activeElement : null;
+        const focusedIndex = activeInput ? Number(activeInput.dataset.liveInputIndex)
+          : (pendingLiveInputFocus ? pendingLiveInputFocus.index : -1);
+        const cursorPosition = activeInput ? activeInput.selectionStart
+          : (pendingLiveInputFocus ? pendingLiveInputFocus.cursor : null);
+        pendingLiveInputFocus = null;
         outputElement.replaceChildren();
         const heading = document.createElement("span");
         heading.className = "live-output-text";
@@ -4668,6 +4674,14 @@
         const stdin = prompts.length ? liveInputValues.map(value => value || "").join("\n") + "\n" : "";
         const outputElement = document.getElementById("output");
         if (!outputElement) return;
+        const activeInput = document.activeElement && document.activeElement.dataset.liveInputIndex !== undefined
+          ? document.activeElement : null;
+        if (activeInput) {
+          pendingLiveInputFocus = {
+            index: Number(activeInput.dataset.liveInputIndex),
+            cursor: activeInput.selectionStart
+          };
+        }
         const sequence = ++liveRunSequence;
         outputElement.classList.add("live-output-active");
         outputElement.textContent = "⚡ Live running...";
@@ -4739,16 +4753,20 @@
       }
       
       function initializeLiveOutput() {
-        // Load saved preference
+        // Restore the saved preference without toggling the state as a side effect.
         const savedPreference = localStorage.getItem("pycoder-live-output");
-        if (savedPreference === "true") {
-          isLiveOutputEnabled = true;
-          toggleLiveOutput(); // This will set the UI state
-          isLiveOutputEnabled = false; // Reset and call again to properly toggle
-          toggleLiveOutput();
-        }
-          // Add event listener
-        document.getElementById("liveOutputToggle").addEventListener("click", toggleLiveOutput);
+        if (savedPreference === "true") isLiveOutputEnabled = true;
+        else if (savedPreference === "false") isLiveOutputEnabled = false;
+
+        const toggleIcon = document.getElementById("liveOutputIcon");
+        const toggleText = document.getElementById("liveOutputText");
+        const toggleButton = document.getElementById("liveOutputToggle");
+        if (toggleIcon) toggleIcon.textContent = "⚡";
+        if (toggleText) toggleText.textContent = isLiveOutputEnabled ? "Live" : "Live Off";
+        if (toggleButton) toggleButton.addEventListener("click", toggleLiveOutput);
+
+        window.updateTheme();
+        if (isLiveOutputEnabled && editor.getValue().trim()) runLiveOutput();
       }      // Memory visualization functionality
       function initializeMemoryVisualization() {
         // Load saved preference
