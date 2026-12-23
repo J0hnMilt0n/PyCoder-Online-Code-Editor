@@ -4827,6 +4827,7 @@
       let liveInputValues = [];
       let liveRunSequence = 0;
       let liveInputDebounce = null;
+      let fullscreenLiveOutputTimeout = null;
 
       function getPythonInputPrompts(code) {
         const prompts = [];
@@ -5020,7 +5021,7 @@
             saveLiveInputValues(context.language, context.code, liveInputValues);
           };
           const rerunCurrentView = () => {
-            if (isFullscreen) runManualInlineRun();
+            if (isFullscreen) runFullscreenLiveOutput();
             else if (isLiveOutputEnabled) runLiveOutput();
           };
 
@@ -5134,6 +5135,13 @@
       function runLiveOutput() {
         if (!editor || !isLiveOutputEnabled) return;
         executeInlineRun(editor, document.getElementById("output"), true);
+      }
+
+      function runFullscreenLiveOutput() {
+        if (!isFullscreen || !fullscreenEditor || !isLiveOutputEnabled) return;
+        const outputElement = document.getElementById("fullscreen-output");
+        if (!outputElement) return;
+        executeInlineRun(fullscreenEditor, outputElement, true);
       }
 
       // Helper function to escape HTML special characters
@@ -6478,6 +6486,16 @@
               
               // Focus the editor
               fullscreenEditor.focus();
+
+              // Match normal Live Output: execute after fullscreen code stops changing.
+              fullscreenEditor.onDidChangeModelContent(() => {
+                clearTimeout(fullscreenLiveOutputTimeout);
+                if (isLiveOutputEnabled) {
+                  fullscreenLiveOutputTimeout = setTimeout(() => {
+                    runFullscreenLiveOutput();
+                  }, 1000);
+                }
+              });
 
               // Adjust panels now that DOM & styles are ready
               setTimeout(() => {
