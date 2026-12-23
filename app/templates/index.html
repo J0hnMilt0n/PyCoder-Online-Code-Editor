@@ -4597,6 +4597,9 @@
       }
 
       function renderLiveOutput(outputElement, outputText, prompts) {
+        const focusedIndex = document.activeElement && document.activeElement.dataset.liveInputIndex !== undefined
+          ? Number(document.activeElement.dataset.liveInputIndex) : -1;
+        const cursorPosition = focusedIndex >= 0 ? document.activeElement.selectionStart : null;
         outputElement.replaceChildren();
         const heading = document.createElement("span");
         heading.className = "live-output-text";
@@ -4622,6 +4625,7 @@
 
           const field = document.createElement("input");
           field.type = "text";
+          field.dataset.liveInputIndex = String(index);
           field.value = liveInputValues[index] || "";
           field.placeholder = "Type here...";
           field.setAttribute("aria-label", prompt || ("Input " + (index + 1)));
@@ -4632,6 +4636,10 @@
             liveRunTimer = setTimeout(runLiveOutput, 350);
           });
           outputElement.appendChild(field);
+          if (index === focusedIndex) {
+            field.focus();
+            if (cursorPosition !== null) field.setSelectionRange(cursorPosition, cursorPosition);
+          }
         });
 
         if (cursor < outputText.length) outputElement.appendChild(document.createTextNode(outputText.slice(cursor)));
@@ -5274,7 +5282,8 @@
         const currentEditor = isFullscreen ? fullscreenEditor : editor;
         const code = currentEditor ? currentEditor.getValue() : '';
         const lang = document.getElementById("language") ? document.getElementById("language").value : 'python';
-        const runPrompts = lang === "python" ? getPythonInputPrompts(code) : [];\n        const stdin = runPrompts.length ? runPrompts.map(() => "").join("\\n") + "\\n" : "";
+        const runPrompts = lang === "python" ? getPythonInputPrompts(code) : [];
+        const stdin = runPrompts.length ? runPrompts.map(() => "").join("\\n") + "\\n" : "";
         const outputElement = isFullscreen ? 
           document.getElementById("fullscreen-output") : 
           document.getElementById("output");
