@@ -5038,16 +5038,33 @@
       }
       
       function initializeLiveOutput() {
-        // Load saved preference
-        const savedPreference = localStorage.getItem("pycoder-live-output");
-        if (savedPreference === "true") {
-          isLiveOutputEnabled = true;
-          toggleLiveOutput(); // This will set the UI state
-          isLiveOutputEnabled = false; // Reset and call again to properly toggle
-          toggleLiveOutput();
+        const toggleButton = document.getElementById("liveOutputToggle");
+        if (!toggleButton) return;
+
+        // Restore the saved preference directly; do not toggle during startup.
+        let savedPreference = null;
+        try {
+          savedPreference = localStorage.getItem("pycoder-live-output");
+        } catch (error) {
+          console.warn("Unable to restore Live Output preference:", error);
         }
-          // Add event listener
-        document.getElementById("liveOutputToggle").addEventListener("click", toggleLiveOutput);
+
+        // Preserve the existing default (enabled) for first-time visitors.
+        isLiveOutputEnabled = savedPreference === null
+          ? true
+          : savedPreference === "true";
+
+        // Reflect the restored state without changing or overwriting it.
+        if (window.updateTheme) {
+          window.updateTheme();
+        }
+
+        toggleButton.addEventListener("click", toggleLiveOutput);
+
+        // Generate the initial output only when the restored preference is ON.
+        if (isLiveOutputEnabled && editor && editor.getValue().trim()) {
+          runLiveOutput();
+        }
       }      // Memory visualization functionality
       function initializeMemoryVisualization() {
         // Load saved preference
