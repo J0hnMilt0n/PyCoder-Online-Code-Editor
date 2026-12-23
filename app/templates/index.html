@@ -5093,18 +5093,30 @@
             const errorText = (liveMode ? "⚡ Live Error: " : "Error: ") + filteredErrorLines.join("\n");
             const markerPattern = /__PYCODER_LIVE_INPUT_(\d+)__/g;
             const rawOutput = data.output || "";
-            const emittedIndexes = new Set(
-              Array.from(rawOutput.matchAll(markerPattern), match => Number(match[1]))
-                .map(match => Number(match[1]))
-            );
-            // The marker printed immediately before input() identifies the
-            // field that actually received the failing value. Any marker not
-            // emitted by the program belongs to an input statement not reached.
+            const emittedMatches = Array.from(rawOutput.matchAll(markerPattern));
+            const emittedIndexes = new Set(emittedMatches.map(match => Number(match[1])));
+
+            // Execution order on failure:
+            // 1) completed prompt/input + output pairs (already in stdout),
+            // 2) the last reached input field (the value that caused failure),
+            // 3) the runtime error,
+            // 4) prompts for input calls that were never reached.
+            const failedMatch = emittedMatches.length
+              ? emittedMatches[emittedMatches.length - 1]
+              : null;
+            const failedMarker = failedMatch ? failedMatch[0] : "";
+            const failedMarkerEnd = failedMatch
+              ? failedMatch.index + failedMarker.length
+              : rawOutput.length;
+            const outputThroughFailedInput = rawOutput.slice(0, failedMarkerEnd);
+            const outputAfterFailedInput = rawOutput.slice(failedMarkerEnd);
+            const outputSeparator = outputThroughFailedInput &&
+              !/[\r\n]$/.test(outputThroughFailedInput) ? "\n" : "";
             const remainingInputMarkers = prepared.prompts
               .map((_, index) => emittedIndexes.has(index) ? "" : "__PYCODER_LIVE_INPUT_" + index + "__")
               .filter(Boolean).join("\n");
-            const outputSeparator = rawOutput && !/[\r\n]$/.test(rawOutput) ? "\n" : "";
-            const combinedOutput = rawOutput +
+            const combinedOutput = outputThroughFailedInput +
+              outputAfterFailedInput +
               outputSeparator +
               errorText +
               (remainingInputMarkers ? "\n" + remainingInputMarkers : "");
