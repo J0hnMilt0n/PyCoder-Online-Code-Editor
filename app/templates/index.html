@@ -4716,7 +4716,7 @@
           const marker = "__PYCODER_LIVE_INPUT_" + index + "__";
           const field = (prompt ? '<span class="live-input-prompt">' + escapeHtml(prompt) + '</span>' : '') +
             '<input class="live-python-input" data-input-index="' + index + '" type="text" autocomplete="off" value="' +
-            escapeHtml(values[index] || "") + '" aria-label="' + escapeHtml(prompt || ("Program input " + (index + 1))) + '" />';
+            escapeHtml(values[index] || "") + '" aria-label="' + escapeHtml(prompt || ("Program input " + (index + 1))) + '" /><br />';
           html = html.split(marker).join(field);
         });
         return html;
@@ -4726,11 +4726,19 @@
         outputElement.querySelectorAll(".live-python-input").forEach(input => {
           input.addEventListener("input", () => {
             liveInputValues[Number(input.dataset.inputIndex)] = input.value;
+            if (!isLiveOutputEnabled) return;
             clearTimeout(liveInputDebounce);
             liveInputDebounce = setTimeout(() => {
               if (isLiveOutputEnabled) runLiveOutput();
-              else runManualInlineRun();
             }, 650);
+          });
+          input.addEventListener("keydown", event => {
+            if (event.key !== "Enter") return;
+            event.preventDefault();
+            liveInputValues[Number(input.dataset.inputIndex)] = input.value;
+            clearTimeout(liveInputDebounce);
+            if (isLiveOutputEnabled) runLiveOutput();
+            else runManualInlineRun();
           });
         });
       }
