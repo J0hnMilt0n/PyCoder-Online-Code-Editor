@@ -11,6 +11,31 @@ import os
 import ast
 import re
 import json
+import glob
+import shutil
+
+
+def resolve_node_binary():
+    """Find Node.js even when the web worker PATH omits the user's NVM directory."""
+    node = shutil.which('node')
+    if node:
+        return node
+
+    candidates = [
+        os.path.expanduser('~/.nvm/alias/default/bin/node'),
+        os.path.expanduser('~/.local/bin/node'),
+        '/usr/local/bin/node',
+        '/usr/bin/node',
+        '/bin/node',
+    ]
+    candidates.extend(sorted(
+        glob.glob(os.path.expanduser('~/.nvm/versions/node/*/bin/node')),
+        reverse=True,
+    ))
+    for candidate in candidates:
+        if os.path.isfile(candidate) and os.access(candidate, os.X_OK):
+            return candidate
+    return None
 
 def index(request):
     return render(request, 'index.html')
@@ -565,9 +590,13 @@ def run_code_with_input(code, lang, stdin):
             f.write(code)
             fname = f.name
         try:
-            result = subprocess.run(['node', fname], capture_output=True, text=True, timeout=5, input=stdin)
-            output = result.stdout
-            error = sanitize_error(result.stderr, lang)
+            node_binary = resolve_node_binary()
+            if not node_binary:
+                error = "Node.js is not visible to the PythonAnywhere web app. Add your Node.js bin directory to the web app PATH or install Node.js for this account."
+            else:
+                result = subprocess.run([node_binary, fname], capture_output=True, text=True, timeout=5, input=stdin)
+                output = result.stdout
+                error = sanitize_error(result.stderr, lang)
         except Exception as e:
             error = str(e)
         finally:
@@ -642,7 +671,10 @@ def check_javascript_syntax(code):
             fname = f.name
         
         # Use node --check to validate syntax without execution
-        result = subprocess.run(['node', '--check', fname], capture_output=True, text=True, timeout=3)
+        node_binary = resolve_node_binary()
+        if not node_binary:
+            return errors
+        result = subprocess.run([node_binary, '--check', fname], capture_output=True, text=True, timeout=3)
         
         if result.returncode != 0 and result.stderr:
             # Parse Node.js syntax error output
