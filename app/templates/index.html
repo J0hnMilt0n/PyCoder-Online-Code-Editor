@@ -4842,10 +4842,19 @@
       function preparePythonLiveCode(code) {
         let index = 0;
         const prompts = [];
-        const addPrompt = (prompt) => { const id = index++; prompts.push(prompt || ""); return id; };
-        let transformed = code.replace(/\binput\s*\(\s*(?:(["'])(.*?)\1\s*)?\)/gs, (call, quote, rawPrompt) => {
+        const defaults = [];
+        const addPrompt = (prompt, defaultValue) => {
+          const id = index++;
+          prompts.push(prompt || "");
+          defaults.push(defaultValue == null ? "" : String(defaultValue));
+          return id;
+        };
+        let transformed = code.replace(/\binput\s*\(\s*(?:(["'])(.*?)\1\s*)?\)/gs, (call, quote, rawPrompt, offset) => {
           const prompt = rawPrompt ? rawPrompt.replace(/\\n/g, "\n").replace(/\\t/g, "\t") : "";
-          return 'input("__PYCODER_LIVE_INPUT_' + addPrompt(prompt) + '__")';
+          const beforeInput = code.slice(0, offset);
+          const defaultValue = /\bint\s*\(\s*$/.test(beforeInput) ? "0" :
+            (/\bfloat\s*\(\s*$/.test(beforeInput) ? "0.0" : "");
+          return 'input("__PYCODER_LIVE_INPUT_' + addPrompt(prompt, defaultValue) + '__")';
         });
         // Keep stdin reads in source order. A readline call consumes one UI field;
         // read(size) is intentionally represented as one line because the UI is line-oriented.
@@ -4862,7 +4871,7 @@
             ' print("__PYCODER_LIVE_INPUT_" + str(n) + "__", end="", flush=True)\n' +
             ' return __pycoder_builtins.input()\n' + transformed;
         }
-        return { code: transformed, prompts };
+        return { code: transformed, prompts, defaults };
       }
 
       function prepareInlineInputCode(code, lang) {
@@ -4933,7 +4942,7 @@
               transformed;
           }
         }
-        return { code: transformed, prompts };
+        return { code: transformed, prompts, defaults: prompts.map(() => "") };
       }
 
       function renderLiveOutputText(outputText, prompts, values) {
@@ -4974,20 +4983,13 @@
         const lang = document.getElementById("language").value;
         if (!code.trim()) { outputElement.textContent = "No code to run."; return; }
         const prepared = prepareInlineInputCode(code, lang);
-        liveInputValues = Array.from({ length: prepared.prompts.length }, (_, i) => liveInputValues[i] || "");
+        liveInputValues = Array.from({ length: prepared.prompts.length }, (_, i) => {
+          const existing = liveInputValues[i];
+          return existing == null || String(existing).trim() === ""
+            ? ((prepared.defaults && prepared.defaults[i]) || "")
+            : String(existing);
+        });
         const values = liveInputValues.slice();
-
-        // Do not execute input()-based programs with empty stdin. Show the
-        // interactive fields first; execution starts once every field has a value.
-        if (prepared.prompts.length && values.some(value => !String(value).trim())) {
-          const placeholders = prepared.prompts.map((_, index) =>
-            "__PYCODER_LIVE_INPUT_" + index + "__").join("\n");
-          outputElement.classList.remove("live-output-active");
-          outputElement.innerHTML = (liveMode ? '<span class="live-output-text">⚡ Live Output:</span>\n' : '') +
-            renderLiveOutputText(placeholders, prepared.prompts, values);
-          bindLiveInputFields(outputElement);
-          return;
-        }
 
         const stdin = prepared.prompts.length ? values.join("\n") + "\n" :
           (liveMode ? "" : (document.getElementById("stdinInput") ? document.getElementById("stdinInput").value : ""));
