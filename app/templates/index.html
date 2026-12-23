@@ -5422,8 +5422,10 @@
         localStorage.setItem("pycoder-theme", newTheme);
       });
       
-      document.getElementById("runCode").addEventListener("click", runManualInlineRun);\n\n      // Function to extract variables from user code
-      function extractVariablesFromCode(code, language) {
+      document.getElementById("runCode").addEventListener("click", runManualInlineRun);
+
+      // Function to extract variables from user code
+      function extractVariablesFromCode(code, language) {tVariablesFromCode(code, language) {
         if (!code || code.trim() === '') {
           return {
             stack: ['No variables found'],
