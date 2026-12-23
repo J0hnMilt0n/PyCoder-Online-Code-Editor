@@ -5110,7 +5110,8 @@
               renderLiveOutputText(data.output || "No output.", prepared.prompts, displayValues);
             bindLiveInputFields(outputElement);
           }
-          if (!isFullscreen || liveMode) updateMemoryVisualization(generateMockMemoryData(lang, code.length));
+          // Fullscreen replaces the memory visualization DOM, so only update it in normal mode.
+          if (!isFullscreen) updateMemoryVisualization(generateMockMemoryData(lang, code.length));
           updateVariableDisplays(currentEditor, lang);
         }).catch(err => {
           if (sequence === liveRunSequence) {
