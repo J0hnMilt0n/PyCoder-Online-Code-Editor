@@ -4693,9 +4693,13 @@
           };
         }
         const sequence = ++liveRunSequence;
-        // Keep existing inline fields mounted while the request is running.
-        // Replacing outputElement.textContent here discarded the inputs and
-        // made the first blank-input error impossible to recover from.
+        // Render input controls immediately. Learners can type even while the
+        // execution request is still in flight or the backend returns an error.
+        if (prompts.length) {
+          renderLiveOutput(outputElement, "", prompts);
+        } else {
+          outputElement.textContent = "⚡ Running...";
+        }
         outputElement.classList.add("live-output-active");
 
         fetch("/run_code/", {
@@ -4706,7 +4710,20 @@
           },
           body: JSON.stringify({ code, lang, stdin }),
         })
-        .then(response => response.json())
+        .then(async response => {
+          const raw = await response.text();
+          let data;
+          try {
+            data = JSON.parse(raw);
+          } catch (_) {
+            const preview = raw.replace(/\\s+/g, " ").slice(0, 240);
+            throw new Error("Execution service returned an invalid response (HTTP " + response.status + "). " + preview);
+          }
+          if (!response.ok && !data.error) {
+            data.error = "Execution request failed (HTTP " + response.status + ").";
+          }
+          return data;
+        })
         .then(data => {
           if (sequence !== liveRunSequence || !isLiveOutputEnabled) return;
           outputElement.classList.remove("live-output-active");
