@@ -5005,13 +5005,16 @@
         const lang = document.getElementById("language").value;
         if (!code.trim()) { outputElement.textContent = "No code to run."; return; }
         const prepared = prepareInlineInputCode(code, lang);
-        liveInputValues = Array.from({ length: prepared.prompts.length }, (_, i) => {
+        // Keep UI values separate from execution defaults: fields stay empty
+        // until the learner types, while the program still receives typed defaults.
+        const displayValues = Array.from({ length: prepared.prompts.length }, (_, i) => {
           const existing = liveInputValues[i];
-          return existing == null || String(existing).trim() === ""
-            ? ((prepared.defaults && prepared.defaults[i]) || "")
-            : String(existing);
+          return existing == null ? "" : String(existing);
         });
-        const values = liveInputValues.slice();
+        liveInputValues = displayValues.slice();
+        const values = displayValues.map((value, i) =>
+          value.trim() === "" ? ((prepared.defaults && prepared.defaults[i]) || "") : value
+        );
 
         const stdin = prepared.prompts.length ? values.join("\n") + "\n" :
           (liveMode ? "" : (document.getElementById("stdinInput") ? document.getElementById("stdinInput").value : ""));
@@ -5032,12 +5035,12 @@
             outputElement.innerHTML = renderLiveOutputText(
               errorText + (inputMarkers ? "\n\n" + inputMarkers : ""),
               prepared.prompts,
-              values
+              displayValues
             );
             bindLiveInputFields(outputElement);
           } else {
             outputElement.innerHTML = (liveMode ? '<span class="live-output-text">⚡ Live Output:</span>\n' : '') +
-              renderLiveOutputText(data.output || "No output.", prepared.prompts, values);
+              renderLiveOutputText(data.output || "No output.", prepared.prompts, displayValues);
             bindLiveInputFields(outputElement);
           }
           if (!isFullscreen || liveMode) updateMemoryVisualization(generateMockMemoryData(lang, code.length));
@@ -5050,7 +5053,7 @@
             outputElement.innerHTML = renderLiveOutputText(
               "Error: " + err + (inputMarkers ? "\n\n" + inputMarkers : ""),
               prepared.prompts,
-              values
+              displayValues
             );
             bindLiveInputFields(outputElement);
           }
