@@ -4682,11 +4682,11 @@
           transformed = transformed.replace(/\b([A-Za-z_$][\w$]*)\s*\.\s*(next(?:Line|Int|Long|Double|Float|Boolean|Short|Byte)?\s*\(\s*\))/g,
             (call, scanner, read) => {
               const id = addPrompt();
-              return '(__pycoderMark(' + id + '), ' + scanner + '.' + read + ')';
+              return '__pycoderRead(' + id + ', () -> ' + scanner + '.' + read + ')';
             });
           if (prompts.length) {
             transformed = transformed.replace(/\bpublic\s+static\s+void\s+main\s*\(/,
-              'static void __pycoderMark(int n) { System.out.print("__PYCODER_LIVE_INPUT_" + n + "__"); }\npublic static void main(');
+              'static <T> T __pycoderRead(int n, java.util.function.Supplier<T> read) { System.out.print("__PYCODER_LIVE_INPUT_" + n + "__"); return read.get(); }\npublic static void main(');
           }
         } else if (lang === "c") {
           transformed = transformed.replace(/\bscanf\s*\(([^;]*?)\)\s*;/gs, (call, args) => {
@@ -4696,7 +4696,7 @@
         } else if (lang === "cpp") {
           transformed = transformed.replace(/\bcin\s*>>\s*([^;]+);/g, (call, targets) => targets.split(/\s*>>\s*/).map(target => {
             const id = addPrompt();
-            return 'cout << "__PYCODER_LIVE_INPUT_' + id + '__"; cin >> ' + target.trim() + ';';
+            return 'std::cout << "__PYCODER_LIVE_INPUT_' + id + '__"; cin >> ' + target.trim() + ';';
           }).join("\n"));
         } else if (lang === "javascript") {
           transformed = transformed.replace(/\bprompt\s*\(\s*(?:(["'])(.*?)\1\s*)?\)/gs, (call, quote, prompt) => {
