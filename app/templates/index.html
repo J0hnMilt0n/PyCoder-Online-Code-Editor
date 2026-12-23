@@ -1885,15 +1885,7 @@
         </button>
       </div>
     </div>
-    <div class="mb-4 flex items-start whitespace-nowrap hide-in-fullscreen">        <label for="stdinInput" id="inputLabel" class="font-bold text-gray-200 mr-3 mt-2"
-            >Input :</label
-        >
-        <textarea
-            id="stdinInput"
-            class="bg-[#23272e] text-white rounded-md px-3 py-2 focus:outline-none ring-1 focus:ring-2 focus:ring-[#00b7ff] shadow-sm w-full resize-y min-h-[10px] max-h-10"
-            placeholder=""
-        ></textarea>
-    </div>    <div
+        <div
         id="editor"
         class="rounded-lg border border-[#222] bg-[#23272e]"
         style="height: 150px"
@@ -4590,58 +4582,105 @@
 
 
       // Live output functionality
+      // Python live input preview: edits rerun the program with current values.
+      let liveInputValues = [];
+      let liveInputSignature = "";
+      let liveRunSequence = 0;
+      let liveRunTimer = null;
+
+      function getPythonInputPrompts(code) {
+        const prompts = [];
+        const pattern = /\\binput\\s*\\(\\s*(?:(["'])(.*?)\\1\\s*)?\\)/gs;
+        let match;
+        while ((match = pattern.exec(code)) !== null) prompts.push(match[2] || "");
+        return prompts;
+      }
+
+      function renderLiveOutput(outputElement, outputText, prompts) {
+        outputElement.replaceChildren();
+        const heading = document.createElement("span");
+        heading.className = "live-output-text";
+        heading.textContent = "⚡ Live Output:";
+        outputElement.appendChild(heading);
+        outputElement.appendChild(document.createTextNode("\\n"));
+        let cursor = 0;
+
+        prompts.forEach((prompt, index) => {
+          const position = prompt ? outputText.indexOf(prompt, cursor) : -1;
+          if (position >= cursor) {
+            outputElement.appendChild(document.createTextNode(outputText.slice(cursor, position)));
+            outputElement.appendChild(document.createTextNode(prompt));
+            cursor = position + prompt.length;
+          } else if (!prompt) {
+            const label = document.createElement("span");
+            label.textContent = "Input " + (index + 1) + ": ";
+            outputElement.appendChild(label);
+          } else {
+            outputElement.appendChild(document.createTextNode(outputText.slice(cursor) + prompt));
+            cursor = outputText.length;
+          }
+
+          const field = document.createElement("input");
+          field.type = "text";
+          field.value = liveInputValues[index] || "";
+          field.placeholder = "Type here...";
+          field.setAttribute("aria-label", prompt || ("Input " + (index + 1)));
+          field.className = "inline-block align-middle w-36 max-w-full mx-1 px-2 py-1 rounded border border-sky-500 bg-white text-gray-900 focus:outline-none focus:ring-2 focus:ring-sky-400";
+          field.addEventListener("input", () => {
+            liveInputValues[index] = field.value;
+            clearTimeout(liveRunTimer);
+            liveRunTimer = setTimeout(runLiveOutput, 350);
+          });
+          outputElement.appendChild(field);
+        });
+
+        if (cursor < outputText.length) outputElement.appendChild(document.createTextNode(outputText.slice(cursor)));
+        if (!prompts.length) outputElement.appendChild(document.createTextNode(outputText || "No output."));
+      }
+
       function runLiveOutput() {
         const code = editor.getValue();
         const lang = document.getElementById("language").value;
-        const stdin = document.getElementById("stdinInput").value;
-        
-        if (!code.trim() || !isLiveOutputEnabled) {
-          return;
+        if (!code.trim() || !isLiveOutputEnabled) return;
+
+        const prompts = lang === "python" ? getPythonInputPrompts(code) : [];
+        const signature = lang + "|" + prompts.length + "|" + prompts.join("\\u0001");
+        if (signature !== liveInputSignature) {
+          liveInputValues = prompts.map(() => "");
+          liveInputSignature = signature;
         }
-        
-        // Only run live output for simple code without input() calls for Python
-        if (lang === 'python' && code.includes('input(')) {
-          return;
-        }
-          // Add live output indicator
+        const stdin = prompts.length ? liveInputValues.map(value => value || "").join("\\n") + "\\n" : "";
         const outputElement = document.getElementById("output");
-        const originalContent = outputElement.textContent;
+        if (!outputElement) return;
+        const sequence = ++liveRunSequence;
         outputElement.classList.add("live-output-active");
-        outputElement.innerHTML = '<span class="live-output-text">⚡ Live running...</span>';
-        
+        outputElement.textContent = "⚡ Live running...";
+
         fetch("/run_code/", {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
             "X-CSRFToken": (document.cookie.match(/csrftoken=([^;]+)/) || [])[1] || "",
           },
-          body: JSON.stringify({ code: code, lang: lang, stdin: stdin }),
+          body: JSON.stringify({ code, lang, stdin }),
         })
-        .then((response) => response.json())        .then((data) => {
-          if (isLiveOutputEnabled) { // Only update if still enabled
-            outputElement.classList.remove("live-output-active");
-            if (data.error) {
-              outputElement.innerHTML = '<span class="live-output-text">⚡ Live Error:</span>\n' + escapeHtml(data.error);
-            } else {
-              outputElement.innerHTML = '<span class="live-output-text">⚡ Live Output:</span>\n' + escapeHtml(data.output || "No output.");
-            }
-              // Update memory visualization for live output
-            const language = document.getElementById("language").value;
-            const codeLength = editor.getValue().length;
-            const memoryData = generateMockMemoryData(language, codeLength);
-            updateMemoryVisualization(memoryData);
-            
-            // Update variable displays
-            updateVariableDisplays();
-          }
-        }).catch((err) => {
-          if (isLiveOutputEnabled) {
-            outputElement.classList.remove("live-output-active");
-            outputElement.innerHTML = '<span class="live-output-text">⚡ Live Error:</span> ' + escapeHtml(String(err));
-          }
+        .then(response => response.json())
+        .then(data => {
+          if (sequence !== liveRunSequence || !isLiveOutputEnabled) return;
+          outputElement.classList.remove("live-output-active");
+          if (data.error) outputElement.textContent = "⚡ Live Error:\\n" + data.error;
+          else if (lang === "python" && prompts.length) renderLiveOutput(outputElement, data.output || "", prompts);
+          else outputElement.textContent = "⚡ Live Output:\\n" + (data.output || "No output.");
+          updateMemoryVisualization(generateMockMemoryData(lang, code.length));
+          updateVariableDisplays();
+        })
+        .catch(err => {
+          if (sequence !== liveRunSequence || !isLiveOutputEnabled) return;
+          outputElement.classList.remove("live-output-active");
+          outputElement.textContent = "⚡ Live Error: " + String(err);
         });
       }
-      
+
       // Helper function to escape HTML special characters
       function escapeHtml(text) {
         const div = document.createElement('div');
@@ -5158,7 +5197,7 @@
           title.className = "text-3xl font-bold mb-2 text-blue-600";
           subtitle.className = "text-gray-600 mb-6";
           languageLabel.className = "font-bold text-gray-700 mr-3 flex items-center";
-          inputLabel.className = "font-bold text-gray-700 mr-3 mt-2";
+          if (inputLabel) inputLabel.className = "font-bold text-gray-700 mr-3 mt-2";
           outputLabel.className = "font-semibold text-gray-900 mb-2";
           if (memoryLabel) memoryLabel.className = "font-semibold text-gray-900 mb-2 flex items-center";
           editorContainer.className = "rounded-lg border border-gray-300 bg-white";
@@ -5235,7 +5274,7 @@
         const currentEditor = isFullscreen ? fullscreenEditor : editor;
         const code = currentEditor ? currentEditor.getValue() : '';
         const lang = document.getElementById("language") ? document.getElementById("language").value : 'python';
-        const stdin = document.getElementById("stdinInput") ? document.getElementById("stdinInput").value : '';
+        const runPrompts = lang === "python" ? getPythonInputPrompts(code) : [];\n        const stdin = runPrompts.length ? runPrompts.map(() => "").join("\\n") + "\\n" : "";
         const outputElement = isFullscreen ? 
           document.getElementById("fullscreen-output") : 
           document.getElementById("output");
