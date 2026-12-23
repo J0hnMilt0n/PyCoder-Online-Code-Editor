@@ -5049,10 +5049,13 @@
           console.warn("Unable to restore Live Output preference:", error);
         }
 
-        // Preserve the existing default (enabled) for first-time visitors.
-        isLiveOutputEnabled = savedPreference === null
+        // The LMS has no manual Run button, so always restore Live Output
+        // as enabled there. Direct PythonAnywhere visits retain the user's choice.
+        const isLmsEmbed = new URLSearchParams(window.location.search)
+          .get("__pycoder_embed") === "1";
+        isLiveOutputEnabled = isLmsEmbed
           ? true
-          : savedPreference === "true";
+          : (savedPreference === null ? true : savedPreference === "true");
 
         // Reflect the restored state without changing or overwriting it.
         if (window.updateTheme) {
