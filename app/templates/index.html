@@ -5063,19 +5063,10 @@
 
         toggleButton.addEventListener("click", toggleLiveOutput);
 
-        // Run restored code after the editor and its change handlers are ready.
+        // The Monaco editor and its change handlers are already initialized here.
+        // Run immediately so restoring Live Output adds no startup delay.
         if (isLiveOutputEnabled && editor && editor.getValue().trim()) {
-          const initialCode = editor.getValue();
-          window.setTimeout(() => {
-            if (
-              isLiveOutputEnabled &&
-              editor &&
-              editor.getValue() === initialCode &&
-              editor.getValue().trim()
-            ) {
-              runLiveOutput();
-            }
-          }, 300);
+          runLiveOutput();
         }
       }      // Memory visualization functionality
       function initializeMemoryVisualization() {
