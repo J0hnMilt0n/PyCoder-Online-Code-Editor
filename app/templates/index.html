@@ -4976,6 +4976,19 @@
         const prepared = prepareInlineInputCode(code, lang);
         liveInputValues = Array.from({ length: prepared.prompts.length }, (_, i) => liveInputValues[i] || "");
         const values = liveInputValues.slice();
+
+        // Do not execute input()-based programs with empty stdin. Show the
+        // interactive fields first; execution starts once every field has a value.
+        if (prepared.prompts.length && values.some(value => !String(value).trim())) {
+          const placeholders = prepared.prompts.map((_, index) =>
+            "__PYCODER_LIVE_INPUT_" + index + "__").join("\n");
+          outputElement.classList.remove("live-output-active");
+          outputElement.innerHTML = (liveMode ? '<span class="live-output-text">⚡ Live Output:</span>\n' : '') +
+            renderLiveOutputText(placeholders, prepared.prompts, values);
+          bindLiveInputFields(outputElement);
+          return;
+        }
+
         const stdin = prepared.prompts.length ? values.join("\n") + "\n" :
           (liveMode ? "" : (document.getElementById("stdinInput") ? document.getElementById("stdinInput").value : ""));
         const sequence = ++liveRunSequence;
