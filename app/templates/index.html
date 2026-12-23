@@ -5064,10 +5064,19 @@
           outputElement.classList.remove("live-output-active");
           if (data.error) {
             const errorText = (liveMode ? "⚡ Live Error: " : "Error: ") + data.error;
+            const markerPattern = /__PYCODER_LIVE_INPUT_\d+__/g;
             const inputMarkers = prepared.prompts.map((_, index) =>
               "__PYCODER_LIVE_INPUT_" + index + "__").join("\n");
+            // Keep stdout produced before the exception, but move generated
+            // input placeholders to one location immediately after the traceback.
+            const outputBeforeError = (data.output || "").replace(markerPattern, "").trimEnd();
+            const combinedOutput = [
+              outputBeforeError,
+              errorText,
+              inputMarkers
+            ].filter(Boolean).join("\n");
             outputElement.innerHTML = renderLiveOutputText(
-              errorText + (inputMarkers ? "\n\n" + inputMarkers : ""),
+              combinedOutput,
               prepared.prompts,
               displayValues
             );
