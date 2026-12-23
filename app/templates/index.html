@@ -5104,13 +5104,14 @@
               Array.from(rawOutput.matchAll(markerPattern), match => Number(match[1]))
             );
             const missingMarkers = prepared.prompts
-              .map((_, index) => emittedIndexes.has(index) ? "" : "__PYCODER_LIVE_INPUT_" + index + "__")
+              .map((_, index) => emittedIndexes.has(index) || errorMarkerIndexes.has(index) ? "" : "__PYCODER_LIVE_INPUT_" + index + "__")
               .filter(Boolean).join("\n");
             const outputSeparator = rawOutput && !/[\r\n]$/.test(rawOutput) ? "\n" : "";
             const combinedOutput = rawOutput +
               outputSeparator +
-              errorText +
-              (missingMarkers ? "\n" + missingMarkers : "");
+              errorText;
+              // +
+              // (missingMarkers ? "\n" + missingMarkers : "");
             outputElement.innerHTML = renderLiveOutputText(
               combinedOutput,
               prepared.prompts,
