@@ -5014,7 +5014,11 @@
             if (!isLiveOutputEnabled) return;
             clearTimeout(liveInputDebounce);
             liveInputDebounce = setTimeout(() => {
-              if (isLiveOutputEnabled) runLiveOutput();
+              if (!isLiveOutputEnabled) return;
+              // Fullscreen has its own Monaco instance and output element.
+              // Never route fullscreen input edits through the normal editor.
+              if (isFullscreen) runManualInlineRun();
+              else runLiveOutput();
             }, 650);
           });
           input.addEventListener("keydown", event => {
@@ -5025,8 +5029,9 @@
             const currentLanguage = document.getElementById("language").value;
             saveLiveInputValues(currentLanguage, currentCode, liveInputValues);
             clearTimeout(liveInputDebounce);
-            if (isLiveOutputEnabled) runLiveOutput();
-            else runManualInlineRun();
+            // Fullscreen input fields always rerun the fullscreen editor/output.
+            if (isFullscreen || !isLiveOutputEnabled) runManualInlineRun();
+            else runLiveOutput();
           });
         });
       }
