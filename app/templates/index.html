@@ -4659,20 +4659,35 @@
         return prompts;
       }
 
-      function renderLiveInputFields(prompts, values) {
-        if (!prompts.length) return "";
-        return '<div class="live-input-list">' +
-          prompts.map((prompt, index) =>
-            '<label class="live-input-row">' +
-              (prompt ? '<span class="live-input-prompt">' + escapeHtml(prompt) + '</span>' : '') +
-              '<input class="live-python-input" data-input-index="' + index + '" type="text" autocomplete="off" ' +
-                'value="' + escapeHtml(values[index] || "") + '" aria-label="' + escapeHtml(prompt || ('Python input ' + (index + 1))) + '" />' +
-            '</label>'
-          ).join("") +
-        '</div>';
+      function preparePythonLiveCode(code) {
+        let inputIndex = 0;
+        const prompts = [];
+        const transformedCode = code.replace(/\binput\s*\(\s*(?:(["'])(.*?)\1\s*)?\)/gs, (call, quote, rawPrompt) => {
+          const prompt = rawPrompt
+            ? rawPrompt.replace(/\\n/g, "\n").replace(/\\t/g, "\t").replace(/\\'/g, "'").replace(/\\"/g, '"')
+            : "";
+          const index = inputIndex++;
+          prompts.push(prompt);
+          return 'input("__PYCODER_LIVE_INPUT_' + index + '__")';
+        });
+        return { code: transformedCode, prompts };
       }
 
-      function bindLiveInputFields(outputElement, prompts) {
+      function renderLiveOutputText(outputText, prompts, values) {
+        let html = escapeHtml(outputText || "No output.");
+        prompts.forEach((prompt, index) => {
+          const marker = "__PYCODER_LIVE_INPUT_" + index + "__";
+          const field =
+            (prompt ? '<span class="live-input-prompt">' + escapeHtml(prompt) + '</span>' : '') +
+            '<input class="live-python-input" data-input-index="' + index + '" type="text" autocomplete="off" ' +
+              'value="' + escapeHtml(values[index] || "") + '" aria-label="' +
+              escapeHtml(prompt || ("Python input " + (index + 1))) + '" />';
+          html = html.split(marker).join(field);
+        });
+        return html;
+      }
+
+      function bindLiveInputFields(outputElement) {
         outputElement.querySelectorAll(".live-python-input").forEach((input) => {
           input.addEventListener("input", () => {
             const index = Number(input.dataset.inputIndex);
@@ -4689,7 +4704,10 @@
         const outputElement = document.getElementById("output");
         if (!code.trim() || !isLiveOutputEnabled) return;
 
-        const prompts = lang === "python" ? getPythonInputPrompts(code) : [];
+        const prepared = lang === "python"
+          ? preparePythonLiveCode(code)
+          : { code, prompts: [] };
+        const prompts = prepared.prompts;
         if (liveInputValues.length !== prompts.length) {
           liveInputValues = Array.from({ length: prompts.length }, (_, index) => liveInputValues[index] || "");
         }
@@ -4698,9 +4716,7 @@
         const stdin = prompts.length ? values.join("\n") + "\n" : "";
 
         outputElement.classList.add("live-output-active");
-        outputElement.innerHTML = renderLiveInputFields(prompts, values) +
-          '<span class="live-output-text">⚡ Live running...</span>';
-        bindLiveInputFields(outputElement, prompts);
+        outputElement.innerHTML = '<span class="live-output-text">⚡ Live running...</span>';
 
         fetch("/run_code/", {
           method: "POST",
@@ -4708,7 +4724,7 @@
             "Content-Type": "application/json",
             "X-CSRFToken": (document.cookie.match(/csrftoken=([^;]+)/) || [])[1] || "",
           },
-          body: JSON.stringify({ code: code, lang: lang, stdin: stdin }),
+          body: JSON.stringify({ code: prepared.code, lang: lang, stdin: stdin }),
         })
         .then((response) => response.json())
         .then((data) => {
@@ -4716,10 +4732,10 @@
           outputElement.classList.remove("live-output-active");
           const result = data.error
             ? '<span class="live-output-text">⚡ Live Error:</span>\n' + escapeHtml(data.error)
-            : '<span class="live-output-text">⚡ Live Output:</span>\n' + escapeHtml(data.output || "No output.");
-          outputElement.innerHTML = renderLiveInputFields(prompts, values) +
-            '<div class="live-output-result">' + result + '</div>';
-          bindLiveInputFields(outputElement, prompts);
+            : '<span class="live-output-text">⚡ Live Output:</span>\n' +
+                renderLiveOutputText(data.output || "No output.", prompts, values);
+          outputElement.innerHTML = result;
+          bindLiveInputFields(outputElement);
           const memoryData = generateMockMemoryData(lang, code.length);
           updateMemoryVisualization(memoryData);
           updateVariableDisplays();
@@ -4727,9 +4743,7 @@
         .catch((err) => {
           if (sequence !== liveRunSequence || !isLiveOutputEnabled) return;
           outputElement.classList.remove("live-output-active");
-          outputElement.innerHTML = renderLiveInputFields(prompts, values) +
-            '<span class="live-output-text">⚡ Live Error:</span> ' + escapeHtml(String(err));
-          bindLiveInputFields(outputElement, prompts);
+          outputElement.innerHTML = '<span class="live-output-text">⚡ Live Error:</span> ' + escapeHtml(String(err));
         });
       }
 
