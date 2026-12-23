@@ -5044,7 +5044,7 @@
             // Typing only triggers automatic execution when Live Mode is enabled.
             // In fullscreen with Live Mode off, wait for Enter before rerunning.
             if (isLiveOutputEnabled) {
-              liveInputDebounce = setTimeout(rerunCurrentView, 650);
+              liveInputDebounce = setTimeout(rerunCurrentView, 1300);
             }
           });
           input.addEventListener("keydown", event => {
