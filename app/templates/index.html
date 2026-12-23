@@ -5079,8 +5079,19 @@
             let skipCaret = false;
             for (const line of cleanedErrorLines) {
               const trimmed = line.trim();
-              if (inputSourceLines.has(trimmed)) { skipCaret = true; continue; }
-              if (skipCaret && /^[\^~\s]+$/.test(trimmed)) { skipCaret = false; continue; }
+              // Tracebacks refer to the transformed program, not the learner's
+              // original source. The injected marker/print expression can
+              // contain the prompt text and must not be displayed as output.
+              const isInjectedInputSource = /__PYCODER_LIVE_INPUT_/.test(line) ||
+                /__pycoder_(?:stdin|read|prompt)/i.test(line);
+              if (inputSourceLines.has(trimmed) || isInjectedInputSource) {
+                skipCaret = true;
+                continue;
+              }
+              if (skipCaret && /^[\^~\s]+$/.test(trimmed)) {
+                skipCaret = false;
+                continue;
+              }
               skipCaret = false;
               filteredErrorLines.push(line);
             }
