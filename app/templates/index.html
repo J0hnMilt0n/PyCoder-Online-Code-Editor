@@ -6,10 +6,18 @@
       (function() {
         try {
           var theme = localStorage.getItem('pycoder-theme');
+            // If no theme has been saved, use light mode
+            if (!theme) {
+                theme = 'light';
+                localStorage.setItem('pycoder-theme', 'light');
+            }
           if (theme === 'light') {
             document.documentElement.classList.add('light');
           }
-        } catch(e) {}
+        } catch(e) {
+            // Fallback: light mode
+            document.documentElement.classList.add('light');
+        }
       })();
     </script>
     <meta charset="UTF-8" />
@@ -4360,7 +4368,7 @@
       });// Syntax error highlighting functionality
       let syntaxCheckTimeout;
       let liveOutputTimeout;
-      let isLiveOutputEnabled = false;
+      let isLiveOutputEnabled = true;
       
       function initializeSyntaxErrorHighlighting() {
         // Listen for content changes in the editor
