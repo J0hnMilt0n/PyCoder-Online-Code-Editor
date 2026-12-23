@@ -5097,21 +5097,31 @@
             }
             const errorText = (liveMode ? "⚡ Live Error: " : "Error: ") + filteredErrorLines.join("\n");
             const markerPattern = /__PYCODER_LIVE_INPUT_(\d+)__/g;
-            const rawOutput = data.output || "";
-            // Input prompts are emitted by Python's input() into stdout as
-            // marker tokens. Keep them in place so output between successive
-            // inputs (for example, "Your age is 8") is not lost.
+            let rawOutput = data.output || "";
+            // Keep successful input markers in their original execution order,
+            // but move the final (failed) input field below the error so the
+            // learner can correct it directly beside the error message.
+            const failedInputIndex = prepared.prompts.length - 1;
+            const failedInputMarker = failedInputIndex >= 0
+              ? "__PYCODER_LIVE_INPUT_" + failedInputIndex + "__"
+              : "";
+            if (failedInputMarker) {
+              rawOutput = rawOutput.split(failedInputMarker).join("");
+            }
             const emittedIndexes = new Set(
               Array.from(rawOutput.matchAll(markerPattern), match => Number(match[1]))
             );
-            const missingMarkers = prepared.prompts
-              .map((_, index) => emittedIndexes.has(index) ? "" : "__PYCODER_LIVE_INPUT_" + index + "__")
+            const remainingMarkers = prepared.prompts
+              .map((_, index) => emittedIndexes.has(index) || index === failedInputIndex
+                ? "" : "__PYCODER_LIVE_INPUT_" + index + "__")
               .filter(Boolean).join("\n");
             const outputSeparator = rawOutput && !/[\r\n]$/.test(rawOutput) ? "\n" : "";
+            const trailingInputMarkers = [remainingMarkers, failedInputMarker]
+              .filter(Boolean).join("\n");
             const combinedOutput = rawOutput +
               outputSeparator +
               errorText +
-              (missingMarkers ? "\n" + missingMarkers : "");
+              (trailingInputMarkers ? "\n" + trailingInputMarkers : "");
             outputElement.innerHTML = renderLiveOutputText(
               combinedOutput,
               prepared.prompts,
