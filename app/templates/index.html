@@ -5010,7 +5010,9 @@
             const activeEditor = isFullscreen ? fullscreenEditor : editor;
             return {
               code: activeEditor ? activeEditor.getValue() : "",
-              language: document.getElementById("language").value
+              language: (isFullscreen && activeEditor && activeEditor.getModel
+                ? activeEditor.getModel().getLanguageId()
+                : ((document.getElementById("language") || {}).value || "python"))
             };
           };
           const persistInputValues = () => {
@@ -5045,7 +5047,11 @@
 
       function executeInlineRun(currentEditor, outputElement, liveMode) {
         const code = currentEditor ? currentEditor.getValue() : "";
-        const lang = document.getElementById("language").value;
+        const languageSelect = document.getElementById("language");
+        const editorModel = currentEditor && currentEditor.getModel ? currentEditor.getModel() : null;
+        const lang = isFullscreen && editorModel
+          ? editorModel.getLanguageId()
+          : (languageSelect ? languageSelect.value : (editorModel ? editorModel.getLanguageId() : "python"));
         if (!code.trim()) { outputElement.textContent = "No code to run."; return; }
         const prepared = prepareInlineInputCode(code, lang);
         // Restore only learner-entered values for this exact language and code.
