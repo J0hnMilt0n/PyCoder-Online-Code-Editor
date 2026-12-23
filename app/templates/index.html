@@ -6498,6 +6498,12 @@
                 }
               });
 
+              // Execute the existing code immediately on entering fullscreen.
+              // This is the first run; subsequent edits use the Live Output debounce.
+              if (currentCode.trim()) {
+                runManualInlineRun();
+              }
+
               // Adjust panels now that DOM & styles are ready
               setTimeout(() => {
                 adjustFullscreenPanels();
