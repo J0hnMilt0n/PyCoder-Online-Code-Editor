@@ -6464,33 +6464,10 @@
             
             if (runBtn) {
               runBtn.addEventListener("click", function() {
-                // Get code from fullscreen editor
-                const code = fullscreenEditor ? fullscreenEditor.getValue() : '';
-                const outputElement = document.getElementById("fullscreen-output");
-                
-                if (!outputElement) return;
-                
-                outputElement.textContent = "Running...";
-                
-                fetch("/run_code/", {
-                  method: "POST",
-                  headers: {
-                    "Content-Type": "application/json",
-                    "X-CSRFToken": (document.cookie.match(/csrftoken=([^;]+)/) || [])[1] || "",
-                  },
-                  body: JSON.stringify({ code: code, lang: currentLanguage, stdin: '' }),
-                })
-                .then((response) => response.json())
-                .then((data) => {
-                  if (data.error) {
-                    outputElement.textContent = "Error: " + data.error;
-                  } else {
-                    outputElement.textContent = data.output || data.error || "No output.";
-                  }
-                })
-                .catch((err) => {
-                  outputElement.textContent = "Error: " + err;
-                });
+                // Use the same inline-input adapter as the normal editor.
+                // This supplies typed defaults, renders editable input fields,
+                // and preserves those values across reruns and refreshes.
+                runManualInlineRun();
               });
             }
           }, 100);
