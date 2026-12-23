@@ -5085,10 +5085,9 @@
             // Tracebacks can echo transformed source lines containing input markers.
             // Strip those marker tokens from the error text so they do not render
             // duplicate editable fields; the real fields are rendered from stdout.
-            const cleanError = (data.error || "").replace(/__PYCODER_LIVE_INPUT_\d+__/g, "");
-            const errorText = (liveMode ? "⚡ Live Error: " : "Error: ") + cleanError;
+            const errorText = (liveMode ? "⚡ Live Error: " : "Error: ") + (data.error || "");
             const markerPattern = /__PYCODER_LIVE_INPUT_(\d+)__/g;
-            const rawOutput = data.output || "";
+            const rawOutput = (data.output || "").replace(/__PYCODER_LIVE_INPUT_\d+__/g, "");
             // Input prompts are emitted by Python's input() into stdout as
             // marker tokens. Keep them in place so output between successive
             // inputs (for example, "Your age is 8") is not lost.
