@@ -5066,10 +5066,15 @@
               "__PYCODER_LIVE_INPUT_" + index + "__").join("\n");
             // subprocess stdout is returned separately even when stderr contains
             // a runtime error. Keep successful output before showing the error.
-            const outputBeforeError = (data.output || "").trimEnd();
+            // Input markers may already be present in stdout because the
+            // transformed program prints them immediately before reading input.
+            // Strip those copies and append one marker per field after the error.
+            const markerPattern = /__PYCODER_LIVE_INPUT_\d+__/g;
+            const outputBeforeError = (data.output || "").replace(markerPattern, "").trimEnd();
+            const cleanErrorText = errorText.replace(markerPattern, "");
             const combinedOutput = [
               outputBeforeError,
-              errorText,
+              cleanErrorText,
               inputMarkers
             ].filter(Boolean).join("\n\n");
             outputElement.innerHTML = renderLiveOutputText(
