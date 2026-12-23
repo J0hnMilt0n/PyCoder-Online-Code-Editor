@@ -5064,19 +5064,22 @@
           outputElement.classList.remove("live-output-active");
           if (data.error) {
             const errorText = (liveMode ? "⚡ Live Error: " : "Error: ") + data.error;
-            const markerPattern = /__PYCODER_LIVE_INPUT_\d+__/g;
-            const inputMarkers = prepared.prompts.map((_, index) =>
-              "__PYCODER_LIVE_INPUT_" + index + "__").join("\n");
-            // Keep stdout produced before the exception, but move generated
-            // input placeholders to one location immediately after the traceback.
-            const outputBeforeError = (data.output || "").replace(markerPattern, "");
-            // Preserve all stdout exactly as returned, including its trailing
-            // newlines and spacing; append the traceback rather than replacing it.
-            const outputSeparator = outputBeforeError && !/[\r\n]$/.test(outputBeforeError) ? "\n" : "";
-            const combinedOutput = outputBeforeError +
+            const markerPattern = /__PYCODER_LIVE_INPUT_(\d+)__/g;
+            const rawOutput = data.output || "";
+            // Input prompts are emitted by Python's input() into stdout as
+            // marker tokens. Keep them in place so output between successive
+            // inputs (for example, "Your age is 8") is not lost.
+            const emittedIndexes = new Set(
+              Array.from(rawOutput.matchAll(markerPattern), match => Number(match[1]))
+            );
+            const missingMarkers = prepared.prompts
+              .map((_, index) => emittedIndexes.has(index) ? "" : "__PYCODER_LIVE_INPUT_" + index + "__")
+              .filter(Boolean).join("\n");
+            const outputSeparator = rawOutput && !/[\r\n]$/.test(rawOutput) ? "\n" : "";
+            const combinedOutput = rawOutput +
               outputSeparator +
               errorText +
-              (inputMarkers ? "\n" + inputMarkers : "");
+              (missingMarkers ? "\n" + missingMarkers : "");
             outputElement.innerHTML = renderLiveOutputText(
               combinedOutput,
               prepared.prompts,
