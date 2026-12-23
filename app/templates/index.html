@@ -5022,11 +5022,11 @@
           };
           const rerunCurrentView = () => {
             if (isFullscreen) {
-              if (isLiveOutputEnabled) {
-                runFullscreenLiveOutput();
-              } else {
-                // Fullscreen Run uses the same one-shot execution when Live Mode is off.
-                runManualInlineRun();
+              // Fullscreen input interaction always reruns in live-output mode,
+              // even when the normal editor's Live Mode toggle is disabled.
+              const outputElement = document.getElementById("fullscreen-output");
+              if (fullscreenEditor && outputElement) {
+                executeInlineRun(fullscreenEditor, outputElement, true);
               }
             } else if (isLiveOutputEnabled) {
               runLiveOutput();
