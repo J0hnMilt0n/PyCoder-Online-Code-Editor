@@ -4966,6 +4966,29 @@
         return { code: transformed, prompts, defaults };
       }
 
+      const LIVE_INPUT_STORAGE_KEY = "pycoder-live-input-values-v1";
+
+      function getLiveInputStorageKey(lang, code) {
+        return LIVE_INPUT_STORAGE_KEY + ":" + lang + ":" + code;
+      }
+
+      function loadLiveInputValues(lang, code, count) {
+        try {
+          const saved = JSON.parse(localStorage.getItem(getLiveInputStorageKey(lang, code)) || "null");
+          return Array.from({ length: count }, (_, index) =>
+            saved && saved[index] != null ? String(saved[index]) : ""
+          );
+        } catch (_) {
+          return Array(count).fill("");
+        }
+      }
+
+      function saveLiveInputValues(lang, code, values) {
+        try {
+          localStorage.setItem(getLiveInputStorageKey(lang, code), JSON.stringify(values));
+        } catch (_) {}
+      }
+
       function renderLiveOutputText(outputText, prompts, values) {
         let html = escapeHtml(outputText || "No output.");
         prompts.forEach((prompt, index) => {
@@ -4983,6 +5006,9 @@
           const inputIndex = Number(input.dataset.inputIndex);
           input.addEventListener("input", () => {
             liveInputValues[inputIndex] = input.value;
+            const currentCode = editor ? editor.getValue() : "";
+            const currentLanguage = document.getElementById("language").value;
+            saveLiveInputValues(currentLanguage, currentCode, liveInputValues);
             if (!isLiveOutputEnabled) return;
             clearTimeout(liveInputDebounce);
             liveInputDebounce = setTimeout(() => {
@@ -4993,6 +5019,9 @@
             if (event.key !== "Enter") return;
             event.preventDefault();
             liveInputValues[inputIndex] = input.value;
+            const currentCode = editor ? editor.getValue() : "";
+            const currentLanguage = document.getElementById("language").value;
+            saveLiveInputValues(currentLanguage, currentCode, liveInputValues);
             clearTimeout(liveInputDebounce);
             if (isLiveOutputEnabled) runLiveOutput();
             else runManualInlineRun();
@@ -5005,11 +5034,14 @@
         const lang = document.getElementById("language").value;
         if (!code.trim()) { outputElement.textContent = "No code to run."; return; }
         const prepared = prepareInlineInputCode(code, lang);
-        // Keep UI values separate from execution defaults: fields stay empty
-        // until the learner types, while the program still receives typed defaults.
+        // Restore only learner-entered values for this exact language and code.
+        // Generated defaults are used for execution but are never persisted or displayed.
+        const savedValues = loadLiveInputValues(lang, code, prepared.prompts.length);
         const displayValues = Array.from({ length: prepared.prompts.length }, (_, i) => {
-          const existing = liveInputValues[i];
-          return existing == null ? "" : String(existing);
+          const current = liveInputValues[i];
+          return current != null && String(current) !== ""
+            ? String(current)
+            : savedValues[i];
         });
         liveInputValues = displayValues.slice();
         const values = displayValues.map((value, i) =>
