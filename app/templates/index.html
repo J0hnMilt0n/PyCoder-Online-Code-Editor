@@ -5051,8 +5051,7 @@
 
         // The LMS has no manual Run button, so always restore Live Output
         // as enabled there. Direct PythonAnywhere visits retain the user's choice.
-        const isLmsEmbed = new URLSearchParams(window.location.search)
-          .get("__pycoder_embed") === "1";
+        const isLmsEmbed = window.__PYCODER_LMS_EMBED__ === true;
         isLiveOutputEnabled = isLmsEmbed
           ? true
           : (savedPreference === null ? true : savedPreference === "true");
@@ -5064,9 +5063,19 @@
 
         toggleButton.addEventListener("click", toggleLiveOutput);
 
-        // Generate the initial output only when the restored preference is ON.
+        // Run restored code after the editor and its change handlers are ready.
         if (isLiveOutputEnabled && editor && editor.getValue().trim()) {
-          runLiveOutput();
+          const initialCode = editor.getValue();
+          window.setTimeout(() => {
+            if (
+              isLiveOutputEnabled &&
+              editor &&
+              editor.getValue() === initialCode &&
+              editor.getValue().trim()
+            ) {
+              runLiveOutput();
+            }
+          }, 300);
         }
       }      // Memory visualization functionality
       function initializeMemoryVisualization() {
