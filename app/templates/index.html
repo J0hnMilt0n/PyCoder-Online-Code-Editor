@@ -4854,7 +4854,11 @@
           const beforeInput = code.slice(0, offset);
           const defaultValue = /\bint\s*\(\s*$/.test(beforeInput) ? "0" :
             (/\bfloat\s*\(\s*$/.test(beforeInput) ? "0.0" : "");
-          return 'input("__PYCODER_LIVE_INPUT_' + addPrompt(prompt, defaultValue) + '__")';
+          const inputId = addPrompt(prompt, defaultValue);
+          // Emit the UI marker explicitly and flush it before input() runs.
+          // This keeps each editable field at its exact execution position,
+          // including when a later input conversion raises an exception.
+          return '(__import__("builtins").print("__PYCODER_LIVE_INPUT_' + inputId + '__", end="", flush=True) or __import__("builtins").input())';
         });
         // Keep stdin reads in source order. A readline call consumes one UI field;
         // read(size) is intentionally represented as one line because the UI is line-oriented.
