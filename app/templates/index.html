@@ -4685,7 +4685,7 @@
         let transformed = code;
 
         if (lang === "java") {
-          transformed = transformed.replace(/\\b([A-Za-z_$][\\w$]*)\\s*\\.\\s*(next(?:Line|Int|Long|Double|Float|Boolean|Short|Byte)?|readLine|read)\\s*\\(\\s*\\)/g,
+          transformed = transformed.replace(/\\b([A-Za-z_$][\\w$]*)\\s*\\.\\s*(next(?:Line|Int|Long|Double|Float|Boolean|Short|Byte)?|readLine)\\s*\\(\\s*\\)/g,
             (call, reader, method) => '__pycoderRead(' + addPrompt("") + ', () -> ' + reader + '.' + method + '())');
           if (prompts.length) {
             transformed = transformed.replace(/\\bpublic\\s+static\\s+void\\s+main\\s*\\(/,
