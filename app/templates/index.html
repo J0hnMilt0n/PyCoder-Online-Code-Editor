@@ -5022,7 +5022,12 @@
           };
           const rerunCurrentView = () => {
             if (isFullscreen) {
-              runFullscreenLiveOutput();
+              if (isLiveOutputEnabled) {
+                runFullscreenLiveOutput();
+              } else {
+                // Fullscreen Run uses the same one-shot execution when Live Mode is off.
+                runManualInlineRun();
+              }
             } else if (isLiveOutputEnabled) {
               runLiveOutput();
             } else {
