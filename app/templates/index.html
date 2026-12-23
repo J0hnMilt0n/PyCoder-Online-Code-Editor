@@ -4662,49 +4662,68 @@
       function preparePythonLiveCode(code) {
         let index = 0;
         const prompts = [];
-        const transformedCode = code.replace(/\binput\s*\(\s*(?:((["'])(.*?)\2)\s*)?\)/gs, (call, literal, quote, rawPrompt) => {
-          const prompt = rawPrompt ? rawPrompt.replace(/\\n/g, "\n").replace(/\\t/g, "\t") : "";
-          const id = index++;
-          prompts.push(prompt);
-          return 'input("__PYCODER_LIVE_INPUT_' + id + '__")';
+        const addPrompt = (prompt) => { const id = index++; prompts.push(prompt || ""); return id; };
+        let transformed = code.replace(/\\binput\\s*\\(\\s*(?:(["'])(.*?)\\1\\s*)?\\)/gs, (call, quote, rawPrompt) => {
+          const prompt = rawPrompt ? rawPrompt.replace(/\\\\n/g, "\\n").replace(/\\\\t/g, "\\t") : "";
+          return 'input("__PYCODER_LIVE_INPUT_' + addPrompt(prompt) + '__")';
         });
-        return { code: transformedCode, prompts };
+        transformed = transformed.replace(/\\b(sys\\s*\\.\\s*stdin)\\s*\\.\\s*(readline|read)\\s*\\(\\s*(?:\\d+\\s*)?\\)/g, (call, stream, method) => {
+          const id = addPrompt("");
+          return '__pycoder_stdin_' + method + '(' + id + ')';
+        });
+        if (prompts.length && /__pycoder_stdin_/.test(transformed)) {
+          transformed = 'import sys as __pycoder_sys\\n__pycoder_lines = iter(__pycoder_sys.stdin.read().splitlines(True))\\ndef __pycoder_stdin_readline(n):\\n print("__PYCODER_LIVE_INPUT_" + str(n) + "__", end="", flush=True)\\n return next(__pycoder_lines, "")\\ndef __pycoder_stdin_read(n):\\n print("__PYCODER_LIVE_INPUT_" + str(n) + "__", end="", flush=True)\\n return "".join(__pycoder_lines)\\n' + transformed;
+        }
+        return { code: transformed, prompts };
       }
 
       function prepareInlineInputCode(code, lang) {
         if (lang === "python") return preparePythonLiveCode(code);
         let index = 0;
         const prompts = [];
-        const addPrompt = () => { const id = index++; prompts.push(""); return id; };
+        const addPrompt = (prompt) => { const id = index++; prompts.push(prompt || ""); return id; };
         let transformed = code;
 
         if (lang === "java") {
-          transformed = transformed.replace(/\b([A-Za-z_$][\w$]*)\s*\.\s*(next(?:Line|Int|Long|Double|Float|Boolean|Short|Byte)?\s*\(\s*\))/g,
-            (call, scanner, read) => {
-              const id = addPrompt();
-              return '__pycoderRead(' + id + ', () -> ' + scanner + '.' + read + ')';
-            });
+          transformed = transformed.replace(/\\b([A-Za-z_$][\\w$]*)\\s*\\.\\s*(next(?:Line|Int|Long|Double|Float|Boolean|Short|Byte)?|readLine|read)\\s*\\(\\s*\\)/g,
+            (call, reader, method) => '__pycoderRead(' + addPrompt("") + ', () -> ' + reader + '.' + method + '())');
           if (prompts.length) {
-            transformed = transformed.replace(/\bpublic\s+static\s+void\s+main\s*\(/,
-              'static <T> T __pycoderRead(int n, java.util.function.Supplier<T> read) { System.out.print("__PYCODER_LIVE_INPUT_" + n + "__"); return read.get(); }\npublic static void main(');
+            transformed = transformed.replace(/\\bpublic\\s+static\\s+void\\s+main\\s*\\(/,
+              'static <T> T __pycoderRead(int n, java.util.function.Supplier<T> read) { System.out.print("__PYCODER_LIVE_INPUT_" + n + "__"); System.out.flush(); return read.get(); }\\npublic static void main(');
           }
         } else if (lang === "c") {
-          transformed = transformed.replace(/\bscanf\s*\(([^;]*?)\)\s*;/gs, (call, args) => {
-            const id = addPrompt();
-            return 'printf("__PYCODER_LIVE_INPUT_' + id + '__"); scanf(' + args + ');';
+          transformed = transformed.replace(/\\bscanf\\s*\\(([^;]*?)\\)\\s*;/gs, (call, args) => {
+            const id = addPrompt("");
+            return 'printf("__PYCODER_LIVE_INPUT_' + id + '__"); fflush(stdout); scanf(' + args + ');';
+          });
+          transformed = transformed.replace(/\\bfgets\\s*\\(([^,]+),\\s*([^,]+),\\s*stdin\\s*\\)/g, (call, buffer, size) => {
+            const id = addPrompt("");
+            return '(printf("__PYCODER_LIVE_INPUT_' + id + '__"), fflush(stdout), fgets(' + buffer + ', ' + size + ', stdin))';
+          });
+          transformed = transformed.replace(/\\b(getchar|getc)\\s*\\(\\s*(?:stdin\\s*)?\\)/g, (call, method) => {
+            const id = addPrompt("");
+            return '(printf("__PYCODER_LIVE_INPUT_' + id + '__"), fflush(stdout), ' + method + (method === "getc" ? '(stdin)' : '()') + ')';
           });
         } else if (lang === "cpp") {
-          transformed = transformed.replace(/\bcin\s*>>\s*([^;]+);/g, (call, targets) => targets.split(/\s*>>\s*/).map(target => {
-            const id = addPrompt();
-            return 'std::cout << "__PYCODER_LIVE_INPUT_' + id + '__"; cin >> ' + target.trim() + ';';
-          }).join("\n"));
+          transformed = transformed.replace(/\\bcin\\s*>>\\s*([^;]+);/g, (call, targets) => targets.split(/\\s*>>\\s*/).map(target => {
+            const id = addPrompt("");
+            return 'std::cout << "__PYCODER_LIVE_INPUT_' + id + '__" << std::flush; cin >> ' + target.trim() + ';';
+          }).join("\\n"));
+          transformed = transformed.replace(/\\bgetline\\s*\\(\\s*(?:std::)?cin\\s*,\\s*([^)]+)\\)/g, (call, target) => {
+            const id = addPrompt("");
+            return '(std::cout << "__PYCODER_LIVE_INPUT_' + id + '__" << std::flush, std::getline(cin, ' + target.trim() + '))';
+          });
+          transformed = transformed.replace(/\\bcin\\s*\\.\\s*(getline|get)\\s*\\(([^)]*)\\)/g, (call, method, args) => {
+            const id = addPrompt("");
+            return '(std::cout << "__PYCODER_LIVE_INPUT_' + id + '__" << std::flush, cin.' + method + '(' + args + '))';
+          });
         } else if (lang === "javascript") {
-          transformed = transformed.replace(/\bprompt\s*\(\s*(?:(["'])(.*?)\1\s*)?\)/gs, (call, quote, prompt) => {
-            const id = addPrompt();
+          transformed = transformed.replace(/\\bprompt\\s*\\(\\s*(?:(["'])(.*?)\\1\\s*)?\\)/gs, (call, quote, prompt) => {
+            const id = addPrompt(prompt || "");
             return '__pycoderPrompt(' + id + ', ' + JSON.stringify(prompt || "") + ')';
           });
           if (prompts.length) {
-            transformed = 'const __pycoderFs = require("fs");\nfunction __pycoderPrompt(n,p) { if(p) process.stdout.write(p); process.stdout.write("__PYCODER_LIVE_INPUT_" + n + "__"); const b=Buffer.alloc(1); let line=""; while(__pycoderFs.readSync(0,b,0,1,null)>0 && b[0]!==10) line+=b.toString(); return line.replace(/\\r$/, ""); }\n' + transformed;
+            transformed = 'const __pycoderFs = require("fs");\\nfunction __pycoderPrompt(n,p) { if(p) process.stdout.write(p); process.stdout.write("__PYCODER_LIVE_INPUT_" + n + "__"); const b=Buffer.alloc(1); let line=""; while(__pycoderFs.readSync(0,b,0,1,null)>0 && b[0]!==10) line+=b.toString(); return line.replace(/\\\\r$/, ""); }\\n' + transformed;
           }
         }
         return { code: transformed, prompts };
