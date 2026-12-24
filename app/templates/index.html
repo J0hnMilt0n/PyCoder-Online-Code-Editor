@@ -2237,12 +2237,12 @@
         if (tempLanguage) {
           localStorage.removeItem("pycoder-temp-language");
         }
-        
+        const isMobile = window.matchMedia("(max-width: 767px)").matches;
         editor = monaco.editor.create(document.getElementById("editor"), {
           value: initialCode,
           language: initialLanguage,
           theme: editorTheme,
-          fontSize: 16,
+          fontSize: isMobile ? 13 : 16,
           minimap: { enabled: false },
           automaticLayout: true,
           fontFamily: "Fira Mono, Consolas, monospace",
@@ -6497,12 +6497,13 @@
 
           // Create Monaco editor in fullscreen with a delay to ensure DOM is ready
           setTimeout(() => {
+            const isMobile = window.matchMedia("(max-width: 767px)").matches;
             if (monaco && monaco.editor) {
               fullscreenEditor = monaco.editor.create(document.getElementById("fullscreen-editor"), {
                 value: currentCode,
                 language: currentLanguage,
                 theme: isDarkTheme ? "vs-dark" : "vs",
-                fontSize: 16,
+                fontSize: isMobile ? 13 : 16,
                 minimap: { enabled: false },
                 scrollBeyondLastLine: false,
                 wordWrap: "on",
