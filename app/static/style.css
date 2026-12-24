@@ -313,8 +313,8 @@
   .h-\[120px\] {
     height: 120px;
   }
-  .h-\[220px\] {
-    height: 220px;
+  .h-\[200px\] {
+    height: 200px;
   }
   .max-h-10 {
     max-height: calc(var(--spacing) * 10);
