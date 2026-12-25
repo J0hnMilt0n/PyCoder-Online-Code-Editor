@@ -5123,21 +5123,27 @@
             const dynamicMarker = /__PYCODER_DYNAMIC_INPUT__(.*?)__END_PYCODER_DYNAMIC_INPUT__/gs;
             const matches = Array.from(rawOutput.matchAll(dynamicMarker));
             if (matches.length) {
-              // Earlier markers belong to inputs already consumed from stdin.
-              // The last marker is the next input() call that reached EOF.
-              const pending = matches[matches.length - 1];
+              // A marker is printed before every input() call. Only the final marker
+              // is pending when Python actually stopped with EOFError; otherwise all
+              // inputs were consumed and every marker must be removed.
+              const hasPendingInput = !!(data.error && /EOFError/.test(data.error));
+              const pending = hasPendingInput ? matches[matches.length - 1] : null;
               let prompt = "";
-              try { prompt = JSON.parse(pending[1]); } catch (_) { prompt = pending[1]; }
-              const pendingIndex = displayValues.length;
+              if (pending) {
+                try { prompt = JSON.parse(pending[1]); } catch (_) { prompt = pending[1]; }
+              }
               let markerIndex = 0;
               rawOutput = rawOutput.replace(dynamicMarker, () => {
-                const isPending = markerIndex++ === matches.length - 1;
+                const isPending = hasPendingInput && markerIndex === matches.length - 1;
+                markerIndex++;
                 return isPending ? "__PYCODER_LIVE_INPUT_0__" : "";
               });
-              prompts = [String(prompt || "").trim()];
-              valuesToRender = [""];
-              inputOffset = pendingIndex;
-              waitingForDynamicInput = true;
+              if (pending) {
+                prompts = [String(prompt || "").trim()];
+                valuesToRender = [""];
+                inputOffset = displayValues.length;
+                waitingForDynamicInput = true;
+              }
             }
           }
 
