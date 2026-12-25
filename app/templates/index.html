@@ -5281,9 +5281,9 @@
               // execution, not necessarily the last value in the saved session.
               // Saved answers can outnumber inputs reached when an earlier input
               // now fails after code edits.
-              const pendingIndex = isWaiting
-                ? matches.length
-                : (hasRuntimeError ? Math.max(0, matches.length - 1) : -1);
+              const pendingIndex = (isWaiting || hasRuntimeError)
+                ? Math.max(0, matches.length - 1)
+                : -1;
               const echoes = [];
               let pendingPrompt = "";
               let echoIndex = 0;
