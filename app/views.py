@@ -428,10 +428,13 @@ def run_code_with_input(code, lang, stdin):
                 final_line = min(reported_line, len(original_lines))
                 return f'File "<code>", line {final_line}'
             
-            # Remove the synthetic traceback frame created by the injected
-            # exec(compile(...)) wrapper. Keep the learner's real traceback frame.
+            # Remove the synthetic traceback frame created by the browser's
+            # injected exec(compile(...)) wrapper. Traceback frame lines are
+            # indented by Python, so allow leading whitespace before "File".
+            # Keep the following learner-code frame and its adjusted line number.
             err = re.sub(
-                r'File "<code>", line \d+, in <module>\n\s*exec\(compile\(__pycoder_source,[^\n]*\n?',
+                r'(?m)^\s*File "<code>", line \d+, in <module>\r?\n'
+                r'\s*exec\(compile\(__pycoder_source,[^\r\n]*\)\s*\r?\n?',
                 '',
                 err
             )
