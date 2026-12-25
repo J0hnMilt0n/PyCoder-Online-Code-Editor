@@ -292,8 +292,24 @@ def run_code_with_input(code, lang, stdin):
         if lang == 'python' and original_code:
             original_lines = original_code.split('\n')
             
+            dynamic_bootstrap_start = original_code.find("import builtins as __pycoder_builtins")
+            dynamic_bootstrap_end = original_code.find("__pycoder_builtins.input = __pycoder_live_input")
+            dynamic_bootstrap_lines = 0
+            dynamic_bootstrap_last_line = 0
+            if dynamic_bootstrap_start >= 0 and dynamic_bootstrap_end >= dynamic_bootstrap_start:
+                dynamic_bootstrap_lines = original_code[dynamic_bootstrap_start:dynamic_bootstrap_end].count("\\n") + 1
+                dynamic_bootstrap_last_line = original_code[:dynamic_bootstrap_end].count("\\n") + 1
+
             def fix_line_number(match):
                 reported_line = int(match.group(1))
+
+                # The browser prepends a seven-line input() bootstrap. Convert
+                # traceback positions back to the learner's editor line numbers.
+                # Lines before the injected block (comments/future imports) stay unchanged.
+                if dynamic_bootstrap_lines and reported_line > dynamic_bootstrap_last_line:
+                    return f'File "<code>", line {reported_line - dynamic_bootstrap_lines}'
+                if dynamic_bootstrap_lines and reported_line > dynamic_bootstrap_last_line - dynamic_bootstrap_lines:
+                    return f'File "<code>", line {reported_line}'
                 
                 # Special handling for empty lines at the beginning
                 # Count leading empty lines and adjust accordingly
