@@ -5133,26 +5133,30 @@
             const dynamicMarker = /__PYCODER_DYNAMIC_INPUT__(.*?)__END_PYCODER_DYNAMIC_INPUT__/gs;
             const matches = Array.from(rawOutput.matchAll(dynamicMarker));
             if (matches.length) {
-              // A marker is printed before every input() call. Only the final marker
-              // is pending when Python actually stopped with EOFError; otherwise all
-              // inputs were consumed and every marker must be removed.
-              const hasPendingInput = !!(data.error && /EOFError/.test(data.error));
-              const pending = hasPendingInput ? matches[matches.length - 1] : null;
+              // Keep the next unanswered prompt on EOFError. If execution fails
+              // after consuming an answer (for example int("J")), keep that last
+              // prompt editable so the learner can correct the value and rerun.
+              const isWaiting = !!(data.error && /EOFError/.test(data.error));
+              const hasRuntimeError = !!data.error && !isWaiting;
+              const pendingIndex = matches.length - 1;
+              const showInput = isWaiting || hasRuntimeError;
+              const pending = showInput ? matches[pendingIndex] : null;
               let prompt = "";
               if (pending) {
                 try { prompt = JSON.parse(pending[1]); } catch (_) { prompt = pending[1]; }
               }
               let markerIndex = 0;
               rawOutput = rawOutput.replace(dynamicMarker, () => {
-                const isPending = hasPendingInput && markerIndex === matches.length - 1;
+                const keepMarker = showInput && markerIndex === pendingIndex;
                 markerIndex++;
-                return isPending ? "__PYCODER_LIVE_INPUT_0__" : "";
+                return keepMarker ? "__PYCODER_LIVE_INPUT_0__" : "";
               });
               if (pending) {
                 prompts = [String(prompt || "").trim()];
-                valuesToRender = [""];
-                inputOffset = displayValues.length;
-                waitingForDynamicInput = true;
+                const answerIndex = isWaiting ? displayValues.length : Math.max(0, displayValues.length - 1);
+                valuesToRender = [isWaiting ? "" : (displayValues[answerIndex] || "")];
+                inputOffset = answerIndex;
+                waitingForDynamicInput = isWaiting;
               }
             }
           }
