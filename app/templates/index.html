@@ -1754,6 +1754,9 @@
       .live-input-row-after-output {
         margin-top: 5px;
       }
+      .live-output-line + .live-output-line {
+        margin-top: 4px;
+      }
       .live-input-row {
         display: flex;
         align-items: center;
@@ -5044,7 +5047,9 @@
             '</span>';
           html = html.split(marker).join(field);
         });
-        return html;
+        // Add paragraph spacing between explicit output lines without increasing
+        // the spacing of visual wraps within a long line.
+        return html.split("\\n").map(line => '<div class="live-output-line">' + line + '</div>').join("");
       }
 
       function bindLiveInputFields(outputElement) {
