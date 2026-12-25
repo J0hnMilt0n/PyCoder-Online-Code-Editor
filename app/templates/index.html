@@ -4841,6 +4841,35 @@
       }
 
       function preparePythonLiveCode(code) {
+        // Python input() is handled at runtime so prompts inside loops and f-strings
+        // are evaluated in their real execution order.
+        if (/\\binput\\s*\\(/.test(code)) {
+          const lines = code.split("\n");
+          let insertAt = 0;
+          // Keep module docstrings/comments and future imports valid by placing the
+          // bootstrap after any leading __future__ imports.
+          while (insertAt < lines.length) {
+            const line = lines[insertAt];
+            if (/^\\s*(?:#.*)?$/.test(line) || /^\\s*from\\s+__future__\\s+import\\b/.test(line)) {
+              insertAt++;
+              continue;
+            }
+            break;
+          }
+          const bootstrap = [
+            "import builtins as __pycoder_builtins",
+            "import json as __pycoder_json",
+            "__pycoder_original_input = __pycoder_builtins.input",
+            "def __pycoder_live_input(prompt=''):",
+            " print('__PYCODER_DYNAMIC_INPUT__' + __pycoder_json.dumps(str(prompt)) + '__END_PYCODER_DYNAMIC_INPUT__', end='', flush=True)",
+            " return __pycoder_original_input()",
+            "__pycoder_builtins.input = __pycoder_live_input"
+          ];
+          lines.splice(insertAt, 0, ...bootstrap);
+          return { code: lines.join("\n"), prompts: [], defaults: [], dynamicInput: true };
+        }
+
+        // Keep the existing line-oriented stdin support for sys.stdin reads.
         let index = 0;
         const prompts = [];
         const defaults = [];
@@ -4850,29 +4879,20 @@
           defaults.push(defaultValue == null ? "" : String(defaultValue));
           return id;
         };
-        let transformed = code.replace(/\binput\s*\(\s*(?:(["'])(.*?)\1\s*)?\)/gs, (call, quote, rawPrompt, offset) => {
-          const prompt = rawPrompt ? rawPrompt.replace(/\\n/g, "\n").replace(/\\t/g, "\t") : "";
-          const beforeInput = code.slice(0, offset);
-          const defaultValue = /\bint\s*\(\s*$/.test(beforeInput) ? "0" :
-            (/\bfloat\s*\(\s*$/.test(beforeInput) ? "0.0" : "");
-          return 'input("__PYCODER_LIVE_INPUT_' + addPrompt(prompt, defaultValue) + '__")';
-        });
-        // Keep stdin reads in source order. A readline call consumes one UI field;
-        // read(size) is intentionally represented as one line because the UI is line-oriented.
-        transformed = transformed.replace(/\b(sys\s*\.\s*stdin)\s*\.\s*(readline|read)\s*\(\s*(?:\d+\s*)?\)/g, (call, stream, method) => {
+        let transformed = code.replace(/\\b(sys\\s*\\.\\s*stdin)\\s*\\.\\s*(readline|read)\\s*\\(\\s*(?:\\d+\\s*)?\\)/g, (call, stream, method) => {
           const id = addPrompt("");
-          return '__pycoder_stdin_' + method + '(' + id + ')';
+          return "__pycoder_stdin_" + method + "(" + id + ")";
         });
-        if (/\b__pycoder_stdin_/.test(transformed)) {
-          transformed = 'import builtins as __pycoder_builtins\n' +
-            'def __pycoder_stdin_readline(n):\n' +
-            ' print("__PYCODER_LIVE_INPUT_" + str(n) + "__", end="", flush=True)\n' +
-            ' return __pycoder_builtins.input() + "\\n"\n' +
-            'def __pycoder_stdin_read(n):\n' +
-            ' print("__PYCODER_LIVE_INPUT_" + str(n) + "__", end="", flush=True)\n' +
-            ' return __pycoder_builtins.input()\n' + transformed;
+        if (/\\b__pycoder_stdin_/.test(transformed)) {
+          transformed = "import builtins as __pycoder_builtins\\n" +
+            "def __pycoder_stdin_readline(n):\\n" +
+            " print('\\u005f\\u005fPYCODER_LIVE_INPUT_' + str(n) + '__', end='', flush=True)\\n" +
+            " return __pycoder_builtins.input() + '\\n'\\n" +
+            "def __pycoder_stdin_read(n):\\n" +
+            " print('\\u005f\\u005fPYCODER_LIVE_INPUT_' + str(n) + '__', end='', flush=True)\\n" +
+            " return __pycoder_builtins.input()\\n" + transformed;
         }
-        return { code: transformed, prompts, defaults };
+        return { code: transformed, prompts, defaults, dynamicInput: false };
       }
 
       function prepareInlineInputCode(code, lang) {
@@ -4976,11 +4996,12 @@
       function loadLiveInputValues(lang, code, count) {
         try {
           const saved = JSON.parse(localStorage.getItem(getLiveInputStorageKey(lang, code)) || "null");
+          if (count == null) return Array.isArray(saved) ? saved.map(value => value == null ? "" : String(value)) : [];
           return Array.from({ length: count }, (_, index) =>
             saved && saved[index] != null ? String(saved[index]) : ""
           );
         } catch (_) {
-          return Array(count).fill("");
+          return count == null ? [] : Array(count).fill("");
         }
       }
 
@@ -4990,13 +5011,13 @@
         } catch (_) {}
       }
 
-      function renderLiveOutputText(outputText, prompts, values) {
+      function renderLiveOutputText(outputText, prompts, values, inputIndexOffset = 0) {
         let html = escapeHtml(outputText || "No output.");
         prompts.forEach((prompt, index) => {
           const marker = "__PYCODER_LIVE_INPUT_" + index + "__";
           const field = '<span class="live-input-row">' +
             (prompt ? '<span class="live-input-prompt">' + escapeHtml(prompt) + '</span>' : '') +
-            '<input class="live-python-input" data-input-index="' + index + '" type="text" autocomplete="off" value="' +
+            '<input class="live-python-input" data-input-index="' + (index + inputIndexOffset) + '" type="text" autocomplete="off" value="' +
             escapeHtml(values[index] || "") + '" aria-label="' + escapeHtml(prompt || ("Program input " + (index + 1))) + '" />' +
             '</span>';
           html = html.split(marker).join(field);
@@ -5067,22 +5088,21 @@
           : (languageSelect ? languageSelect.value : (editorModel ? editorModel.getLanguageId() : "python"));
         if (!code.trim()) { outputElement.textContent = "No code to run."; return; }
         const prepared = prepareInlineInputCode(code, lang);
-        // Restore only learner-entered values for this exact language and code.
-        // Generated defaults are used for execution but are never persisted or displayed.
-        const savedValues = loadLiveInputValues(lang, code, prepared.prompts.length);
-        const displayValues = Array.from({ length: prepared.prompts.length }, (_, i) => {
-          const current = liveInputValues[i];
-          return current != null && String(current) !== ""
-            ? String(current)
-            : savedValues[i];
-        });
+        const savedValues = loadLiveInputValues(lang, code, prepared.dynamicInput ? null : prepared.prompts.length);
+        const displayValues = prepared.dynamicInput
+          ? (liveInputValues.length ? liveInputValues.slice() : savedValues)
+          : Array.from({ length: prepared.prompts.length }, (_, i) => {
+              const current = liveInputValues[i];
+              return current != null && String(current) !== "" ? String(current) : savedValues[i];
+            });
         liveInputValues = displayValues.slice();
         const values = displayValues.map((value, i) =>
           value.trim() === "" ? ((prepared.defaults && prepared.defaults[i]) || "") : value
         );
-
-        const stdin = prepared.prompts.length ? values.join("\n") + "\n" :
-          (liveMode ? "" : (document.getElementById("stdinInput") ? document.getElementById("stdinInput").value : ""));
+        const stdin = prepared.dynamicInput
+          ? (displayValues.length ? displayValues.join("\\n") + "\\n" : "")
+          : (prepared.prompts.length ? values.join("\\n") + "\\n" :
+            (liveMode ? "" : (document.getElementById("stdinInput") ? document.getElementById("stdinInput").value : "")));
         const sequence = ++liveRunSequence;
         outputElement.classList.toggle("live-output-active", !!liveMode);
         outputElement.textContent = liveMode ? "⚡ Live running..." : "Running...";
@@ -5093,62 +5113,52 @@
         }).then(response => response.json()).then(data => {
           if (sequence !== liveRunSequence || (liveMode && !isLiveOutputEnabled)) return;
           outputElement.classList.remove("live-output-active");
-          if (data.error) {
-            // Tracebacks can echo transformed source lines containing input markers.
-            // Strip those marker tokens from the error text so they do not render
-            // duplicate editable fields; the real fields are rendered from stdout.
-            const errorText = (liveMode ? "⚡ Live Error: " : "Error: ") + (data.error || "");
-            const markerPattern = /__PYCODER_LIVE_INPUT_(\d+)__/g;
-            // If the traceback already contains the failed input marker in its
-            // echoed source line, remove only that duplicate from stdout.
-            // Keep all earlier successful input markers and their output order.
+
+          let rawOutput = data.output || "";
+          let prompts = prepared.prompts;
+          let valuesToRender = displayValues;
+          let inputOffset = 0;
+          let waitingForDynamicInput = false;
+          if (prepared.dynamicInput) {
+            const dynamicMarker = /__PYCODER_DYNAMIC_INPUT__(.*?)__END_PYCODER_DYNAMIC_INPUT__/s;
+            const match = rawOutput.match(dynamicMarker);
+            if (match) {
+              let prompt = "";
+              try { prompt = JSON.parse(match[1]); } catch (_) { prompt = match[1]; }
+              const pendingIndex = displayValues.length;
+              rawOutput = rawOutput.replace(match[0], "__PYCODER_LIVE_INPUT_0__");
+              prompts = [String(prompt || "")];
+              valuesToRender = [""];
+              inputOffset = pendingIndex;
+              waitingForDynamicInput = true;
+            }
+          }
+
+          if (data.error && !(waitingForDynamicInput && /EOFError/.test(data.error))) {
+            const errorText = (liveMode ? "⚡ Live Error: " : "Error: ") + data.error;
+            const markerPattern = /__PYCODER_LIVE_INPUT_(\\d+)__/g;
             const errorMarkerIndexes = new Set(
-              Array.from((data.error || "").matchAll(markerPattern), match => Number(match[1]))
+              Array.from(data.error.matchAll(markerPattern), match => Number(match[1]))
             );
-            const rawOutput = (data.output || "").replace(markerPattern, marker => {
-              const index = Number(marker.match(/\d+/)[0]);
+            rawOutput = rawOutput.replace(markerPattern, marker => {
+              const index = Number(marker.match(/\\d+/)[0]);
               return errorMarkerIndexes.has(index) ? "" : marker;
             });
-            // Input prompts are emitted by Python's input() into stdout as
-            // marker tokens. Keep them in place so output between successive
-            // inputs (for example, "Your age is 8") is not lost.
-            const emittedIndexes = new Set(
-              Array.from(rawOutput.matchAll(markerPattern), match => Number(match[1]))
-            );
-            const missingMarkers = prepared.prompts
-              .map((_, index) => emittedIndexes.has(index) || errorMarkerIndexes.has(index) ? "" : "__PYCODER_LIVE_INPUT_" + index + "__")
-              .filter(Boolean).join("\n");
-            const outputSeparator = rawOutput && !/[\r\n]$/.test(rawOutput) ? "\n" : "";
-            const combinedOutput = rawOutput +
-              outputSeparator +
-              errorText;
-              // +
-              // (missingMarkers ? "\n" + missingMarkers : "");
-            outputElement.innerHTML = renderLiveOutputText(
-              combinedOutput,
-              prepared.prompts,
-              displayValues
-            );
-            bindLiveInputFields(outputElement);
-          } else {
-            outputElement.innerHTML = (liveMode ? '<span class="live-output-text">⚡ Live Output:</span>\n' : '') +
-              renderLiveOutputText(data.output || "No output.", prepared.prompts, displayValues);
-            bindLiveInputFields(outputElement);
+            const outputSeparator = rawOutput && !/[\\r\\n]$/.test(rawOutput) ? "\\n" : "";
+            rawOutput += outputSeparator + errorText;
           }
-          // Fullscreen replaces the memory visualization DOM, so only update it in normal mode.
+
+          outputElement.innerHTML = (liveMode && !waitingForDynamicInput && !data.error
+            ? '<span class="live-output-text">⚡ Live Output:</span>\\n' : '') +
+            renderLiveOutputText(rawOutput || (waitingForDynamicInput ? "" : "No output."),
+              prompts, valuesToRender, inputOffset);
+          bindLiveInputFields(outputElement);
           if (!isFullscreen) updateMemoryVisualization(generateMockMemoryData(lang, code.length));
           updateVariableDisplays(currentEditor, lang);
         }).catch(err => {
           if (sequence === liveRunSequence) {
             outputElement.classList.remove("live-output-active");
-            const inputMarkers = prepared.prompts.map((_, index) =>
-              "__PYCODER_LIVE_INPUT_" + index + "__").join("\n");
-            outputElement.innerHTML = renderLiveOutputText(
-              "Error: " + err + (inputMarkers ? "\n\n" + inputMarkers : ""),
-              prepared.prompts,
-              displayValues
-            );
-            bindLiveInputFields(outputElement);
+            outputElement.textContent = "Error: " + err;
           }
         });
       }
