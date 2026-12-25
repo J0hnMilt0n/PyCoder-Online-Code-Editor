@@ -4876,6 +4876,53 @@
         return prompts;
       }
 
+      function findPythonInputArgumentRange(sourceLine) {
+        // Lightweight JavaScript scanner for the first argument to input().
+        // It skips quoted strings (including prefixed/triple-quoted strings)
+        // and balances nested (), [] and {} instead of matching Python with regex.
+        for (let i = 0; i < sourceLine.length; i++) {
+          if (sourceLine.slice(i, i + 5) !== "input") continue;
+          if (i > 0 && /[A-Za-z0-9_]/.test(sourceLine[i - 1])) continue;
+          if (i + 5 < sourceLine.length && /[A-Za-z0-9_]/.test(sourceLine[i + 5])) continue;
+          let open = i + 5;
+          while (/\s/.test(sourceLine[open] || "") && open < sourceLine.length) open++;
+          if (sourceLine[open] !== "(") continue;
+
+          let start = open + 1;
+          while (/\s/.test(sourceLine[start] || "") && start < sourceLine.length) start++;
+          if (sourceLine[start] === ")") return { start, end: start };
+
+          let quote = null, triple = false, escaped = false;
+          const stack = [];
+          for (let j = start; j < sourceLine.length; j++) {
+            const ch = sourceLine[j];
+            if (quote) {
+              if (escaped) { escaped = false; continue; }
+              if (ch === "\\") { escaped = true; continue; }
+              if (triple ? sourceLine.slice(j, j + 3) === quote.repeat(3) : ch === quote) {
+                j += triple ? 2 : 0;
+                quote = null;
+                triple = false;
+              }
+              continue;
+            }
+            if (ch === "'" || ch === '"') {
+              quote = ch;
+              triple = sourceLine.slice(j, j + 3) === ch.repeat(3);
+              if (triple) j += 2;
+              continue;
+            }
+            if (ch === "(" || ch === "[" || ch === "{") { stack.push(ch); continue; }
+            if (ch === ")" || ch === "]" || ch === "}") {
+              if (ch === ")" && stack.length === 0) return { start, end: j };
+              stack.pop();
+            }
+            if (ch === "," && stack.length === 0) return { start, end: j };
+          }
+        }
+        return null;
+      }
+
       function preparePythonLiveCode(code) {
         // Python input() is handled at runtime so prompts inside loops and f-strings
         // are evaluated in their real execution order.
@@ -5347,14 +5394,23 @@
               // The prompt marker was initially rendered from stdout; remove
               // that standalone copy once it is embedded in the traceback.
               renderedOutput = renderedOutput.replace(inlineInputLine, "");
-              // Accept Python string prefixes (f, r, b, u and combinations)
-              // before the prompt literal, e.g. input(f"Prompt {name}").
-              const inputCall = /(\binput\s*\(\s*(?:[rubf]{0,2})?)(["'])(.*?)\2(\s*\))/i;
-              const match = runtimeErrorText.match(inputCall);
-              if (match) {
-                const replacement = match[1] + inlineInput + match[4];
-                runtimeErrorHtml = escapeHtml(runtimeErrorText.slice(0, match.index)) +
-                  replacement + escapeHtml(runtimeErrorText.slice(match.index + match[0].length));
+              const errorLines = runtimeErrorText.split("\n");
+              let sourceLineIndex = -1;
+              for (let lineIndex = errorLines.length - 1; lineIndex >= 0; lineIndex--) {
+                if (findPythonInputArgumentRange(errorLines[lineIndex])) {
+                  sourceLineIndex = lineIndex;
+                  break;
+                }
+              }
+              if (sourceLineIndex >= 0) {
+                const sourceLine = errorLines[sourceLineIndex];
+                const argumentRange = findPythonInputArgumentRange(sourceLine);
+                const replacedLine = escapeHtml(sourceLine.slice(0, argumentRange.start)) +
+                  inlineInput + escapeHtml(sourceLine.slice(argumentRange.end));
+                errorLines[sourceLineIndex] = replacedLine;
+                runtimeErrorHtml = errorLines.map((line, lineIndex) =>
+                  lineIndex === sourceLineIndex ? line : escapeHtml(line)
+                ).join("\n");
               }
             }
 
