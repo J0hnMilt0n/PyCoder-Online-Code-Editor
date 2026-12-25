@@ -5329,9 +5329,27 @@
           let renderedOutput = renderLiveOutputText(rawOutput || (waitingForDynamicInput ? "" : "No output."),
             prompts, valuesToRender, inputOffset, dynamicInputEchoes);
           if (data.error && !(waitingForDynamicInput && /EOFError/.test(data.error))) {
-            const runtimeErrorText = (liveMode ? "⚡ Live Error: " : "Error: ") + data.error;
+            let runtimeErrorText = (liveMode ? "⚡ Live Error: " : "Error: ") + data.error;
+            let runtimeErrorHtml = escapeHtml(runtimeErrorText);
+
+            // For Python input conversion errors, place the active prompt and
+            // editable field directly inside the traceback's displayed input()
+            // source expression, instead of rendering it as a separate row.
+            if (prepared.dynamicInput && prompts.length && inputOffset >= 0) {
+              const inlineInput = renderLiveOutputText(
+                "__PYCODER_LIVE_INPUT_0__", prompts, valuesToRender, inputOffset, []
+              ).replace(/^<div class="live-output-line">|<\/div>$/g, "");
+              const inputCall = /(\\binput\\s*\\(\\s*)(["'])(.*?)\\2(\\s*\\))/;
+              const match = runtimeErrorText.match(inputCall);
+              if (match) {
+                const replacement = match[1] + inlineInput + match[4];
+                runtimeErrorHtml = escapeHtml(runtimeErrorText.slice(0, match.index)) +
+                  replacement + escapeHtml(runtimeErrorText.slice(match.index + match[0].length));
+              }
+            }
+
             renderedOutput = renderedOutput.replace("__PYCODER_RUNTIME_ERROR__",
-              '<div class="live-runtime-error">' + escapeHtml(runtimeErrorText) + '</div>');
+              '<div class="live-runtime-error">' + runtimeErrorHtml + '</div>');
           }
           outputElement.innerHTML = (liveMode && !waitingForDynamicInput && !data.error
             ? '<span class="live-output-text">⚡ Live Output:</span>\n' : '') + renderedOutput;
