@@ -5336,9 +5336,13 @@
             // editable field directly inside the traceback's displayed input()
             // source expression, instead of rendering it as a separate row.
             if (prepared.dynamicInput && prompts.length && inputOffset >= 0) {
-              const inlineInput = renderLiveOutputText(
+              const inlineInputLine = renderLiveOutputText(
                 "__PYCODER_LIVE_INPUT_0__", prompts, valuesToRender, inputOffset, []
-              ).replace(/^<div class="live-output-line">|<\/div>$/g, "");
+              );
+              const inlineInput = inlineInputLine.replace(/^<div class="live-output-line">|<\/div>$/g, "");
+              // The prompt marker was initially rendered from stdout; remove
+              // that standalone copy once it is embedded in the traceback.
+              renderedOutput = renderedOutput.replace(inlineInputLine, "");
               const inputCall = /(\\binput\\s*\\(\\s*)(["'])(.*?)\\2(\\s*\\))/;
               const match = runtimeErrorText.match(inputCall);
               if (match) {
