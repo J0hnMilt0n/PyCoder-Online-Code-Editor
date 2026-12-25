@@ -5141,6 +5141,22 @@
             rerunCurrentView();
           });
         });
+
+        outputElement.querySelectorAll(".live-input-edit").forEach(button => {
+          button.addEventListener("click", () => {
+            const index = Number(button.dataset.editInputIndex);
+            const current = liveInputValues[index] == null ? "" : String(liveInputValues[index]);
+            const revised = window.prompt("Edit previous input:", current);
+            if (revised === null) return;
+            liveInputValues[index] = revised;
+            const activeEditor = isFullscreen ? fullscreenEditor : editor;
+            const contextCode = activeEditor ? activeEditor.getValue() : "";
+            const contextLang = (document.getElementById("language") || {}).value || "python";
+            saveLiveInputValues(contextLang, contextCode, liveInputValues);
+            clearTimeout(liveInputDebounce);
+            rerunCurrentView();
+          });
+        });
       }
 
       function executeInlineRun(currentEditor, outputElement, liveMode) {
