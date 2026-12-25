@@ -5052,6 +5052,10 @@
           if (snapshot) {
             outputElement.innerHTML = snapshot;
             liveInputValues = loadLiveInputValues(lang, code);
+            outputElement.querySelectorAll(".live-python-input").forEach(input => {
+              const index = Number(input.dataset.inputIndex);
+              if (liveInputValues[index] != null) input.value = liveInputValues[index];
+            });
             bindLiveInputFields(outputElement);
           }
         } catch (_) {}
