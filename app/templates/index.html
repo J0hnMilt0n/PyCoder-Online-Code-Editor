@@ -5120,14 +5120,21 @@
           let inputOffset = 0;
           let waitingForDynamicInput = false;
           if (prepared.dynamicInput) {
-            const dynamicMarker = /__PYCODER_DYNAMIC_INPUT__(.*?)__END_PYCODER_DYNAMIC_INPUT__/s;
-            const match = rawOutput.match(dynamicMarker);
-            if (match) {
+            const dynamicMarker = /__PYCODER_DYNAMIC_INPUT__(.*?)__END_PYCODER_DYNAMIC_INPUT__/gs;
+            const matches = Array.from(rawOutput.matchAll(dynamicMarker));
+            if (matches.length) {
+              // Earlier markers belong to inputs already consumed from stdin.
+              // The last marker is the next input() call that reached EOF.
+              const pending = matches[matches.length - 1];
               let prompt = "";
-              try { prompt = JSON.parse(match[1]); } catch (_) { prompt = match[1]; }
+              try { prompt = JSON.parse(pending[1]); } catch (_) { prompt = pending[1]; }
               const pendingIndex = displayValues.length;
-              rawOutput = rawOutput.replace(match[0], "__PYCODER_LIVE_INPUT_0__");
-              prompts = [String(prompt || "")];
+              let markerIndex = 0;
+              rawOutput = rawOutput.replace(dynamicMarker, () => {
+                const isPending = markerIndex++ === matches.length - 1;
+                return isPending ? "__PYCODER_LIVE_INPUT_0__" : "";
+              });
+              prompts = [String(prompt || "").trim()];
               valuesToRender = [""];
               inputOffset = pendingIndex;
               waitingForDynamicInput = true;
