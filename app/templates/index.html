@@ -4825,6 +4825,7 @@
       
       // Live output with independent inline Python input fields.
       let liveInputValues = [];
+      let liveInputContextKey = null;
       let liveRunSequence = 0;
       let liveInputDebounce = null;
       let fullscreenLiveOutputTimeout = null;
@@ -5038,8 +5039,12 @@
             };
           };
           const persistInputValues = () => {
+            // Runtime Python input() values are execution-session state only.
+            // Never restore stale answers from localStorage after a page refresh.
             const context = getCurrentInputContext();
-            saveLiveInputValues(context.language, context.code, liveInputValues);
+            if (!/\\binput\\s*\\(/.test(context.code) || context.language !== "python") {
+              saveLiveInputValues(context.language, context.code, liveInputValues);
+            }
           };
           const rerunCurrentView = () => {
             if (isFullscreen) {
@@ -5088,9 +5093,14 @@
           : (languageSelect ? languageSelect.value : (editorModel ? editorModel.getLanguageId() : "python"));
         if (!code.trim()) { outputElement.textContent = "No code to run."; return; }
         const prepared = prepareInlineInputCode(code, lang);
-        const savedValues = loadLiveInputValues(lang, code, prepared.dynamicInput ? null : prepared.prompts.length);
+        const contextKey = lang + "::" + code;
+        if (prepared.dynamicInput && liveInputContextKey !== contextKey) {
+          liveInputValues = [];
+          liveInputContextKey = contextKey;
+        }
+        const savedValues = prepared.dynamicInput ? [] : loadLiveInputValues(lang, code, prepared.prompts.length);
         const displayValues = prepared.dynamicInput
-          ? (liveInputValues.length ? liveInputValues.slice() : savedValues)
+          ? liveInputValues.slice()
           : Array.from({ length: prepared.prompts.length }, (_, i) => {
               const current = liveInputValues[i];
               return current != null && String(current) !== "" ? String(current) : savedValues[i];
