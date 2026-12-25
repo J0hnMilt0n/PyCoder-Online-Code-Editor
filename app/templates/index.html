@@ -4843,10 +4843,8 @@
       }
 
       function preparePythonLiveCode(code) {
-        // Run input()-based programs through a runtime wrapper. Compile the
-        // learner's source independently so traceback line numbers match the
-        // code shown in the editor (the helper itself must not shift them).
-        if (/\\binput\\s*\\(/.test(code)) {
+        // Compile learner code separately so helper lines never shift traceback locations.
+        if (/\binput\s*\(/.test(code)) {
           const bootstrap = [
             "import builtins as __pycoder_builtins",
             "import json as __pycoder_json",
@@ -4858,35 +4856,11 @@
             "__pycoder_source = " + JSON.stringify(code),
             "exec(compile(__pycoder_source, '<code>', 'exec'), globals())"
           ];
-          return { code: bootstrap.join("\\n"), prompts: [], defaults: [], dynamicInput: true };
+          return { code: bootstrap.join("\n"), prompts: [], defaults: [], dynamicInput: true };
         }
 
-        // Keep the existing line-oriented stdin support for sys.stdin reads.
-        let index = 0;
-        const prompts = [];
-        const defaults = [];
-        const addPrompt = (prompt, defaultValue) => {
-          const id = index++;
-          prompts.push(prompt || "");
-          defaults.push(defaultValue == null ? "" : String(defaultValue));
-          return id;
-        };
-        let transformed = code.replace(/\\binput\\s*\\(\\s*(?:(["'])(.*?)\\1\\s*)?\\)/gs, (call, quote, rawPrompt, offset) => {
-          const prompt = rawPrompt ? rawPrompt.replace(/\\\\n/g, "\\n").replace(/\\\\t/g, "\\t") : "";
-          const beforeInput = code.slice(0, offset);
-          const defaultValue = /\\bint\\s*\\(\\s*$/.test(beforeInput) ? "0" :
-            (/\\bfloat\\s*\\(\\s*$/.test(beforeInput) ? "0.0" : "");
-          return 'input("__PYCODER_LIVE_INPUT_' + addPrompt(prompt, defaultValue) + '__")';
-        });
-        if (transformed === code && /\\bsys\\.stdin\\.(?:readline|read)\\s*\\(/.test(code)) {
-          transformed = "import builtins as __pycoder_builtins\\n" +
-            "__pycoder_original_input = __pycoder_builtins.input\\n" +
-            "def __pycoder_live_input(prompt=''):\\n" +
-            " n = " + prompts.length + "\\n" +
-            " print('__PYCODER_LIVE_INPUT_' + str(n) + '__', end='', flush=True)\\n" +
-            " return __pycoder_builtins.input()\\n" + transformed;
-        }
-        return { code: transformed, prompts, defaults, dynamicInput: false };
+        // Preserve existing handling for non-input Python programs.
+        return { code, prompts: [], defaults: [], dynamicInput: false };
       }
 
       function prepareInlineInputCode(code, lang) {
