@@ -4608,20 +4608,27 @@
         
         // Initialize syntax error highlighting
         initializeSyntaxErrorHighlighting();
-          // Initialize live output
-        initializeLiveOutput();
+          // Restore the last rendered output first. Live execution starts afterward
+        // so its fresh result cannot be overwritten by the older saved snapshot.
         restoreLiveOutputSnapshot();
+        initializeLiveOutput();
         const resetOutputButton = document.getElementById("resetLiveOutput");
         if (resetOutputButton) resetOutputButton.addEventListener("click", () => {
           const code = editor ? editor.getValue() : "";
           const lang = (document.getElementById("language") || {}).value || "python";
-          const outputElement = document.getElementById("output");
-          if (outputElement) outputElement.innerHTML = "";
-          try {
-            localStorage.removeItem(getLiveOutputStorageKey(lang, code));
-            localStorage.removeItem(getLiveInputStorageKey(lang, code));
-          } catch (_) {}
+          if (!code.trim()) return;
+          // Reset the program session, not the output panel: clear saved answers
+          // and immediately replay so the first prompt is visible again.
+          clearTimeout(liveInputDebounce);
+          clearTimeout(liveProgramRestartTimeout);
           liveInputValues = [];
+          liveInputContextKey = lang + "::" + code;
+          try {
+            localStorage.removeItem(getLiveInputStorageKey(lang, code));
+            localStorage.removeItem(getLiveOutputStorageKey(lang, code));
+          } catch (_) {}
+          if (isLiveOutputEnabled) runLiveOutput();
+          else runManualInlineRun();
         });
         
         // Initialize memory visualization
