@@ -4843,14 +4843,14 @@
       function preparePythonLiveCode(code) {
         // Python input() is handled at runtime so prompts inside loops and f-strings
         // are evaluated in their real execution order.
-        if (/\\binput\\s*\\(/.test(code)) {
+        if (/\binput\s*\(/.test(code)) {
           const lines = code.split("\n");
           let insertAt = 0;
           // Keep module docstrings/comments and future imports valid by placing the
           // bootstrap after any leading __future__ imports.
           while (insertAt < lines.length) {
             const line = lines[insertAt];
-            if (/^\\s*(?:#.*)?$/.test(line) || /^\\s*from\\s+__future__\\s+import\\b/.test(line)) {
+            if (/^\s*(?:#.*)?$/.test(line) || /^\s*from\s+__future__\s+import\b/.test(line)) {
               insertAt++;
               continue;
             }
@@ -4879,18 +4879,18 @@
           defaults.push(defaultValue == null ? "" : String(defaultValue));
           return id;
         };
-        let transformed = code.replace(/\\b(sys\\s*\\.\\s*stdin)\\s*\\.\\s*(readline|read)\\s*\\(\\s*(?:\\d+\\s*)?\\)/g, (call, stream, method) => {
+        let transformed = code.replace(/\b(sys\s*\.\s*stdin)\s*\.\s*(readline|read)\s*\(\s*(?:\d+\s*)?\)/g, (call, stream, method) => {
           const id = addPrompt("");
           return "__pycoder_stdin_" + method + "(" + id + ")";
         });
-        if (/\\b__pycoder_stdin_/.test(transformed)) {
-          transformed = "import builtins as __pycoder_builtins\\n" +
-            "def __pycoder_stdin_readline(n):\\n" +
-            " print('\\u005f\\u005fPYCODER_LIVE_INPUT_' + str(n) + '__', end='', flush=True)\\n" +
-            " return __pycoder_builtins.input() + '\\n'\\n" +
-            "def __pycoder_stdin_read(n):\\n" +
-            " print('\\u005f\\u005fPYCODER_LIVE_INPUT_' + str(n) + '__', end='', flush=True)\\n" +
-            " return __pycoder_builtins.input()\\n" + transformed;
+        if (/\b__pycoder_stdin_/.test(transformed)) {
+          transformed = "import builtins as __pycoder_builtins\n" +
+            "def __pycoder_stdin_readline(n):\n" +
+            " print('\u005f\u005fPYCODER_LIVE_INPUT_' + str(n) + '__', end='', flush=True)\n" +
+            " return __pycoder_builtins.input() + '\n'\n" +
+            "def __pycoder_stdin_read(n):\n" +
+            " print('\u005f\u005fPYCODER_LIVE_INPUT_' + str(n) + '__', end='', flush=True)\n" +
+            " return __pycoder_builtins.input()\n" + transformed;
         }
         return { code: transformed, prompts, defaults, dynamicInput: false };
       }
@@ -5100,8 +5100,8 @@
           value.trim() === "" ? ((prepared.defaults && prepared.defaults[i]) || "") : value
         );
         const stdin = prepared.dynamicInput
-          ? (displayValues.length ? displayValues.join("\\n") + "\\n" : "")
-          : (prepared.prompts.length ? values.join("\\n") + "\\n" :
+          ? (displayValues.length ? displayValues.join("\n") + "\n" : "")
+          : (prepared.prompts.length ? values.join("\n") + "\n" :
             (liveMode ? "" : (document.getElementById("stdinInput") ? document.getElementById("stdinInput").value : "")));
         const sequence = ++liveRunSequence;
         outputElement.classList.toggle("live-output-active", !!liveMode);
@@ -5136,20 +5136,20 @@
 
           if (data.error && !(waitingForDynamicInput && /EOFError/.test(data.error))) {
             const errorText = (liveMode ? "⚡ Live Error: " : "Error: ") + data.error;
-            const markerPattern = /__PYCODER_LIVE_INPUT_(\\d+)__/g;
+            const markerPattern = /__PYCODER_LIVE_INPUT_(\d+)__/g;
             const errorMarkerIndexes = new Set(
               Array.from(data.error.matchAll(markerPattern), match => Number(match[1]))
             );
             rawOutput = rawOutput.replace(markerPattern, marker => {
-              const index = Number(marker.match(/\\d+/)[0]);
+              const index = Number(marker.match(/\d+/)[0]);
               return errorMarkerIndexes.has(index) ? "" : marker;
             });
-            const outputSeparator = rawOutput && !/[\\r\\n]$/.test(rawOutput) ? "\\n" : "";
+            const outputSeparator = rawOutput && !/[\r\n]$/.test(rawOutput) ? "\n" : "";
             rawOutput += outputSeparator + errorText;
           }
 
           outputElement.innerHTML = (liveMode && !waitingForDynamicInput && !data.error
-            ? '<span class="live-output-text">⚡ Live Output:</span>\\n' : '') +
+            ? '<span class="live-output-text">⚡ Live Output:</span>\n' : '') +
             renderLiveOutputText(rawOutput || (waitingForDynamicInput ? "" : "No output."),
               prompts, valuesToRender, inputOffset);
           bindLiveInputFields(outputElement);
