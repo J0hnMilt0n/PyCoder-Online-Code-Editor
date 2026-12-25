@@ -5207,7 +5207,7 @@
             });
             // Render traceback separately so its spacing is independent of program output.
             rawOutput = rawOutput.replace(/[\r\n]+$/, "");
-            rawOutput += (rawOutput ? "\n" : "") + "__PYCODER_RUNTIME_ERROR__";
+            rawOutput += "__PYCODER_RUNTIME_ERROR__";
           }
 
           let renderedOutput = renderLiveOutputText(rawOutput || (waitingForDynamicInput ? "" : "No output."),
