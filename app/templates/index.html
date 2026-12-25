@@ -5163,12 +5163,21 @@
             const index = Number(button.dataset.editInputIndex);
             const field = outputElement.querySelector('.live-python-input-previous[data-input-index="' + index + '"]');
             if (!field) return;
-            field.readOnly = false;
-            field.focus();
-            field.select();
-            button.textContent = "✓";
-            button.title = "Finish editing";
-            button.setAttribute("aria-label", "Finish editing previous input");
+            if (field.readOnly) {
+              field.readOnly = false;
+              field.focus();
+              field.select();
+              button.textContent = "✓";
+              button.title = "Finish editing";
+              button.setAttribute("aria-label", "Finish editing previous input");
+            } else {
+              field.readOnly = true;
+              button.textContent = "✏";
+              button.title = "Edit previous input";
+              button.setAttribute("aria-label", "Edit previous input");
+              clearTimeout(liveInputDebounce);
+              rerunCurrentView();
+            }
           });
         });
       }
