@@ -297,8 +297,8 @@ def run_code_with_input(code, lang, stdin):
             dynamic_bootstrap_lines = 0
             dynamic_bootstrap_last_line = 0
             if dynamic_bootstrap_start >= 0 and dynamic_bootstrap_end >= dynamic_bootstrap_start:
-                dynamic_bootstrap_lines = original_code[dynamic_bootstrap_start:dynamic_bootstrap_end].count("\\n") + 1
-                dynamic_bootstrap_last_line = original_code[:dynamic_bootstrap_end].count("\\n") + 1
+                dynamic_bootstrap_lines = original_code[dynamic_bootstrap_start:dynamic_bootstrap_end].count("\n") + 1
+                dynamic_bootstrap_last_line = original_code[:dynamic_bootstrap_end].count("\n") + 1
 
             def fix_line_number(match):
                 reported_line = int(match.group(1))
