@@ -4829,6 +4829,7 @@
       let liveRunSequence = 0;
       let liveInputDebounce = null;
       let fullscreenLiveOutputTimeout = null;
+      let liveProgramRestartTimeout = null;
 
       function getPythonInputPrompts(code) {
         const prompts = [];
@@ -5064,6 +5065,8 @@
           };
 
           input.addEventListener("input", () => {
+            clearTimeout(liveProgramRestartTimeout);
+            liveProgramRestartTimeout = null;
             liveInputValues[inputIndex] = input.value;
             persistInputValues();
             clearTimeout(liveInputDebounce);
@@ -5076,6 +5079,8 @@
           input.addEventListener("keydown", event => {
             if (event.key !== "Enter") return;
             event.preventDefault();
+            clearTimeout(liveProgramRestartTimeout);
+            liveProgramRestartTimeout = null;
             liveInputValues[inputIndex] = input.value;
             persistInputValues();
             clearTimeout(liveInputDebounce);
@@ -5085,6 +5090,8 @@
       }
 
       function executeInlineRun(currentEditor, outputElement, liveMode) {
+        clearTimeout(liveProgramRestartTimeout);
+        liveProgramRestartTimeout = null;
         const code = currentEditor ? currentEditor.getValue() : "";
         const languageSelect = document.getElementById("language");
         const editorModel = currentEditor && currentEditor.getModel ? currentEditor.getModel() : null;
@@ -5129,6 +5136,7 @@
           let valuesToRender = displayValues;
           let inputOffset = 0;
           let waitingForDynamicInput = false;
+          let dynamicInputCompleted = false;
           if (prepared.dynamicInput) {
             const dynamicMarker = /__PYCODER_DYNAMIC_INPUT__(.*?)__END_PYCODER_DYNAMIC_INPUT__/gs;
             const matches = Array.from(rawOutput.matchAll(dynamicMarker));
@@ -5141,6 +5149,7 @@
               const pendingIndex = matches.length - 1;
               const showInput = isWaiting || hasRuntimeError;
               const pending = showInput ? matches[pendingIndex] : null;
+              dynamicInputCompleted = !pending && !data.error;
               let prompt = "";
               if (pending) {
                 try { prompt = JSON.parse(pending[1]); } catch (_) { prompt = pending[1]; }
@@ -5184,6 +5193,17 @@
             renderLiveOutputText(rawOutput || (waitingForDynamicInput ? "" : "No output."),
               prompts, valuesToRender, inputOffset);
           bindLiveInputFields(outputElement);
+          if (liveMode && prepared.dynamicInput && dynamicInputCompleted && isLiveOutputEnabled) {
+            // Restart interactive Python input programs after a short pause,
+            // ready for the next learner run.
+            liveProgramRestartTimeout = setTimeout(() => {
+              liveProgramRestartTimeout = null;
+              if (!isLiveOutputEnabled || sequence !== liveRunSequence) return;
+              liveInputValues = [];
+              if (isFullscreen) runFullscreenLiveOutput();
+              else runLiveOutput();
+            }, 2000);
+          }
           if (!isFullscreen) updateMemoryVisualization(generateMockMemoryData(lang, code.length));
           updateVariableDisplays(currentEditor, lang);
         }).catch(err => {
