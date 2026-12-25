@@ -2131,7 +2131,7 @@
         class="rounded-lg border border-[#222] bg-[#23272e]"
         style="height: 200px"
     ></div>    <div class="mt-6">
-        <h3 id="outputLabel" class="font-semibold text-white mb-2 flex items-center justify-between"><span>Output:</span><button type="button" id="resetLiveOutput" class="text-sm font-normal opacity-75 hover:opacity-100" title="Reset output" aria-label="Reset output">↻</button></h3>
+        <h3 id="outputLabel" class="font-semibold text-white mb-2 flex items-center justify-between"><span>Output:</span><button type="button" id="resetLiveOutput" class="text-sm font-normal opacity-75 hover:opacity-100" title="Reset output" aria-label="Reset program session">⟳</button></h3>
         <pre
             id="output"
             class="bg-[#1e1e1e] text-gray-200 p-4 rounded-lg h-[200px] border border-[#222] overflow-auto max-h-[400px] whitespace-pre-wrap break-words"
@@ -5078,8 +5078,9 @@
           const marker = "__PYCODER_LIVE_ECHO_" + index + "__";
           const echo = '<span class="live-input-row">' +
             (entry.prompt ? '<span class="live-input-prompt">' + escapeHtml(entry.prompt) + '</span>' : '') +
-            '<span class="live-input-echo">' + escapeHtml(entry.value || "") + '</span>' +
-            '<button type="button" class="live-input-edit" data-edit-input-index="' + index + '" title="Edit previous input">✎</button>' +
+            '<input class="live-python-input live-python-input-previous" data-input-index="' + index + '" type="text" autocomplete="off" readonly value="' +
+            escapeHtml(entry.value || "") + '" aria-label="' + escapeHtml(entry.prompt || ("Previous input " + (index + 1))) + '" />' +
+            '<button type="button" class="live-input-edit" data-edit-input-index="' + index + '" title="Edit previous input" aria-label="Edit previous input">✏</button>' +
             '</span>';
           html = html.split(marker).join(echo);
         });
@@ -5160,16 +5161,14 @@
         outputElement.querySelectorAll(".live-input-edit").forEach(button => {
           button.addEventListener("click", () => {
             const index = Number(button.dataset.editInputIndex);
-            const current = liveInputValues[index] == null ? "" : String(liveInputValues[index]);
-            const revised = window.prompt("Edit previous input:", current);
-            if (revised === null) return;
-            liveInputValues[index] = revised;
-            const activeEditor = isFullscreen ? fullscreenEditor : editor;
-            const contextCode = activeEditor ? activeEditor.getValue() : "";
-            const contextLang = (document.getElementById("language") || {}).value || "python";
-            saveLiveInputValues(contextLang, contextCode, liveInputValues);
-            clearTimeout(liveInputDebounce);
-            rerunCurrentView();
+            const field = outputElement.querySelector('.live-python-input-previous[data-input-index="' + index + '"]');
+            if (!field) return;
+            field.readOnly = false;
+            field.focus();
+            field.select();
+            button.textContent = "✓";
+            button.title = "Finish editing";
+            button.setAttribute("aria-label", "Finish editing previous input");
           });
         });
       }
