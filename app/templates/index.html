@@ -5153,18 +5153,18 @@
               if (pending) {
                 // Put the editable field on the traceback's source-code line,
                 // immediately after the input(...) call, rather than above it.
-                const sourceLines = rawOutput.split("\\n");
-                const sourceLineIndex = sourceLines.findIndex(line => /\\binput\\s*\\(/.test(line));
+                const sourceLines = rawOutput.split("\n");
+                const sourceLineIndex = sourceLines.findIndex(line => /\binput\s*\(/.test(line));
                 if (sourceLineIndex >= 0) {
                   const line = sourceLines[sourceLineIndex];
-                  const inputStart = line.search(/\\binput\\s*\\(/);
+                  const inputStart = line.search(/\binput\s*\(/);
                   const openParen = line.indexOf("(", inputStart);
                   let depth = 0, quote = null, escaped = false, inputEnd = -1;
                   for (let pos = openParen; pos < line.length; pos++) {
                     const ch = line[pos];
                     if (quote) {
                       if (escaped) escaped = false;
-                      else if (ch === "\\\\") escaped = true;
+                      else if (ch === "\\") escaped = true;
                       else if (ch === quote) quote = null;
                       continue;
                     }
@@ -5175,9 +5175,9 @@
                   sourceLines[sourceLineIndex] = inputEnd >= 0
                     ? line.slice(0, inputEnd) + "__PYCODER_LIVE_INPUT_0__" + line.slice(inputEnd)
                     : line + " __PYCODER_LIVE_INPUT_0__";
-                  rawOutput = sourceLines.join("\\n");
+                  rawOutput = sourceLines.join("\n");
                 } else {
-                  rawOutput += "\\n__PYCODER_LIVE_INPUT_0__";
+                  rawOutput += "\n__PYCODER_LIVE_INPUT_0__";
                 }
                 prompts = [""];
                 const answerIndex = isWaiting ? displayValues.length : Math.max(0, displayValues.length - 1);
