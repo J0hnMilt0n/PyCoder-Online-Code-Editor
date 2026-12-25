@@ -5047,6 +5047,10 @@
         const code = editor.getValue();
         const lang = (document.getElementById("language") || {}).value || "python";
         if (!code.trim()) return;
+        // Mark the restored input state as belonging to this exact editor
+        // contents. Otherwise the first replay after refresh clears it.
+        liveInputContextKey = lang + "::" + code;
+        liveInputValues = loadLiveInputValues(lang, code);
         try {
           const snapshot = localStorage.getItem(getLiveOutputStorageKey(lang, code));
           if (snapshot) {
@@ -5176,7 +5180,8 @@
         const prepared = prepareInlineInputCode(code, lang);
         const contextKey = lang + "::" + code;
         if (prepared.dynamicInput && liveInputContextKey !== contextKey) {
-          liveInputValues = [];
+          // Load persisted answers for this program instead of discarding them.
+          liveInputValues = loadLiveInputValues(lang, code);
           liveInputContextKey = contextKey;
         }
         const savedValues = prepared.dynamicInput ? [] : loadLiveInputValues(lang, code, prepared.prompts.length);
