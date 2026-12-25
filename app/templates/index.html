@@ -1745,6 +1745,12 @@
         gap: 8px;
         margin-bottom: 12px;
       }
+      .live-runtime-error {
+        display: block;
+        margin-top: 8px;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
       .live-input-row {
         display: flex;
         align-items: center;
@@ -5199,16 +5205,20 @@
               const index = Number(marker.match(/\d+/)[0]);
               return errorMarkerIndexes.has(index) ? "" : marker;
             });
-            // Keep exactly one line break before the traceback; preserve spacing in normal output.
+            // Render traceback separately so its spacing is independent of program output.
             rawOutput = rawOutput.replace(/[\r\n]+$/, "");
-            rawOutput += (rawOutput ? "\n" : "") + errorText;
+            rawOutput += (rawOutput ? "\n" : "") + "__PYCODER_RUNTIME_ERROR__";
           }
 
+          let renderedOutput = renderLiveOutputText(rawOutput || (waitingForDynamicInput ? "" : "No output."),
+            prompts, valuesToRender, inputOffset, dynamicInputEchoes);
+          if (data.error && !(waitingForDynamicInput && /EOFError/.test(data.error))) {
+            renderedOutput = renderedOutput.replace("__PYCODER_RUNTIME_ERROR__",
+              '<div class="live-runtime-error">' + escapeHtml(errorText) + '</div>');
+          }
           outputElement.innerHTML = (liveMode && !waitingForDynamicInput && !data.error
-            ? '<span class="live-output-text">⚡ Live Output:</span>\n' : '') +
-            renderLiveOutputText(rawOutput || (waitingForDynamicInput ? "" : "No output."),
-              prompts, valuesToRender, inputOffset, dynamicInputEchoes);
-          bindLiveInputFields(outputElement);
+            ? '<span class="live-output-text">⚡ Live Output:</span>\n' : '') + renderedOutput;
+                    bindLiveInputFields(outputElement);
           if (liveMode && prepared.dynamicInput && dynamicInputCompleted && isLiveOutputEnabled) {
             // Restart interactive Python input programs after a short pause,
             // ready for the next learner run.
