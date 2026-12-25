@@ -5187,8 +5187,9 @@
               const index = Number(marker.match(/\d+/)[0]);
               return errorMarkerIndexes.has(index) ? "" : marker;
             });
-            const outputSeparator = rawOutput && !/[\r\n]$/.test(rawOutput) ? "\n" : "";
-            rawOutput += outputSeparator + errorText;
+            // Keep exactly one line break before the traceback; preserve spacing in normal output.
+            rawOutput = rawOutput.replace(/[\r\n]+$/, "");
+            rawOutput += (rawOutput ? "\n" : "") + errorText;
           }
 
           outputElement.innerHTML = (liveMode && !waitingForDynamicInput && !data.error
