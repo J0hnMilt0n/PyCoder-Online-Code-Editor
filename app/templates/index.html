@@ -5079,7 +5079,7 @@
           const echo = '<span class="live-input-row">' +
             (entry.prompt ? '<span class="live-input-prompt">' + escapeHtml(entry.prompt) + '</span>' : '') +
             '<span class="live-input-previous-value" data-input-index="' + index + '">' + escapeHtml(entry.value || "") + '</span>' +
-            '<button type="button" class="live-input-edit" data-edit-input-index="' + index + '" title="Edit previous input" aria-label="Edit previous input">✏</button>' +
+            '<button type="button" class="live-input-edit" data-edit-input-index="' + index + '" title="Edit previous input" aria-label="Edit previous input">✎</button>' +
             '</span>';
           html = html.split(marker).join(echo);
         });
@@ -5163,35 +5163,46 @@
             const valueNode = outputElement.querySelector('.live-input-previous-value[data-input-index="' + index + '"]');
             if (!valueNode) return;
 
-            const existingField = valueNode.querySelector("input");
-            if (!existingField) {
-              const field = document.createElement("input");
-              field.type = "text";
-              field.className = "live-python-input live-python-input-previous";
-              field.autocomplete = "off";
-              field.value = liveInputValues[index] == null ? valueNode.textContent : liveInputValues[index];
-              field.setAttribute("aria-label", valueNode.previousElementSibling?.textContent || ("Previous input " + (index + 1)));
+            const field = valueNode.querySelector("input");
+            if (!field) {
+              const editorField = document.createElement("input");
+              editorField.type = "text";
+              editorField.className = "live-python-input live-python-input-previous";
+              editorField.autocomplete = "off";
+              editorField.value = liveInputValues[index] == null ? valueNode.textContent : liveInputValues[index];
+              editorField.setAttribute("aria-label", valueNode.previousElementSibling?.textContent || ("Previous input " + (index + 1)));
               valueNode.textContent = "";
-              valueNode.appendChild(field);
-              field.focus();
-              field.select();
+              valueNode.appendChild(editorField);
+              editorField.focus();
+              editorField.select();
               button.textContent = "✓";
               button.title = "Save edited input";
               button.setAttribute("aria-label", "Save edited input");
-              field.addEventListener("keydown", event => {
-                if (event.key !== "Enter") return;
-                event.preventDefault();
-                button.click();
+              editorField.addEventListener("keydown", event => {
+                if (event.key === "Enter") {
+                  event.preventDefault();
+                  button.click();
+                }
               });
               return;
             }
 
-            liveInputValues[index] = existingField.value;
-            persistInputValues();
+            liveInputValues[index] = field.value;
+            const activeEditor = isFullscreen ? fullscreenEditor : editor;
+            const code = activeEditor ? activeEditor.getValue() : "";
+            const language = (document.getElementById("language") || {}).value || "python";
+            saveLiveInputValues(language, code, liveInputValues);
             clearTimeout(liveInputDebounce);
             clearTimeout(liveProgramRestartTimeout);
             liveProgramRestartTimeout = null;
-            rerunCurrentView();
+            if (isFullscreen) {
+              if (isLiveOutputEnabled) runFullscreenLiveOutput();
+              else runManualInlineRun();
+            } else if (isLiveOutputEnabled) {
+              runLiveOutput();
+            } else {
+              runManualInlineRun();
+            }
           });
         });;
       }
