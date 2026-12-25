@@ -5173,7 +5173,12 @@
           }
 
           if (data.error && !(waitingForDynamicInput && /EOFError/.test(data.error))) {
-            const errorText = (liveMode ? "⚡ Live Error: " : "Error: ") + data.error;
+            let displayError = data.error;
+            if (prepared.dynamicInput) {
+              // Hide the generated bootstrap frame; the next frame belongs to learner code.
+              displayError = displayError.replace(/File "<code>", line \d+, in <module>\n\s+exec\(compile\(__pycoder_source.*\n/g, "");
+            }
+            const errorText = (liveMode ? "⚡ Live Error: " : "Error: ") + displayError;
             const markerPattern = /__PYCODER_LIVE_INPUT_(\d+)__/g;
             const errorMarkerIndexes = new Set(
               Array.from(data.error.matchAll(markerPattern), match => Number(match[1]))
