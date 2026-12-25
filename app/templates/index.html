@@ -5145,7 +5145,16 @@
               if (pending) {
                 try { prompt = JSON.parse(pending[1]); } catch (_) { prompt = pending[1]; }
               }
-              rawOutput = rawOutput.replace(dynamicMarker, () => "__PYCODER_LIVE_INPUT_0__");
+              // Each marker represents an input() call already reached during this replay.
+              // Remove completed prompts and render only the next unanswered/invalid one.
+              let renderedPendingMarker = false;
+              rawOutput = rawOutput.replace(dynamicMarker, () => {
+                if (pending && !renderedPendingMarker) {
+                  renderedPendingMarker = true;
+                  return "__PYCODER_LIVE_INPUT_0__";
+                }
+                return "";
+              });
               if (pending) {
                 prompts = [String(prompt || "")];
                 const answerIndex = isWaiting ? displayValues.length : Math.max(0, displayValues.length - 1);
