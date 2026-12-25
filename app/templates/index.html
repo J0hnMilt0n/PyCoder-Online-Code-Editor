@@ -4859,8 +4859,25 @@
           return { code: bootstrap.join("\n"), prompts: [], defaults: [], dynamicInput: true };
         }
 
-        // Preserve existing handling for non-input Python programs.
-        return { code, prompts: [], defaults: [], dynamicInput: false };
+        // Preserve the existing line-oriented stdin support for sys.stdin reads.
+        let index = 0;
+        const prompts = [];
+        const addPrompt = () => index++;
+        let transformed = code.replace(/\b(sys\s*\.\s*stdin)\s*\.\s*(readline|read)\s*\(\s*(?:\d+\s*)?\)/g, (call, stream, method) => {
+          const id = addPrompt();
+          prompts.push("");
+          return "__pycoder_stdin_" + method + "(" + id + ")";
+        });
+        if (/\b__pycoder_stdin_/.test(transformed)) {
+          transformed = "import builtins as __pycoder_builtins\n" +
+            "def __pycoder_stdin_readline(n):\n" +
+            " print('__PYCODER_LIVE_INPUT_' + str(n) + '__', end='', flush=True)\n" +
+            " return __pycoder_builtins.input() + '\\n'\n" +
+            "def __pycoder_stdin_read(n):\n" +
+            " print('__PYCODER_LIVE_INPUT_' + str(n) + '__', end='', flush=True)\n" +
+            " return __pycoder_builtins.input()\n" + transformed;
+        }
+        return { code: transformed, prompts, defaults: prompts.map(() => ""), dynamicInput: false };
       }
 
       function prepareInlineInputCode(code, lang) {
