@@ -5078,8 +5078,7 @@
           const marker = "__PYCODER_LIVE_ECHO_" + index + "__";
           const echo = '<span class="live-input-row">' +
             (entry.prompt ? '<span class="live-input-prompt">' + escapeHtml(entry.prompt) + '</span>' : '') +
-            '<input class="live-python-input live-python-input-previous" data-input-index="' + index + '" type="text" autocomplete="off" readonly value="' +
-            escapeHtml(entry.value || "") + '" aria-label="' + escapeHtml(entry.prompt || ("Previous input " + (index + 1))) + '" />' +
+            '<span class="live-input-previous-value" data-input-index="' + index + '">' + escapeHtml(entry.value || "") + '</span>' +
             '<button type="button" class="live-input-edit" data-edit-input-index="' + index + '" title="Edit previous input" aria-label="Edit previous input">✏</button>' +
             '</span>';
           html = html.split(marker).join(echo);
@@ -5161,25 +5160,40 @@
         outputElement.querySelectorAll(".live-input-edit").forEach(button => {
           button.addEventListener("click", () => {
             const index = Number(button.dataset.editInputIndex);
-            const field = outputElement.querySelector('.live-python-input-previous[data-input-index="' + index + '"]');
-            if (!field) return;
-            if (field.readOnly) {
-              field.readOnly = false;
+            const valueNode = outputElement.querySelector('.live-input-previous-value[data-input-index="' + index + '"]');
+            if (!valueNode) return;
+
+            const existingField = valueNode.querySelector("input");
+            if (!existingField) {
+              const field = document.createElement("input");
+              field.type = "text";
+              field.className = "live-python-input live-python-input-previous";
+              field.autocomplete = "off";
+              field.value = liveInputValues[index] == null ? valueNode.textContent : liveInputValues[index];
+              field.setAttribute("aria-label", valueNode.previousElementSibling?.textContent || ("Previous input " + (index + 1)));
+              valueNode.textContent = "";
+              valueNode.appendChild(field);
               field.focus();
               field.select();
               button.textContent = "✓";
-              button.title = "Finish editing";
-              button.setAttribute("aria-label", "Finish editing previous input");
-            } else {
-              field.readOnly = true;
-              button.textContent = "✏";
-              button.title = "Edit previous input";
-              button.setAttribute("aria-label", "Edit previous input");
-              clearTimeout(liveInputDebounce);
-              rerunCurrentView();
+              button.title = "Save edited input";
+              button.setAttribute("aria-label", "Save edited input");
+              field.addEventListener("keydown", event => {
+                if (event.key !== "Enter") return;
+                event.preventDefault();
+                button.click();
+              });
+              return;
             }
+
+            liveInputValues[index] = existingField.value;
+            persistInputValues();
+            clearTimeout(liveInputDebounce);
+            clearTimeout(liveProgramRestartTimeout);
+            liveProgramRestartTimeout = null;
+            rerunCurrentView();
           });
-        });
+        });;
       }
 
       function executeInlineRun(currentEditor, outputElement, liveMode) {
