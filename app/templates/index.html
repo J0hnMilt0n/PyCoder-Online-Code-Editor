@@ -5323,7 +5323,7 @@
             );
             rawOutput = rawOutput.replace(markerPattern, marker => {
               const index = Number(marker.match(/\d+/)[0]);
-              return errorMarkerIndexes.has(index) ? "" : marker;
+              return (prepared.dynamicInput || errorMarkerIndexes.has(index)) ? "" : marker;
             });
             // Render traceback separately so its spacing is independent of program output.
             rawOutput = rawOutput.replace(/[\r\n]+$/, "");
