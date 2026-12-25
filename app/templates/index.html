@@ -5013,8 +5013,16 @@
         } catch (_) {}
       }
 
-      function renderLiveOutputText(outputText, prompts, values, inputIndexOffset = 0) {
+      function renderLiveOutputText(outputText, prompts, values, inputIndexOffset = 0, echoes = []) {
         let html = escapeHtml(outputText || "No output.");
+        echoes.forEach((entry, index) => {
+          const marker = "__PYCODER_LIVE_ECHO_" + index + "__";
+          const echo = '<span class="live-input-row">' +
+            (entry.prompt ? '<span class="live-input-prompt">' + escapeHtml(entry.prompt) + '</span>' : '') +
+            '<span class="live-input-echo">' + escapeHtml(entry.value || "") + '</span>' +
+            '</span>';
+          html = html.split(marker).join(echo);
+        });
         prompts.forEach((prompt, index) => {
           const marker = "__PYCODER_LIVE_INPUT_" + index + "__";
           const field = '<span class="live-input-row">' +
@@ -5137,39 +5145,46 @@
           let inputOffset = 0;
           let waitingForDynamicInput = false;
           let dynamicInputCompleted = false;
+          let dynamicInputEchoes = [];
           if (prepared.dynamicInput) {
             const dynamicMarker = /__PYCODER_DYNAMIC_INPUT__(.*?)__END_PYCODER_DYNAMIC_INPUT__/gs;
             const matches = Array.from(rawOutput.matchAll(dynamicMarker));
             if (matches.length) {
-              // Keep the next unanswered prompt on EOFError. If execution fails
-              // after consuming an answer (for example int("J")), keep that last
-              // prompt editable so the learner can correct the value and rerun.
+              // Replayed inputs are rendered as terminal echoes at their original
+              // execution positions. Only the next unanswered (or invalid) input
+              // remains an editable field.
               const isWaiting = !!(data.error && /EOFError/.test(data.error));
               const hasRuntimeError = !!data.error && !isWaiting;
-              const pendingIndex = matches.length - 1;
-              const showInput = isWaiting || hasRuntimeError;
-              const pending = showInput ? matches[pendingIndex] : null;
-              dynamicInputCompleted = !pending && !data.error;
-              let prompt = "";
-              if (pending) {
-                try { prompt = JSON.parse(pending[1]); } catch (_) { prompt = pending[1]; }
-              }
-              // Each marker represents an input() call already reached during this replay.
-              // Remove completed prompts and render only the next unanswered/invalid one.
-              let renderedPendingMarker = false;
-              rawOutput = rawOutput.replace(dynamicMarker, () => {
-                if (pending && !renderedPendingMarker) {
-                  renderedPendingMarker = true;
+              const pendingIndex = isWaiting
+                ? displayValues.length
+                : (hasRuntimeError ? Math.max(0, displayValues.length - 1) : -1);
+              const echoes = [];
+              let pendingPrompt = "";
+              let echoIndex = 0;
+              rawOutput = rawOutput.replace(dynamicMarker, (whole, encodedPrompt) => {
+                let prompt = "";
+                try { prompt = JSON.parse(encodedPrompt); } catch (_) { prompt = encodedPrompt; }
+                const currentIndex = echoIndex++;
+                if (currentIndex === pendingIndex) {
+                  pendingPrompt = String(prompt || "");
                   return "__PYCODER_LIVE_INPUT_0__";
+                }
+                const answer = displayValues[currentIndex];
+                if (answer !== undefined) {
+                  const marker = "__PYCODER_LIVE_ECHO_" + echoes.length + "__";
+                  echoes.push({ prompt: String(prompt || ""), value: String(answer) });
+                  return marker;
                 }
                 return "";
               });
-              if (pending) {
-                prompts = [String(prompt || "")];
-                const answerIndex = isWaiting ? displayValues.length : Math.max(0, displayValues.length - 1);
-                valuesToRender = [isWaiting ? "" : (displayValues[answerIndex] || "")];
-                inputOffset = answerIndex;
+              dynamicInputEchoes = echoes;
+              if (pendingIndex >= 0 && pendingIndex < matches.length) {
+                prompts = [pendingPrompt];
+                valuesToRender = [isWaiting ? "" : (displayValues[pendingIndex] || "")];
+                inputOffset = pendingIndex;
                 waitingForDynamicInput = isWaiting;
+              } else {
+                dynamicInputCompleted = !data.error;
               }
             }
           }
@@ -5191,7 +5206,7 @@
           outputElement.innerHTML = (liveMode && !waitingForDynamicInput && !data.error
             ? '<span class="live-output-text">⚡ Live Output:</span>\n' : '') +
             renderLiveOutputText(rawOutput || (waitingForDynamicInput ? "" : "No output."),
-              prompts, valuesToRender, inputOffset);
+              prompts, valuesToRender, inputOffset, dynamicInputEchoes);
           bindLiveInputFields(outputElement);
           if (liveMode && prepared.dynamicInput && dynamicInputCompleted && isLiveOutputEnabled) {
             // Restart interactive Python input programs after a short pause,
