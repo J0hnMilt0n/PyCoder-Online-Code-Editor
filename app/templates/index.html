@@ -5213,8 +5213,9 @@
           let renderedOutput = renderLiveOutputText(rawOutput || (waitingForDynamicInput ? "" : "No output."),
             prompts, valuesToRender, inputOffset, dynamicInputEchoes);
           if (data.error && !(waitingForDynamicInput && /EOFError/.test(data.error))) {
+            const runtimeErrorText = (liveMode ? "⚡ Live Error: " : "Error: ") + data.error;
             renderedOutput = renderedOutput.replace("__PYCODER_RUNTIME_ERROR__",
-              '<div class="live-runtime-error">' + escapeHtml(errorText) + '</div>');
+              '<div class="live-runtime-error">' + escapeHtml(runtimeErrorText) + '</div>');
           }
           outputElement.innerHTML = (liveMode && !waitingForDynamicInput && !data.error
             ? '<span class="live-output-text">⚡ Live Output:</span>\n' : '') + renderedOutput;
