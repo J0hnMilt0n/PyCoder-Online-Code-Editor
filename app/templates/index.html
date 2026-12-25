@@ -4843,21 +4843,10 @@
       }
 
       function preparePythonLiveCode(code) {
-        // Python input() is handled at runtime so prompts inside loops and f-strings
-        // are evaluated in their real execution order.
-        if (/\binput\s*\(/.test(code)) {
-          const lines = code.split("\n");
-          let insertAt = 0;
-          // Keep module docstrings/comments and future imports valid by placing the
-          // bootstrap after any leading __future__ imports.
-          while (insertAt < lines.length) {
-            const line = lines[insertAt];
-            if (/^\s*(?:#.*)?$/.test(line) || /^\s*from\s+__future__\s+import\b/.test(line)) {
-              insertAt++;
-              continue;
-            }
-            break;
-          }
+        // Run input()-based programs through a runtime wrapper. Compile the
+        // learner's source independently so traceback line numbers match the
+        // code shown in the editor (the helper itself must not shift them).
+        if (/\\binput\\s*\\(/.test(code)) {
           const bootstrap = [
             "import builtins as __pycoder_builtins",
             "import json as __pycoder_json",
@@ -4865,10 +4854,11 @@
             "def __pycoder_live_input(prompt=''):",
             " print('__PYCODER_DYNAMIC_INPUT__' + __pycoder_json.dumps(str(prompt)) + '__END_PYCODER_DYNAMIC_INPUT__', end='', flush=True)",
             " return __pycoder_original_input()",
-            "__pycoder_builtins.input = __pycoder_live_input"
+            "__pycoder_builtins.input = __pycoder_live_input",
+            "__pycoder_source = " + JSON.stringify(code),
+            "exec(compile(__pycoder_source, '<code>', 'exec'), globals())"
           ];
-          lines.splice(insertAt, 0, ...bootstrap);
-          return { code: lines.join("\n"), prompts: [], defaults: [], dynamicInput: true };
+          return { code: bootstrap.join("\\n"), prompts: [], defaults: [], dynamicInput: true };
         }
 
         // Keep the existing line-oriented stdin support for sys.stdin reads.
@@ -4881,18 +4871,20 @@
           defaults.push(defaultValue == null ? "" : String(defaultValue));
           return id;
         };
-        let transformed = code.replace(/\b(sys\s*\.\s*stdin)\s*\.\s*(readline|read)\s*\(\s*(?:\d+\s*)?\)/g, (call, stream, method) => {
-          const id = addPrompt("");
-          return "__pycoder_stdin_" + method + "(" + id + ")";
+        let transformed = code.replace(/\\binput\\s*\\(\\s*(?:(["'])(.*?)\\1\\s*)?\\)/gs, (call, quote, rawPrompt, offset) => {
+          const prompt = rawPrompt ? rawPrompt.replace(/\\\\n/g, "\\n").replace(/\\\\t/g, "\\t") : "";
+          const beforeInput = code.slice(0, offset);
+          const defaultValue = /\\bint\\s*\\(\\s*$/.test(beforeInput) ? "0" :
+            (/\\bfloat\\s*\\(\\s*$/.test(beforeInput) ? "0.0" : "");
+          return 'input("__PYCODER_LIVE_INPUT_' + addPrompt(prompt, defaultValue) + '__")';
         });
-        if (/\b__pycoder_stdin_/.test(transformed)) {
-          transformed = "import builtins as __pycoder_builtins\n" +
-            "def __pycoder_stdin_readline(n):\n" +
-            " print('\u005f\u005fPYCODER_LIVE_INPUT_' + str(n) + '__', end='', flush=True)\n" +
-            " return __pycoder_builtins.input() + '\n'\n" +
-            "def __pycoder_stdin_read(n):\n" +
-            " print('\u005f\u005fPYCODER_LIVE_INPUT_' + str(n) + '__', end='', flush=True)\n" +
-            " return __pycoder_builtins.input()\n" + transformed;
+        if (transformed === code && /\\bsys\\.stdin\\.(?:readline|read)\\s*\\(/.test(code)) {
+          transformed = "import builtins as __pycoder_builtins\\n" +
+            "__pycoder_original_input = __pycoder_builtins.input\\n" +
+            "def __pycoder_live_input(prompt=''):\\n" +
+            " n = " + prompts.length + "\\n" +
+            " print('__PYCODER_LIVE_INPUT_' + str(n) + '__', end='', flush=True)\\n" +
+            " return __pycoder_builtins.input()\\n" + transformed;
         }
         return { code: transformed, prompts, defaults, dynamicInput: false };
       }
