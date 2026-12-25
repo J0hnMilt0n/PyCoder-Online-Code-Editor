@@ -1751,6 +1751,9 @@
         white-space: pre-wrap;
         overflow-wrap: anywhere;
       }
+      .live-input-row-after-output {
+        margin-top: 5px;
+      }
       .live-input-row {
         display: flex;
         align-items: center;
@@ -5031,7 +5034,10 @@
         });
         prompts.forEach((prompt, index) => {
           const marker = "__PYCODER_LIVE_INPUT_" + index + "__";
-          const field = '<span class="live-input-row">' +
+          const markerPosition = html.indexOf(marker);
+          const precedingOutput = markerPosition > 0 ? html.slice(0, markerPosition) : "";
+          const needsTopGap = precedingOutput.length > 0 && !/[\\r\\n]$/.test(precedingOutput);
+          const field = '<span class="live-input-row' + (needsTopGap ? ' live-input-row-after-output' : '') + '">' +
             (prompt ? '<span class="live-input-prompt">' + escapeHtml(prompt) + '</span>' : '') +
             '<input class="live-python-input" data-input-index="' + (index + inputIndexOffset) + '" type="text" autocomplete="off" value="' +
             escapeHtml(values[index] || "") + '" aria-label="' + escapeHtml(prompt || ("Program input " + (index + 1))) + '" />' +
