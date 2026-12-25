@@ -5347,7 +5347,9 @@
               // The prompt marker was initially rendered from stdout; remove
               // that standalone copy once it is embedded in the traceback.
               renderedOutput = renderedOutput.replace(inlineInputLine, "");
-              const inputCall = /(\binput\s*\(\s*)(["'])(.*?)\2(\s*\))/;
+              // Accept Python string prefixes (f, r, b, u and combinations)
+              // before the prompt literal, e.g. input(f"Prompt {name}").
+              const inputCall = /(\binput\s*\(\s*(?:[rubf]{0,2})?)(["'])(.*?)\2(\s*\))/i;
               const match = runtimeErrorText.match(inputCall);
               if (match) {
                 const replacement = match[1] + inlineInput + match[4];
