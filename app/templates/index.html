@@ -5311,16 +5311,23 @@
             }
           }
 
+          let failedInputPromptOutput = "";
           if (data.error && !(waitingForDynamicInput && /EOFError/.test(data.error))) {
-            const errorText = (liveMode ? "⚡ Live Error: " : "Error: ") + data.error;
             const markerPattern = /__PYCODER_LIVE_INPUT_(\d+)__/g;
-            const errorMarkerIndexes = new Set(
-              Array.from(data.error.matchAll(markerPattern), match => Number(match[1]))
-            );
-            rawOutput = rawOutput.replace(markerPattern, marker => {
-              const index = Number(marker.match(/\d+/)[0]);
-              return errorMarkerIndexes.has(index) ? "" : marker;
-            });
+            // A traceback can contain the instrumented input marker inside its
+            // displayed source line. Move those input controls above the traceback
+            // so the traceback remains readable and the input stays editable.
+            const failedInputIndexes = Array.from(new Set(
+              Array.from(rawOutput.matchAll(markerPattern), match => Number(match[1]))
+            )).filter(index => index >= 0 && index < prompts.length);
+            if (failedInputIndexes.length) {
+              const promptMarkers = failedInputIndexes
+                .map(index => "__PYCODER_LIVE_INPUT_" + index + "__").join("\\n");
+              failedInputPromptOutput = renderLiveOutputText(
+                promptMarkers, prompts, valuesToRender, inputOffset, []
+              );
+            }
+            rawOutput = rawOutput.replace(markerPattern, "");
             // Render traceback separately so its spacing is independent of program output.
             rawOutput = rawOutput.replace(/[\r\n]+$/, "");
             rawOutput += "__PYCODER_RUNTIME_ERROR__";
@@ -5328,6 +5335,9 @@
 
           let renderedOutput = renderLiveOutputText(rawOutput || (waitingForDynamicInput ? "" : "No output."),
             prompts, valuesToRender, inputOffset, dynamicInputEchoes);
+          if (failedInputPromptOutput) {
+            renderedOutput = failedInputPromptOutput + renderedOutput;
+          }
           if (data.error && !(waitingForDynamicInput && /EOFError/.test(data.error))) {
             const runtimeErrorText = (liveMode ? "⚡ Live Error: " : "Error: ") + data.error;
             renderedOutput = renderedOutput.replace("__PYCODER_RUNTIME_ERROR__",
