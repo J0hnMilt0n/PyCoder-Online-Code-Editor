@@ -1765,6 +1765,8 @@
         flex-wrap: wrap;
         width: 100%;
       }
+      .live-input-edit { border: 0; background: transparent; color: #60a5fa; cursor: pointer; padding: 0 3px; font-size: 16px; }
+      .live-input-edit:hover { color: #00b7ff; }
       .live-input-prompt {
         color: #00b7ff;
         font-weight: 600;
@@ -2129,7 +2131,7 @@
         class="rounded-lg border border-[#222] bg-[#23272e]"
         style="height: 200px"
     ></div>    <div class="mt-6">
-        <h3 id="outputLabel" class="font-semibold text-white mb-2">Output:</h3>
+        <h3 id="outputLabel" class="font-semibold text-white mb-2 flex items-center justify-between"><span>Output:</span><button type="button" id="resetLiveOutput" class="text-sm font-normal opacity-75 hover:opacity-100" title="Reset output" aria-label="Reset output">↻</button></h3>
         <pre
             id="output"
             class="bg-[#1e1e1e] text-gray-200 p-4 rounded-lg h-[200px] border border-[#222] overflow-auto max-h-[400px] whitespace-pre-wrap break-words"
@@ -4608,6 +4610,19 @@
         initializeSyntaxErrorHighlighting();
           // Initialize live output
         initializeLiveOutput();
+        restoreLiveOutputSnapshot();
+        const resetOutputButton = document.getElementById("resetLiveOutput");
+        if (resetOutputButton) resetOutputButton.addEventListener("click", () => {
+          const code = editor ? editor.getValue() : "";
+          const lang = (document.getElementById("language") || {}).value || "python";
+          const outputElement = document.getElementById("output");
+          if (outputElement) outputElement.innerHTML = "";
+          try {
+            localStorage.removeItem(getLiveOutputStorageKey(lang, code));
+            localStorage.removeItem(getLiveInputStorageKey(lang, code));
+          } catch (_) {}
+          liveInputValues = [];
+        });
         
         // Initialize memory visualization
         initializeMemoryVisualization();
@@ -5020,8 +5035,25 @@
       }
 
       function saveLiveInputValues(lang, code, values) {
+        try { localStorage.setItem(getLiveInputStorageKey(lang, code), JSON.stringify(values)); } catch (_) {}
+      }
+      function getLiveOutputStorageKey(lang, code) { return "pycoder-live-output-v1:" + lang + ":" + code; }
+      function saveLiveOutputSnapshot(lang, code, outputElement) {
+        try { localStorage.setItem(getLiveOutputStorageKey(lang, code), outputElement.innerHTML); } catch (_) {}
+      }
+      function restoreLiveOutputSnapshot() {
+        const outputElement = document.getElementById("output");
+        if (!outputElement || !editor) return;
+        const code = editor.getValue();
+        const lang = (document.getElementById("language") || {}).value || "python";
+        if (!code.trim()) return;
         try {
-          localStorage.setItem(getLiveInputStorageKey(lang, code), JSON.stringify(values));
+          const snapshot = localStorage.getItem(getLiveOutputStorageKey(lang, code));
+          if (snapshot) {
+            outputElement.innerHTML = snapshot;
+            liveInputValues = loadLiveInputValues(lang, code);
+            bindLiveInputFields(outputElement);
+          }
         } catch (_) {}
       }
 
@@ -5032,6 +5064,7 @@
           const echo = '<span class="live-input-row">' +
             (entry.prompt ? '<span class="live-input-prompt">' + escapeHtml(entry.prompt) + '</span>' : '') +
             '<span class="live-input-echo">' + escapeHtml(entry.value || "") + '</span>' +
+            '<button type="button" class="live-input-edit" data-edit-input-index="' + index + '" title="Edit previous input">✎</button>' +
             '</span>';
           html = html.split(marker).join(echo);
         });
@@ -5065,12 +5098,8 @@
             };
           };
           const persistInputValues = () => {
-            // Runtime Python input() values are execution-session state only.
-            // Never restore stale answers from localStorage after a page refresh.
             const context = getCurrentInputContext();
-            if (!/\binput\s*\(/.test(context.code) || context.language !== "python") {
-              saveLiveInputValues(context.language, context.code, liveInputValues);
-            }
+            saveLiveInputValues(context.language, context.code, liveInputValues);
           };
           const rerunCurrentView = () => {
             if (isFullscreen) {
@@ -5231,17 +5260,8 @@
           outputElement.innerHTML = (liveMode && !waitingForDynamicInput && !data.error
             ? '<span class="live-output-text">⚡ Live Output:</span>\n' : '') + renderedOutput;
                     bindLiveInputFields(outputElement);
-          if (liveMode && prepared.dynamicInput && dynamicInputCompleted && isLiveOutputEnabled) {
-            // Restart interactive Python input programs after a short pause,
-            // ready for the next learner run.
-            liveProgramRestartTimeout = setTimeout(() => {
-              liveProgramRestartTimeout = null;
-              if (!isLiveOutputEnabled || sequence !== liveRunSequence) return;
-              liveInputValues = [];
-              if (isFullscreen) runFullscreenLiveOutput();
-              else runLiveOutput();
-            }, 2000);
-          }
+          if (prepared.dynamicInput) saveLiveInputValues(lang, code, liveInputValues);
+          saveLiveOutputSnapshot(lang, code, outputElement);
           if (!isFullscreen) updateMemoryVisualization(generateMockMemoryData(lang, code.length));
           updateVariableDisplays(currentEditor, lang);
         }).catch(err => {
