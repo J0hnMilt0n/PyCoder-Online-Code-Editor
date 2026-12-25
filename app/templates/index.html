@@ -5042,7 +5042,7 @@
             // Runtime Python input() values are execution-session state only.
             // Never restore stale answers from localStorage after a page refresh.
             const context = getCurrentInputContext();
-            if (!/\\binput\\s*\\(/.test(context.code) || context.language !== "python") {
+            if (!/\binput\s*\(/.test(context.code) || context.language !== "python") {
               saveLiveInputValues(context.language, context.code, liveInputValues);
             }
           };
