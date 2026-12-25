@@ -5025,13 +5025,19 @@
 
       const LIVE_INPUT_STORAGE_KEY = "pycoder-live-input-values-v1";
 
+      // Keep one input history per editor language, not per exact source text.
+      // Live Output reruns when code changes; answers must survive those edits.
       function getLiveInputStorageKey(lang, code) {
-        return LIVE_INPUT_STORAGE_KEY + ":" + lang + ":" + code;
+        return LIVE_INPUT_STORAGE_KEY + ":session:" + lang;
       }
 
       function loadLiveInputValues(lang, code, count) {
         try {
-          const saved = JSON.parse(localStorage.getItem(getLiveInputStorageKey(lang, code)) || "null");
+          let saved = JSON.parse(localStorage.getItem(getLiveInputStorageKey(lang, code)) || "null");
+          // Migrate answers saved by the earlier source-specific key.
+          if (!Array.isArray(saved)) {
+            saved = JSON.parse(localStorage.getItem(LIVE_INPUT_STORAGE_KEY + ":" + lang + ":" + code) || "null");
+          }
           if (count == null) return Array.isArray(saved) ? saved.map(value => value == null ? "" : String(value)) : [];
           return Array.from({ length: count }, (_, index) =>
             saved && saved[index] != null ? String(saved[index]) : ""
@@ -5220,8 +5226,13 @@
         const prepared = prepareInlineInputCode(code, lang);
         const contextKey = lang + "::" + code;
         if (prepared.dynamicInput && liveInputContextKey !== contextKey) {
-          // Load persisted answers for this program instead of discarding them.
-          liveInputValues = loadLiveInputValues(lang, code);
+          // Keep the current input session when Live Output reruns edited code.
+          // On a fresh page load, restore the language-scoped session from storage.
+          if (liveInputContextKey == null || !liveInputValues.length) {
+            liveInputValues = loadLiveInputValues(lang, code);
+          } else {
+            saveLiveInputValues(lang, code, liveInputValues);
+          }
           liveInputContextKey = contextKey;
         }
         const savedValues = prepared.dynamicInput ? [] : loadLiveInputValues(lang, code, prepared.prompts.length);
