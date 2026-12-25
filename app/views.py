@@ -502,7 +502,7 @@ def run_code_with_input(code, lang, stdin):
         try:
             result = subprocess.run(['python', fname], capture_output=True, text=True, timeout=5, input=stdin)
             output = result.stdout
-            # Dynamic-input wrappers compile the learner source under <code>; do not remap its traceback lines against the generated wrapper.\n            is_dynamic_input_wrapper = lang == 'python' and '__PYCODER_DYNAMIC_INPUT__' in code\n            error = sanitize_error(result.stderr, lang, None if is_dynamic_input_wrapper else code)
+            error = sanitize_error(result.stderr, lang, code)
         except Exception as e:
             error = str(e)
         finally:
