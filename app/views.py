@@ -428,7 +428,14 @@ def run_code_with_input(code, lang, stdin):
                 final_line = min(reported_line, len(original_lines))
                 return f'File "<code>", line {final_line}'
             
-            err = re.sub(r'File ".*?", line (\d+)', fix_line_number, err)
+            # Remove the synthetic traceback frame created by the injected
+            # exec(compile(...)) wrapper. Keep the learner's real traceback frame.
+            err = re.sub(
+                r'File "<code>", line \\d+, in <module>\\n\\s*exec\\(compile\\(__pycoder_source,[^\\n]*\\n?',
+                '',
+                err
+            )
+            err = re.sub(r'File ".*?", line (\\d+)', fix_line_number, err)
         
         # For Java, fix line number discrepancies
         elif lang == 'java' and original_code:
