@@ -5277,9 +5277,13 @@
               // remains an editable field.
               const isWaiting = !!(data.error && /EOFError/.test(data.error));
               const hasRuntimeError = !!data.error && !isWaiting;
+              // The failing input is the last input() reached in this
+              // execution, not necessarily the last value in the saved session.
+              // Saved answers can outnumber inputs reached when an earlier input
+              // now fails after code edits.
               const pendingIndex = isWaiting
-                ? displayValues.length
-                : (hasRuntimeError ? Math.max(0, displayValues.length - 1) : -1);
+                ? matches.length
+                : (hasRuntimeError ? Math.max(0, matches.length - 1) : -1);
               const echoes = [];
               let pendingPrompt = "";
               let echoIndex = 0;
