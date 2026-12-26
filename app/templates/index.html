@@ -5319,6 +5319,11 @@
         const lang = isFullscreen && editorModel
           ? editorModel.getLanguageId()
           : (languageSelect ? languageSelect.value : (editorModel ? editorModel.getLanguageId() : "python"));
+        const languageColors = { python: "#38bdf8", javascript: "#eab308", c: "#22c55e", cpp: "#a78bfa", java: "#fb923c" };
+        window.__pycoderLivePromptColor = languageColors[lang] || "#38bdf8";
+        outputElement.dataset.inputLanguage = lang;
+        outputElement.classList.remove("live-output-language-python", "live-output-language-javascript", "live-output-language-c", "live-output-language-cpp", "live-output-language-java");
+        outputElement.classList.add("live-output-language-" + lang);
         if (!code.trim()) { outputElement.textContent = "No code to run."; return; }
         const prepared = prepareInlineInputCode(code, lang);
         outputElement.dataset.inputLanguage = lang;
@@ -5940,6 +5945,16 @@
         
         // Update language symbol
         langSymbol.textContent = langSymbolMap[newLang] || "";
+
+        // Apply language colors immediately; do not wait for a page refresh or code run.
+        const outputElement = document.getElementById("output");
+        const languageColors = { python: "#38bdf8", javascript: "#eab308", c: "#22c55e", cpp: "#a78bfa", java: "#fb923c" };
+        window.__pycoderLivePromptColor = languageColors[newLang] || "#38bdf8";
+        if (outputElement) {
+          outputElement.dataset.inputLanguage = newLang;
+          outputElement.classList.remove("live-output-language-python", "live-output-language-javascript", "live-output-language-c", "live-output-language-cpp", "live-output-language-java");
+          outputElement.classList.add("live-output-language-" + newLang);
+        }
         
         // Save language preference to localStorage
         localStorage.setItem("pycoder-language", newLang);
