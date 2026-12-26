@@ -2,6 +2,7 @@ import hmac
 import os
 
 from django.http import HttpResponseForbidden
+from django.middleware.csrf import CsrfViewMiddleware
 
 
 ALLOWED_BROWSER_ORIGINS = {
@@ -11,11 +12,20 @@ ALLOWED_BROWSER_ORIGINS = {
 }
 
 
+class WorkerAwareCsrfViewMiddleware(CsrfViewMiddleware):
+    """Skip CSRF only after the private Cloudflare Worker header is verified."""
+
+    def process_view(self, request, callback, callback_args, callback_kwargs):
+        if getattr(request, "worker_authenticated", False):
+            return None
+        return super().process_view(request, callback, callback_args, callback_kwargs)
+
+
 class PyCoderAccessMiddleware:
     """
-    Restrict browser API origins and protect code execution endpoints.
-    Set PYCODER_WORKER_SECRET to the same private value in Django and the
-    Cloudflare Worker environment. Never expose it to browser JavaScript.
+    Restrict browser API origins and authenticate Worker-only code endpoints.
+    Keep PYCODER_WORKER_SECRET identical in Django and the Cloudflare Worker.
+    Never expose it to browser JavaScript.
     """
 
     API_PATHS = {
@@ -37,21 +47,16 @@ class PyCoderAccessMiddleware:
                 return HttpResponseForbidden("API origin not allowed")
 
         if path in self.WORKER_ONLY_PATHS and request.method == "POST":
-            expected = os.environ.get("PYCODER_WORKER_SECRET", "")
             supplied = request.headers.get("X-PyCoder-Worker-Secret", "")
-            is_worker_request = bool(
-                expected and supplied and hmac.compare_digest(supplied, expected)
-            )
-            if is_worker_request:
-                # The Worker authenticates server-to-server with its private
-                # secret. Only this authenticated path skips browser CSRF.
-                request.csrf_processing_done = True
-            # Direct browser requests are NOT exempt: Django's normal CSRF
-            # middleware must validate their session token.
+            if supplied:
+                expected = os.environ.get("PYCODER_WORKER_SECRET", "")
+                if not expected or not hmac.compare_digest(supplied, expected):
+                    return HttpResponseForbidden("Invalid Worker authentication")
+                request.worker_authenticated = True
+            # Without the private header, normal Django CSRF validation applies.
 
         response = self.get_response(request)
 
-        # The editor is intentionally embeddable only by the two LMS hosts.
         if path == "/" and "text/html" in response.get("Content-Type", ""):
             response["Content-Security-Policy"] = (
                 "frame-ancestors https://propycoder.com https://www.propycoder.com"
