@@ -5265,19 +5265,25 @@
       }
 
       // Only switch languages when the source contains distinctive syntax.
+      // Detect languages as soon as a distinctive construct is typed.
+      // Strong signatures avoid waiting for two unrelated patterns (paste-only behavior).
       function detectCodeLanguage(code) {
-        const checks = [
-          ["java", [/\bpublic\s+class\s+\w+/, /System\.out\.(?:print|println)/, /\b(?:Scanner|BufferedReader)\b/]],
-          ["cpp", [/#include\s*<iostream>/, /std::/, /\b(?:cout|cin)\s*(?:<<|>>)/, /using\s+namespace\s+std/]],
-          ["c", [/#include\s*<(?:stdio|stdlib|string)\.h>/, /\bprintf\s*\(/, /\bscanf\s*\(/, /\bint\s+main\s*\(/]],
-          ["javascript", [/\b(?:const|let|var)\s+\w+\s*=/, /console\.log\s*\(/, /=>/, /\bfunction\s+\w+\s*\(/]],
-          ["python", [/^\s*(?:def|class)\s+\w+/, /\b(?:elif|print)\s*\(?/, /\b(?:import|from)\s+\w+/, /:\s*(?:#.*)?$/m]]
+        const source = String(code || "");
+        const strongChecks = [
+          ["java", /\\bpublic\\s+class\\s+\\w+|System\\.out\\.(?:print|println)\\s*\\(/],
+          ["cpp", /#include\\s*<iostream>|\\b(?:std::)?(?:cout|cin)\\s*(?:<<|>>)/],
+          ["c", /#include\\s*<(?:stdio|stdlib|string)\\.h>|\\b(?:printf|scanf)\\s*\\(/],
+          ["javascript", /\\bconsole\\.(?:log|warn|error)\\s*\\(|\\b(?:const|let|var)\\s+\\w+\\s*=/],
+          ["python", /^\\s*(?:def|class)\\s+\\w+|^\\s*print\\s*\\(|^\\s*(?:for|while)\\s+.+:\\s*(?:#.*)?$/m]
         ];
-        const scores = checks.map(([language, patterns]) => ({
-          language,
-          score: patterns.reduce((total, pattern) => total + (pattern.test(code) ? 1 : 0), 0)
-        })).sort((a, b) => b.score - a.score);
-        return scores[0].score >= 2 && scores[0].score > scores[1].score ? scores[0].language : null;
+        for (const [language, pattern] of strongChecks) {
+          if (pattern.test(source)) {
+            // Distinguish C++ from C when both standard I/O styles appear.
+            if (language === "c" && /#include\\s*<iostream>|\\b(?:std::)?(?:cout|cin)\\s*(?:<<|>>)/.test(source)) continue;
+            return language;
+          }
+        }
+        return null;
       }
 
       function isLiveInputTypeValid(value, type) {
