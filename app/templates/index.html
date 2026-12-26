@@ -5136,6 +5136,7 @@
         const code = editor.getValue();
         const lang = (document.getElementById("language") || {}).value || "python";
         outputElement.dataset.inputLanguage = lang;
+        window.__pycoderLivePromptColor = ({ python: "#38bdf8", javascript: "#eab308", c: "#22c55e", cpp: "#a78bfa", java: "#fb923c" })[lang] || "#38bdf8";
         outputElement.classList.remove("live-output-language-python", "live-output-language-javascript", "live-output-language-c", "live-output-language-cpp", "live-output-language-java");
         outputElement.classList.add("live-output-language-" + lang);
         if (!code.trim()) return;
@@ -5161,7 +5162,8 @@
         let html = escapeHtml(outputText || "No output.");
         const promptMarkers = /__PYCODER_LIVE_PROMPT_(\d+)__/g;
         html = html.replace(promptMarkers, (_, index) =>
-          '<span class="live-input-prompt">' + escapeHtml(window.__pycoderLivePromptText?.[Number(index)] || "") + '</span>'
+          '<span class="live-input-prompt" style="color:' + (window.__pycoderLivePromptColor || "#38bdf8") + ' !important;font-weight:600;">' +
+          escapeHtml(window.__pycoderLivePromptText?.[Number(index)] || "") + '</span>'
         );
         echoes.forEach((entry, index) => {
           const marker = "__PYCODER_LIVE_ECHO_" + index + "__";
