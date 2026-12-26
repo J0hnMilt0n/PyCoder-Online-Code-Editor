@@ -631,7 +631,6 @@ def run_code_with_input(code, lang, stdin):
     
     return {'output': output, 'error': error}
 
-@csrf_exempt
 def run_code(request):
     if request.method == 'POST':
         data = json.loads(request.body.decode('utf-8'))
@@ -643,7 +642,6 @@ def run_code(request):
         return JsonResponse(result)
     return JsonResponse({'error': 'Invalid request'}, status=400)
 
-@csrf_exempt
 def check_syntax(request):
     if request.method == 'POST':
         data = json.loads(request.body.decode('utf-8'))
@@ -851,7 +849,6 @@ def find_class_with_main_method(code):
     
     return None
 
-@csrf_exempt
 def run_code(request):
     if request.method == 'POST':
         data = json.loads(request.body.decode('utf-8'))
@@ -863,7 +860,6 @@ def run_code(request):
         return JsonResponse(result)
     return JsonResponse({'error': 'Invalid request'}, status=400)
 
-@csrf_exempt
 def check_syntax(request):
     if request.method == 'POST':
         import json
