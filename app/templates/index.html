@@ -5270,16 +5270,16 @@
       function detectCodeLanguage(code) {
         const source = String(code || "");
         const strongChecks = [
-          ["java", /\\bpublic\\s+class\\s+\\w+|System\\.out\\.(?:print|println)\\s*\\(/],
-          ["cpp", /#include\\s*<iostream>|\\b(?:std::)?(?:cout|cin)\\s*(?:<<|>>)/],
-          ["c", /#include\\s*<(?:stdio|stdlib|string)\\.h>|\\b(?:printf|scanf)\\s*\\(/],
-          ["javascript", /\\bconsole\\.(?:log|warn|error)\\s*\\(|\\b(?:const|let|var)\\s+\\w+\\s*=/],
-          ["python", /^\\s*(?:def|class)\\s+\\w+|^\\s*print\\s*\\(|^\\s*(?:for|while)\\s+.+:\\s*(?:#.*)?$/m]
+          ["java", /\bpublic\s+class\s+\w+|System\.out\.(?:print|println)\s*\(/],
+          ["cpp", /#include\s*<iostream>|\b(?:std::)?(?:cout|cin)\s*(?:<<|>>)/],
+          ["c", /#include\s*<(?:stdio|stdlib|string)\.h>|\b(?:printf|scanf)\s*\(/],
+          ["javascript", /\bconsole\.(?:log|warn|error)\s*\(|\b(?:const|let|var)\s+\w+\s*=/],
+          ["python", /^\s*(?:def|class)\s+\w+|^\s*print\s*\(|^\s*(?:for|while)\s+.+:\s*(?:#.*)?$/m]
         ];
         for (const [language, pattern] of strongChecks) {
           if (pattern.test(source)) {
             // Distinguish C++ from C when both standard I/O styles appear.
-            if (language === "c" && /#include\\s*<iostream>|\\b(?:std::)?(?:cout|cin)\\s*(?:<<|>>)/.test(source)) continue;
+            if (language === "c" && /#include\s*<iostream>|\b(?:std::)?(?:cout|cin)\s*(?:<<|>>)/.test(source)) continue;
             return language;
           }
         }
