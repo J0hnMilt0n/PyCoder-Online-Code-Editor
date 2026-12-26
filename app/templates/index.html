@@ -5965,8 +5965,17 @@
           solveBtn.textContent = `Start Solving (${newLang.toUpperCase()})`;
         }
       }
-      // Set initial symbol
+      // Set initial symbol and restore the Live Output language accent after refresh.
       langSymbol.textContent = langSymbolMap[languageSelect.value] || "";
+      const initialOutputElement = document.getElementById("output");
+      const initialLanguage = languageSelect.value || "python";
+      const initialLanguageColors = { python: "#0284c7", javascript: "#eab308", c: "#22c55e", cpp: "#a78bfa", java: "#fb923c" };
+      window.__pycoderLivePromptColor = initialLanguageColors[initialLanguage] || initialLanguageColors.python;
+      if (initialOutputElement) {
+        initialOutputElement.dataset.inputLanguage = initialLanguage;
+        initialOutputElement.classList.remove("live-output-language-python", "live-output-language-javascript", "live-output-language-c", "live-output-language-cpp", "live-output-language-java");
+        initialOutputElement.classList.add("live-output-language-" + initialLanguage);
+      }
 
       // Theme switching functionality
       let isDarkTheme = true;
