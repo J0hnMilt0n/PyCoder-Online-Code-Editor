@@ -5302,7 +5302,7 @@
         input.classList.toggle("live-input-invalid", valid === false);
       }
 
-      function renderLiveOutputText(outputText, prompts, values, inputIndexOffset = 0, echoes = []) {
+      function renderLiveOutputText(outputText, prompts, values, inputIndexOffset = 0, echoes = [], language = "python") {
         let html = escapeHtml(outputText || "No output.");
         const promptMarkers = /__PYCODER_LIVE_PROMPT_(\d+)__/g;
         html = html.replace(promptMarkers, (_, index) =>
@@ -5325,7 +5325,7 @@
           const needsTopGap = precedingOutput.length > 0 && !/[\\r\\n]$/.test(precedingOutput);
           const field = '<span class="live-input-row' + (needsTopGap ? ' live-input-row-after-output' : '') + '">' +
             (prompt ? '<span class="live-input-prompt">' + escapeHtml(prompt) + '</span>' : '') +
-            '<span class="live-input-control"><span class="live-input-type" aria-live="polite"></span><input class="live-python-input" data-input-index="' + (index + inputIndexOffset) + '" data-expected-type="' + escapeHtml(getLiveInputExpectedType(index + inputIndexOffset, (isFullscreen ? fullscreenEditor : editor)?.getValue() || "", outputElement.dataset.inputLanguage || "python")) + '" type="text" autocomplete="off" placeholder="" value="' +
+            '<span class="live-input-control"><span class="live-input-type" aria-live="polite"></span><input class="live-python-input" data-input-index="' + (index + inputIndexOffset) + '" data-expected-type="' + escapeHtml(getLiveInputExpectedType(index + inputIndexOffset, (isFullscreen ? fullscreenEditor : editor)?.getValue() || "", language)) + '" type="text" autocomplete="off" placeholder="" value="' +
             escapeHtml(values[index] || "") + '" aria-label="' + escapeHtml(prompt || ("Program input " + (index + 1))) + '" /></span>' +
             '</span>';
           html = html.split(marker).join(field);
@@ -5636,7 +5636,7 @@
           }
 
           let renderedOutput = renderLiveOutputText(rawOutput || (waitingForDynamicInput ? "" : "No output."),
-            prompts, valuesToRender, inputOffset, dynamicInputEchoes);
+            prompts, valuesToRender, inputOffset, dynamicInputEchoes, lang);
           if (data.error && !(waitingForDynamicInput && /EOFError/.test(data.error))) {
             let runtimeErrorText = (liveMode ? "⚡ Live Error: " : "Error: ") + data.error;
             let runtimeErrorHtml = escapeHtml(runtimeErrorText);
@@ -5646,7 +5646,7 @@
             // source expression, instead of rendering it as a separate row.
             if (prepared.dynamicInput && prompts.length && inputOffset >= 0) {
               const inlineInputLine = renderLiveOutputText(
-                "__PYCODER_LIVE_INPUT_0__", prompts, valuesToRender, inputOffset, []
+                "__PYCODER_LIVE_INPUT_0__", prompts, valuesToRender, inputOffset, [], lang
               );
               const inlineInput = inlineInputLine.replace(/^<div class="live-output-line">|<\/div>$/g, "");
               // The prompt marker was initially rendered from stdout; remove
