@@ -5197,52 +5197,52 @@
         const push = type => types.push(type || "any");
 
         if (lang === "python") {
-          const matches = Array.from(code.matchAll(/\\binput\\s*\\([^)]*\\)/g));
+          const matches = Array.from(code.matchAll(/\binput\s*\([^)]*\)/g));
           matches.forEach(match => {
             const before = code.slice(Math.max(0, match.index - 50), match.index);
             const after = code.slice(match.index + match[0].length, match.index + match[0].length + 24);
-            push(/\\bint\\s*\\(\\s*$/.test(before) ? "integer" :
-              /\\bfloat\\s*\\(\\s*$/.test(before) ? "float" :
-              /\\bbool\\s*\\(\\s*$/.test(before) ? "boolean" :
-              /^\\s*(?:\\[\\s*0\\s*\\]|\\.\\s*__getitem__\\s*\\(\\s*0)/.test(after) ? "character" : "any");
+            push(/\bint\s*\(\s*$/.test(before) ? "integer" :
+              /\bfloat\s*\(\s*$/.test(before) ? "float" :
+              /\bbool\s*\(\s*$/.test(before) ? "boolean" :
+              /^\s*(?:\[\s*0\s*\]|\.\s*__getitem__\s*\(\s*0)/.test(after) ? "character" : "any");
           });
         } else if (lang === "java") {
-          const inputCalls = Array.from(code.matchAll(/\\.\\s*(nextInt|nextLong|nextDouble|nextFloat|nextBoolean|nextLine|next)\\s*\\(/g));
+          const inputCalls = Array.from(code.matchAll(/\.\s*(nextInt|nextLong|nextDouble|nextFloat|nextBoolean|nextLine|next)\s*\(/g));
           inputCalls.forEach(m => {
             const after = code.slice(m.index + m[0].length, m.index + m[0].length + 35);
             const before = code.slice(Math.max(0, m.index - 45), m.index);
-            push(({nextInt:"integer",nextLong:"integer",nextDouble:"float",nextFloat:"float",nextBoolean:"boolean",nextLine:"any",next:"any"})[m[1]] === "any" && m[1] === "next" && /\\)\\s*\\.\\s*charAt\\s*\\(\\s*0\\s*\\)/.test(after)
+            push(({nextInt:"integer",nextLong:"integer",nextDouble:"float",nextFloat:"float",nextBoolean:"boolean",nextLine:"any",next:"any"})[m[1]] === "any" && m[1] === "next" && /\)\s*\.\s*charAt\s*\(\s*0\s*\)/.test(after)
               ? "character"
               : ({nextInt:"integer",nextLong:"integer",nextDouble:"float",nextFloat:"float",nextBoolean:"boolean",nextLine:"any",next:"any"})[m[1]]);
           });
-          Array.from(code.matchAll(/(?:Byte|Short|Integer|Long)\\s*\\.\\s*parse(?:Byte|Short|Int|Long)\\s*\\(/g)).forEach(() => push("integer"));
-          Array.from(code.matchAll(/(?:Float|Double)\\s*\\.\\s*parse(?:Float|Double)\\s*\\(/g)).forEach(() => push("float"));
+          Array.from(code.matchAll(/(?:Byte|Short|Integer|Long)\s*\.\s*parse(?:Byte|Short|Int|Long)\s*\(/g)).forEach(() => push("integer"));
+          Array.from(code.matchAll(/(?:Float|Double)\s*\.\s*parse(?:Float|Double)\s*\(/g)).forEach(() => push("float"));
         } else if (lang === "c") {
-          Array.from(code.matchAll(/\\bscanf\\s*\\(\\s*["']([^"']*)["']/g)).forEach(m => {
-            const specs = Array.from(m[1].matchAll(/%[-+ #0]*\\d*(?:\\.\\d+)?[hlLzjt]*([diuoxXfFeEgGaAcsp])/g));
+          Array.from(code.matchAll(/\bscanf\s*\(\s*["']([^"']*)["']/g)).forEach(m => {
+            const specs = Array.from(m[1].matchAll(/%[-+ #0]*\d*(?:\.\d+)?[hlLzjt]*([diuoxXfFeEgGaAcsp])/g));
             specs.forEach(s => push(/[fFeEgGaA]/.test(s[1]) ? "float" :
               /[diuoxX]/.test(s[1]) ? "integer" : s[1] === "c" ? "character" : "any"));
           });
         } else if (lang === "cpp") {
-          Array.from(code.matchAll(/\\bcin\\s*((?:>>\\s*[A-Za-z_]\\w*\\s*)+)/g)).forEach(m => {
-            const targets = Array.from(m[1].matchAll(/>>\\s*([A-Za-z_]\\w*)/g)).map(x => x[1]);
+          Array.from(code.matchAll(/\bcin\s*((?:>>\s*[A-Za-z_]\w*\s*)+)/g)).forEach(m => {
+            const targets = Array.from(m[1].matchAll(/>>\s*([A-Za-z_]\w*)/g)).map(x => x[1]);
             targets.forEach(name => {
-              const escapedName = name.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\\\$&");
+              const escapedName = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
               const declaration = code.match(new RegExp("\\b(unsigned\\s+)?(int|long(?:\\s+long)?|short|float|double|long\\s+double|string|char|bool)\\s+(?:\\*\\s*)?" + escapedName + "\\b"));
-              const t = declaration ? declaration[2].replace(/\\s+/g, " ") : "any";
+              const t = declaration ? declaration[2].replace(/\s+/g, " ") : "any";
               push(/^(int|long|long long|short)$/.test(t) || declaration && declaration[1] ? "integer" :
                 /^(float|double|long double)$/.test(t) ? "float" :
                 t === "bool" ? "boolean" : t === "char" ? "character" : "any");
             });
           });
         } else if (lang === "javascript") {
-          const prompts = Array.from(code.matchAll(/prompt\\s*\\([^)]*\\)/g));
+          const prompts = Array.from(code.matchAll(/prompt\s*\([^)]*\)/g));
           prompts.forEach(m => {
             const before = code.slice(Math.max(0, m.index - 45), m.index);
             const after = code.slice(m.index + m[0].length, m.index + m[0].length + 30);
-            push(/\\bparseInt\\s*\\(\\s*$/.test(before) ? "integer" :
-              /\\b(?:parseFloat|Number)\\s*\\(\\s*$/.test(before) ? "float" :
-              /^\\s*(?:\\[\\s*0\\s*\\]|\\.\\s*charAt\\s*\\(\\s*0\\s*\\))/.test(after) ? "character" : "any");
+            push(/\bparseInt\s*\(\s*$/.test(before) ? "integer" :
+              /\b(?:parseFloat|Number)\s*\(\s*$/.test(before) ? "float" :
+              /^\s*(?:\[\s*0\s*\]|\.\s*charAt\s*\(\s*0\s*\))/.test(after) ? "character" : "any");
           });
         }
         return types;
