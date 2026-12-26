@@ -5203,9 +5203,11 @@
         if (lang === "python") {
           const matches = Array.from(code.matchAll(/\binput\s*\([^)]*\)/g));
           matches.forEach(match => {
-            const before = code.slice(Math.max(0, match.index - 50), match.index);
+            const lineStart = code.lastIndexOf("\n", match.index) + 1;
+            const before = code.slice(lineStart, match.index);
             const after = code.slice(match.index + match[0].length, match.index + match[0].length + 24);
-            push(/\bbool\s*\(\s*(?:int\s*\(\s*)?$/.test(before) ? "boolean" :
+            const isBooleanInput = /\bbool\s*\(\s*(?:int\s*\(\s*)?$/.test(before);
+            push(isBooleanInput ? "boolean" :
               /\bint\s*\(\s*$/.test(before) ? "integer" :
               /\bfloat\s*\(\s*$/.test(before) ? "float" :
               /^\s*(?:\[\s*0\s*\]|\.\s*__getitem__\s*\(\s*0)/.test(after) ? "character" : "any");
