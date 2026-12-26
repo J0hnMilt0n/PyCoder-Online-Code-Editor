@@ -5242,7 +5242,7 @@
         if (!typeBadge) return;
         const expectedType = input.dataset.expectedType || "any";
         const valid = isLiveInputTypeValid(input.value, expectedType);
-        typeBadge.textContent = input.value ? expectedType : "";
+        typeBadge.textContent = expectedType;
         typeBadge.classList.toggle("is-valid", valid === true);
         typeBadge.classList.toggle("is-invalid", valid === false);
         input.classList.toggle("live-input-invalid", valid === false);
