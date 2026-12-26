@@ -5313,7 +5313,7 @@
           const marker = "__PYCODER_LIVE_ECHO_" + index + "__";
           const echo = '<span class="live-input-row">' +
             (entry.prompt ? '<span class="live-input-prompt">' + escapeHtml(entry.prompt) + '</span>' : '') +
-            '<span class="live-input-previous-value" data-input-index="' + index + '">' + escapeHtml(entry.value || "") + '</span>' +
+            '<span class="live-input-previous-value" data-input-index="' + (entry.inputIndex ?? index) + '">' + escapeHtml(entry.value || "") + '</span>' +
             '<button type="button" class="live-input-edit" data-edit-input-index="' + index + '" title="Edit previous input" aria-label="Edit previous input">✏️</button>' +
             '</span>';
           html = html.split(marker).join(echo);
@@ -5555,7 +5555,7 @@
                   rebuiltOutput += "__PYCODER_LIVE_INPUT_0__";
                 } else if (currentIndex < displayValues.length) {
                   const echoMarker = "__PYCODER_LIVE_ECHO_" + echoes.length + "__";
-                  echoes.push({ prompt: "", value: String(displayValues[currentIndex] ?? "") });
+                  echoes.push({ prompt: "", value: String(displayValues[currentIndex] ?? ""), inputIndex: currentIndex });
                   rebuiltOutput += echoMarker;
                 }
                 cursor = match.index + match[0].length;
@@ -5603,7 +5603,7 @@
                 const answer = displayValues[currentIndex];
                 if (answer !== undefined) {
                   const marker = "__PYCODER_LIVE_ECHO_" + echoes.length + "__";
-                  echoes.push({ prompt: String(prompt || ""), value: String(answer) });
+                  echoes.push({ prompt: String(prompt || ""), value: String(answer), inputIndex: currentIndex });
                   return marker;
                 }
                 return "";
