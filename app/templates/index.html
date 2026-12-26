@@ -5159,7 +5159,7 @@
 
       function renderLiveOutputText(outputText, prompts, values, inputIndexOffset = 0, echoes = []) {
         let html = escapeHtml(outputText || "No output.");
-        const promptMarkers = /__PYCODER_LIVE_PROMPT_(\\d+)__/g;
+        const promptMarkers = /__PYCODER_LIVE_PROMPT_(\d+)__/g;
         html = html.replace(promptMarkers, (_, index) =>
           '<span class="live-input-prompt">' + escapeHtml(window.__pycoderLivePromptText?.[Number(index)] || "") + '</span>'
         );
@@ -5186,7 +5186,7 @@
         });
         // Add paragraph spacing between explicit output lines without increasing
         // the spacing of visual wraps within a long line.
-        return html.split("\\n").map(line => '<div class="live-output-line">' + line + '</div>').join("");
+        return html.split("\n").map(line => '<div class="live-output-line">' + line + '</div>').join("");
       }
 
       function bindLiveInputFields(outputElement) {
@@ -5370,7 +5370,7 @@
               let cursor = 0;
               matches.forEach((match, currentIndex) => {
                 const segment = rawOutput.slice(cursor, match.index);
-                const lastNewline = segment.lastIndexOf("\\n");
+                const lastNewline = segment.lastIndexOf("\n");
                 const promptText = segment.slice(lastNewline + 1);
                 rebuiltOutput += segment.slice(0, lastNewline + 1);
                 if (promptText) {
