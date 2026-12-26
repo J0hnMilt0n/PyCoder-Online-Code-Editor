@@ -5194,35 +5194,35 @@
 
       function inferLiveInputTypes(code, lang) {
         const types = [];
-        const push = type => types.push(type || "value");
+        const push = type => types.push(type || "any");
         if (lang === "python") {
           const matches = Array.from(code.matchAll(/\b(input\s*\([^)]*\))/g));
           matches.forEach(match => {
             const before = code.slice(Math.max(0, match.index - 35), match.index);
             push(/\bint\s*\(\s*$/.test(before) ? "integer" :
               /\bfloat\s*\(\s*$/.test(before) ? "float" :
-              /\bbool\s*\(\s*$/.test(before) ? "boolean" : "value");
+              /\bbool\s*\(\s*$/.test(before) ? "boolean" : "any");
           });
         } else if (lang === "java") {
           Array.from(code.matchAll(/\.\s*(nextInt|nextLong|nextDouble|nextFloat|nextBoolean|nextLine)\s*\(/g))
-            .forEach(m => push(({nextInt:"integer",nextLong:"integer",nextDouble:"float",nextFloat:"float",nextBoolean:"boolean",nextLine:"text"})[m[1]]));
+            .forEach(m => push(({nextInt:"integer",nextLong:"integer",nextDouble:"float",nextFloat:"float",nextBoolean:"boolean",nextLine:"any"})[m[1]]));
         } else if (lang === "c") {
           Array.from(code.matchAll(/\bscanf\s*\(\s*["']([^"']*)["']/g)).forEach(m => {
             const specs = Array.from(m[1].matchAll(/%[-+ #0]*\d*(?:\.\d+)?[hlLzjt]*([diuoxXfFeEgGaAcsp])/g));
-            specs.forEach(s => push(/[fFeEgGaA]/.test(s[1]) ? "float" : /[diuoxX]/.test(s[1]) ? "integer" : "text"));
+            specs.forEach(s => push(/[fFeEgGaA]/.test(s[1]) ? "float" : /[diuoxX]/.test(s[1]) ? "integer" : "any"));
           });
         } else if (lang === "cpp") {
           Array.from(code.matchAll(/\bcin\s*((?:>>\s*[A-Za-z_]\w*\s*)+)/g)).forEach(m => {
             const targets = Array.from(m[1].matchAll(/>>\s*([A-Za-z_]\w*)/g)).map(x => x[1]);
             targets.forEach(name => {
               const declaration = code.match(new RegExp("\\b(int|long|short|float|double|string|char|bool)\\s+(?:\\*\\s*)?" + name + "\\b"));
-              const t = declaration ? declaration[1] : "value";
+              const t = declaration ? declaration[1]  : "any";
               push(/^(int|long|short)$/.test(t) ? "integer" : /^(float|double)$/.test(t) ? "float" : t === "bool" ? "boolean" : "value");
             });
           });
         } else if (lang === "javascript") {
           Array.from(code.matchAll(/(?:parseInt|parseFloat|Number|String)\s*\(\s*prompt\s*\(/g)).forEach(m =>
-            push(/^parseInt/.test(m[0]) ? "integer" : /^parseFloat|^Number/.test(m[0]) ? "number" : "text"));
+            push(/^parseInt/.test(m[0]) ? "integer" : /^parseFloat|^Number/.test(m[0]) ? "number" : "any"));
         }
         return types;
       }
@@ -5240,7 +5240,7 @@
       function updateLiveInputTypeBadge(input) {
         const typeBadge = input.parentElement.querySelector(".live-input-type");
         if (!typeBadge) return;
-        const expectedType = input.dataset.expectedType || "value";
+        const expectedType = input.dataset.expectedType || "any";
         const valid = isLiveInputTypeValid(input.value, expectedType);
         typeBadge.textContent = input.value ? expectedType : "";
         typeBadge.classList.toggle("is-valid", valid === true);
@@ -5271,7 +5271,7 @@
           const needsTopGap = precedingOutput.length > 0 && !/[\\r\\n]$/.test(precedingOutput);
           const field = '<span class="live-input-row' + (needsTopGap ? ' live-input-row-after-output' : '') + '">' +
             (prompt ? '<span class="live-input-prompt">' + escapeHtml(prompt) + '</span>' : '') +
-            '<span class="live-input-control"><span class="live-input-type" aria-live="polite"></span><input class="live-python-input" data-input-index="' + (index + inputIndexOffset) + '" data-expected-type="' + escapeHtml((window.__pycoderLiveInputTypes || [])[index + inputIndexOffset] || "value") + '" type="text" autocomplete="off" placeholder="Enter ' + escapeHtml((window.__pycoderLiveInputTypes || [])[index + inputIndexOffset] || "value") + '" value="' +
+            '<span class="live-input-control"><span class="live-input-type" aria-live="polite"></span><input class="live-python-input" data-input-index="' + (index + inputIndexOffset) + '" data-expected-type="' + escapeHtml((window.__pycoderLiveInputTypes || [])[index + inputIndexOffset] || "value") + '" type="text" autocomplete="off" placeholder="" value="' +
             escapeHtml(values[index] || "") + '" aria-label="' + escapeHtml(prompt || ("Program input " + (index + 1))) + '" /></span>' +
             '</span>';
           html = html.split(marker).join(field);
@@ -5358,8 +5358,8 @@
               editorField.className = "live-python-input live-python-input-previous";
               editorField.autocomplete = "off";
               editorField.dataset.inputIndex = String(index);
-              editorField.dataset.expectedType = (window.__pycoderLiveInputTypes || [])[index] || "value";
-              editorField.placeholder = "Enter " + editorField.dataset.expectedType;
+              editorField.dataset.expectedType = (window.__pycoderLiveInputTypes || [])[index] || "any";
+              editorField.placeholder = "";
               editorField.value = liveInputValues[index] == null ? valueNode.textContent : liveInputValues[index];
               editorField.setAttribute("aria-label", valueNode.previousElementSibling?.textContent || ("Previous input " + (index + 1)));
               control.appendChild(typeBadge);
