@@ -5252,15 +5252,27 @@
         return types;
       }
 
-      // Runtime input calls inside a loop repeat the source-level datatype pattern.
+      // Runtime input calls inside a loop repeat only the input pattern
+      // that begins inside the loop; pre-loop inputs must not be repeated.
       function getLiveInputExpectedType(index, code, lang) {
         const types = inferLiveInputTypes(code, lang);
         if (!types.length) return "any";
-        const hasLoop = lang === "python"
-          ? /^\s*(?:for|while)\b/m.test(code)
-          : lang === "javascript" || lang === "java" || lang === "c" || lang === "cpp"
-            ? /\b(?:for|while|do)\s*\(/.test(code)
-            : false;
+
+        if (lang === "python") {
+          const loopMatch = /^[ \t]*(?:for|while)\b[^\n]*:\s*(?:#.*)?$/m.exec(code);
+          if (loopMatch) {
+            const prefix = code.slice(0, loopMatch.index);
+            const prefixInputCount = (prefix.match(/\binput\s*\(/g) || []).length;
+            const loopTypes = types.slice(prefixInputCount);
+            if (index < prefixInputCount) return types[index] || "any";
+            if (loopTypes.length) {
+              return loopTypes[(index - prefixInputCount) % loopTypes.length] || "any";
+            }
+          }
+          return types[index] || "any";
+        }
+
+        const hasLoop = /\b(?:for|while|do)\s*\(/.test(code);
         return hasLoop ? (types[index % types.length] || "any") : (types[index] || "any");
       }
 
