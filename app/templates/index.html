@@ -1751,27 +1751,7 @@
       }
       [data-input-language] .live-input-edit { color: var(--live-input-accent); }
 
-      /* Explicit output-surface classes avoid theme/Tailwind cascade overrides. */
-      .live-output-language-python .live-input-prompt,
-      .live-output-language-python .live-input-edit { color: #38bdf8 !important; }
-      .live-output-language-javascript .live-input-prompt,
-      .live-output-language-javascript .live-input-edit { color: #eab308 !important; }
-      .live-output-language-c .live-input-prompt,
-      .live-output-language-c .live-input-edit { color: #22c55e !important; }
-      .live-output-language-cpp .live-input-prompt,
-      .live-output-language-cpp .live-input-edit { color: #a78bfa !important; }
-      .live-output-language-java .live-input-prompt,
-      .live-output-language-java .live-input-edit { color: #fb923c !important; }
-      .live-output-language-python .live-python-input { border-color: #38bdf8 !important; }
-      .live-output-language-javascript .live-python-input { border-color: #eab308 !important; }
-      .live-output-language-c .live-python-input { border-color: #22c55e !important; }
-      .live-output-language-cpp .live-python-input { border-color: #a78bfa !important; }
-      .live-output-language-java .live-python-input { border-color: #fb923c !important; }
-      .live-output-language-python .live-python-input:focus { box-shadow: 0 0 0 2px rgba(56,189,248,.2) !important; }
-      .live-output-language-javascript .live-python-input:focus { box-shadow: 0 0 0 2px rgba(234,179,8,.2) !important; }
-      .live-output-language-c .live-python-input:focus { box-shadow: 0 0 0 2px rgba(34,197,94,.2) !important; }
-      .live-output-language-cpp .live-python-input:focus { box-shadow: 0 0 0 2px rgba(167,139,250,.2) !important; }
-      .live-output-language-java .live-python-input:focus { box-shadow: 0 0 0 2px rgba(251,146,60,.2) !important; }
+
 
       /* Inline Python input fields in Live Output */
       .live-input-list {
@@ -1997,6 +1977,29 @@
       body.light #language {
         border-color: #cbd5e1 !important;
       }
+
+      /* Explicit output-surface classes avoid theme/Tailwind cascade overrides. */
+      .live-output-language-python .live-input-prompt,
+      .live-output-language-python .live-input-edit { color: #38bdf8 !important; }
+      .live-output-language-javascript .live-input-prompt,
+      .live-output-language-javascript .live-input-edit { color: #eab308 !important; }
+      .live-output-language-c .live-input-prompt,
+      .live-output-language-c .live-input-edit { color: #22c55e !important; }
+      .live-output-language-cpp .live-input-prompt,
+      .live-output-language-cpp .live-input-edit { color: #a78bfa !important; }
+      .live-output-language-java .live-input-prompt,
+      .live-output-language-java .live-input-edit { color: #fb923c !important; }
+      .live-output-language-python .live-python-input { border-color: #38bdf8 !important; }
+      .live-output-language-javascript .live-python-input { border-color: #eab308 !important; }
+      .live-output-language-c .live-python-input { border-color: #22c55e !important; }
+      .live-output-language-cpp .live-python-input { border-color: #a78bfa !important; }
+      .live-output-language-java .live-python-input { border-color: #fb923c !important; }
+      .live-output-language-python .live-python-input:focus { box-shadow: 0 0 0 2px rgba(56,189,248,.2) !important; }
+      .live-output-language-javascript .live-python-input:focus { box-shadow: 0 0 0 2px rgba(234,179,8,.2) !important; }
+      .live-output-language-c .live-python-input:focus { box-shadow: 0 0 0 2px rgba(34,197,94,.2) !important; }
+      .live-output-language-cpp .live-python-input:focus { box-shadow: 0 0 0 2px rgba(167,139,250,.2) !important; }
+      .live-output-language-java .live-python-input:focus { box-shadow: 0 0 0 2px rgba(251,146,60,.2) !important; }
+
 </style>
   </head>  <body class="bg-[#1e2228]/[0.98]">
     <script>
