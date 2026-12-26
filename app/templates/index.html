@@ -5053,7 +5053,7 @@
               'let __pycoderInputLine = "", __pycoderInputEof = false;\n' +
               'function __pycoderPrompt(p) { if (p) process.stdout.write(p); process.stdout.write("' + marker + '"); let line = ""; const b = Buffer.alloc(1); while (true) { let n = 0; try { n = __pycoderFs.readSync(0, b, 0, 1, null); } catch (e) { if (e.code === "EAGAIN") continue; throw e; } if (n === 0) { if (!line.length) process.exit(0); break; } if (b[0] === 10) break; line += b.toString(); } return line.replace(/\\r$/, ""); }\n' +
               (hasReadlineQuestion ?
-                'const __pycoderInstallReadline = (mod, promisesMode) => { if (!mod || !mod.createInterface) return; mod.createInterface = () => { const api = { question: (p, cb) => { const value = __pycoderPrompt(p); if (promisesMode) return Promise.resolve(value); if (typeof cb === "function") cb(value); }, close: () => {}, on: () => api, once: () => api, off: () => api, removeListener: () => api }; return api; }; };\\n' +
+                'const __pycoderInstallReadline = (mod, promisesMode) => { if (!mod || !mod.createInterface) return; mod.createInterface = () => { const api = { question: (p, cb) => { const value = __pycoderPrompt(p); if (promisesMode) return Promise.resolve(value); if (typeof cb === "function") cb(value); }, close: () => {}, on: () => api, once: () => api, off: () => api, removeListener: () => api }; return api; }; };\n' +
                 'try { __pycoderInstallReadline(require("readline"), false); } catch(e) {}\ntry { __pycoderInstallReadline(require("readline/promises"), true); } catch(e) {}\n' : '') + transformed;
           }
         }
