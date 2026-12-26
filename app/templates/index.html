@@ -5281,19 +5281,17 @@
       // Strong signatures avoid waiting for two unrelated patterns (paste-only behavior).
       function detectCodeLanguage(code) {
         const source = String(code || "");
-        const strongChecks = [
-          ["java", /\bpublic\s+class\s+\w+|System\.out\.(?:print|println)\s*\(/],
+        // Match distinctive language keywords/operators, even when only one
+        // statement has been typed. Order avoids C/C++ and Java/JS collisions.
+        const checks = [
           ["cpp", /#include\s*<iostream>|\b(?:std::)?(?:cout|cin)\s*(?:<<|>>)/],
+          ["java", /\bpublic\s+class\s+\w+|System\.out\.(?:print|println)\s*\(|\bprintln\s*\(|\bnew\s+Scanner\s*\(/],
           ["c", /#include\s*<(?:stdio|stdlib|string)\.h>|\b(?:printf|scanf)\s*\(/],
-          ["javascript", /\bconsole\.(?:log|warn|error)\s*\(|\b(?:const|let|var)\s+\w+\s*=/],
-          ["python", /^\s*(?:def|class)\s+\w+|^\s*print\s*\(|^\s*(?:for|while)\s+.+:\s*(?:#.*)?$/m]
+          ["javascript", /\bconsole\.(?:log|warn|error)\s*\(|\bprompt\s*\(|\b(?:const|let|var)\s+\w+\s*=/],
+          ["python", /\binput\s*\(|^\s*print\s*\(|^\s*(?:def|class)\s+\w+|\belif\b|\brange\s*\(/m]
         ];
-        for (const [language, pattern] of strongChecks) {
-          if (pattern.test(source)) {
-            // Distinguish C++ from C when both standard I/O styles appear.
-            if (language === "c" && /#include\s*<iostream>|\b(?:std::)?(?:cout|cin)\s*(?:<<|>>)/.test(source)) continue;
-            return language;
-          }
+        for (const [language, pattern] of checks) {
+          if (pattern.test(source)) return language;
         }
         return null;
       }
@@ -5332,7 +5330,7 @@
           const echo = '<span class="live-input-row">' +
             (entry.prompt ? '<span class="live-input-prompt">' + escapeHtml(entry.prompt) + '</span>' : '') +
             '<span class="live-input-previous-value" data-input-index="' + (entry.inputIndex ?? index) + '">' + escapeHtml(entry.value || "") + '</span>' +
-            '<button type="button" class="live-input-edit" data-edit-input-index="' + index + '" title="Edit previous input" aria-label="Edit previous input">✏️</button>' +
+            '<button type="button" class="live-input-edit" data-edit-input-index="' + (entry.inputIndex ?? index) + '" title="Edit previous input" aria-label="Edit previous input">✏️</button>' +
             '</span>';
           html = html.split(marker).join(echo);
         });
