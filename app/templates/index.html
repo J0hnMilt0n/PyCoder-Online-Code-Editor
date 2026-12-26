@@ -5208,7 +5208,7 @@
             push(/\bbool\s*\(\s*(?:int\s*\(\s*)?$/.test(before) ? "boolean" :
               /\bint\s*\(\s*$/.test(before) ? "integer" :
               /\bfloat\s*\(\s*$/.test(before) ? "float" :
-              /^\s*(?:\[\s*0\s*\]|\.\\s*__getitem__\s*\(\s*0)/.test(after) ? "character" : "any");
+              /^\s*(?:\[\s*0\s*\]|\.\s*__getitem__\s*\(\s*0)/.test(after) ? "character" : "any");
           });
         } else if (lang === "java") {
           const inputCalls = Array.from(code.matchAll(/\.\s*(nextInt|nextLong|nextDouble|nextFloat|nextBoolean|nextLine|next)\s*\(/g));
