@@ -5159,6 +5159,10 @@
 
       function renderLiveOutputText(outputText, prompts, values, inputIndexOffset = 0, echoes = []) {
         let html = escapeHtml(outputText || "No output.");
+        const promptMarkers = /__PYCODER_LIVE_PROMPT_(\\d+)__/g;
+        html = html.replace(promptMarkers, (_, index) =>
+          '<span class="live-input-prompt">' + escapeHtml(window.__pycoderLivePromptText?.[Number(index)] || "") + '</span>'
+        );
         echoes.forEach((entry, index) => {
           const marker = "__PYCODER_LIVE_ECHO_" + index + "__";
           const echo = '<span class="live-input-row">' +
@@ -5361,17 +5365,29 @@
                 ? Math.max(0, Math.min(displayValues.length - 1, matches.length - 1))
                 : (matches.length > displayValues.length ? displayValues.length : -1);
               const echoes = [];
-              let occurrence = 0;
-              rawOutput = rawOutput.replace(runtimeMarker, () => {
-                const currentIndex = occurrence++;
-                if (currentIndex === pendingIndex) return "__PYCODER_LIVE_INPUT_0__";
-                if (currentIndex < displayValues.length) {
+              const promptTexts = [];
+              let rebuiltOutput = "";
+              let cursor = 0;
+              matches.forEach((match, currentIndex) => {
+                const segment = rawOutput.slice(cursor, match.index);
+                const lastNewline = segment.lastIndexOf("\\n");
+                const promptText = segment.slice(lastNewline + 1);
+                rebuiltOutput += segment.slice(0, lastNewline + 1);
+                if (promptText) {
+                  const promptIndex = promptTexts.push(promptText) - 1;
+                  rebuiltOutput += "__PYCODER_LIVE_PROMPT_" + promptIndex + "__";
+                }
+                if (currentIndex === pendingIndex) {
+                  rebuiltOutput += "__PYCODER_LIVE_INPUT_0__";
+                } else if (currentIndex < displayValues.length) {
                   const echoMarker = "__PYCODER_LIVE_ECHO_" + echoes.length + "__";
                   echoes.push({ prompt: "", value: String(displayValues[currentIndex] ?? "") });
-                  return echoMarker;
+                  rebuiltOutput += echoMarker;
                 }
-                return "";
+                cursor = match.index + match[0].length;
               });
+              rawOutput = rebuiltOutput + rawOutput.slice(cursor);
+              window.__pycoderLivePromptText = promptTexts;
               dynamicInputEchoes = echoes;
               if (pendingIndex >= 0 && pendingIndex < matches.length) {
                 prompts = [""];
