@@ -5417,6 +5417,9 @@
                   commitPreviousInputEdits();
                 }
               });
+              button.textContent = "✓";
+              button.title = "Press Enter to save all open edits";
+              button.setAttribute("aria-label", "Editing previous input; press Enter to save all open edits");
             }
             field.focus();
             field.select();
