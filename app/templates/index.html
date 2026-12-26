@@ -1738,7 +1738,7 @@
       }
           
       /* Language-specific Live Output input colors */
-      [data-input-language="python"] { --live-input-accent: #38bdf8; --live-input-focus: rgba(56, 189, 248, .2); }
+      [data-input-language="python"] { --live-input-accent: #0284c7; --live-input-focus: rgba(2, 132, 199, .2); }
       [data-input-language="javascript"] { --live-input-accent: #eab308; --live-input-focus: rgba(234, 179, 8, .2); }
       [data-input-language="c"] { --live-input-accent: #22c55e; --live-input-focus: rgba(34, 197, 94, .2); }
       [data-input-language="cpp"] { --live-input-accent: #a78bfa; --live-input-focus: rgba(167, 139, 250, .2); }
@@ -1980,7 +1980,7 @@
 
       /* Explicit output-surface classes avoid theme/Tailwind cascade overrides. */
       .live-output-language-python .live-input-prompt,
-      .live-output-language-python .live-input-edit { color: #38bdf8 !important; }
+      .live-output-language-python .live-input-edit { color: #0284c7 !important; }
       .live-output-language-javascript .live-input-prompt,
       .live-output-language-javascript .live-input-edit { color: #eab308 !important; }
       .live-output-language-c .live-input-prompt,
@@ -1989,24 +1989,24 @@
       .live-output-language-cpp .live-input-edit { color: #a78bfa !important; }
       .live-output-language-java .live-input-prompt,
       .live-output-language-java .live-input-edit { color: #fb923c !important; }
-      .live-output-language-python .live-python-input { border-color: #38bdf8 !important; }
+      .live-output-language-python .live-python-input { border-color: #0284c7 !important; }
       .live-output-language-javascript .live-python-input { border-color: #eab308 !important; }
       .live-output-language-c .live-python-input { border-color: #22c55e !important; }
       .live-output-language-cpp .live-python-input { border-color: #a78bfa !important; }
       .live-output-language-java .live-python-input { border-color: #fb923c !important; }
-      .live-output-language-python .live-python-input:focus { box-shadow: 0 0 0 2px rgba(56,189,248,.2) !important; }
+      .live-output-language-python .live-python-input:focus { box-shadow: 0 0 0 2px rgba(2,132,199,.2) !important; }
       .live-output-language-javascript .live-python-input:focus { box-shadow: 0 0 0 2px rgba(234,179,8,.2) !important; }
       .live-output-language-c .live-python-input:focus { box-shadow: 0 0 0 2px rgba(34,197,94,.2) !important; }
       .live-output-language-cpp .live-python-input:focus { box-shadow: 0 0 0 2px rgba(167,139,250,.2) !important; }
       .live-output-language-java .live-python-input:focus { box-shadow: 0 0 0 2px rgba(251,146,60,.2) !important; }
 
       /* Use the language data attribute so theme className updates cannot reset input colors. */
-      [data-input-language="python"] .live-python-input { border-color: #38bdf8 !important; }
+      [data-input-language="python"] .live-python-input { border-color: #0284c7 !important; }
       [data-input-language="javascript"] .live-python-input { border-color: #eab308 !important; }
       [data-input-language="c"] .live-python-input { border-color: #22c55e !important; }
       [data-input-language="cpp"] .live-python-input { border-color: #a78bfa !important; }
       [data-input-language="java"] .live-python-input { border-color: #fb923c !important; }
-      [data-input-language="python"] .live-python-input:focus { border-color: #38bdf8 !important; box-shadow: 0 0 0 2px rgba(56,189,248,.2) !important; }
+      [data-input-language="python"] .live-python-input:focus { border-color: #0284c7 !important; box-shadow: 0 0 0 2px rgba(2,132,199,.2) !important; }
       [data-input-language="javascript"] .live-python-input:focus { border-color: #eab308 !important; box-shadow: 0 0 0 2px rgba(234,179,8,.2) !important; }
       [data-input-language="c"] .live-python-input:focus { border-color: #22c55e !important; box-shadow: 0 0 0 2px rgba(34,197,94,.2) !important; }
       [data-input-language="cpp"] .live-python-input:focus { border-color: #a78bfa !important; box-shadow: 0 0 0 2px rgba(167,139,250,.2) !important; }
@@ -5148,7 +5148,7 @@
         const code = editor.getValue();
         const lang = (document.getElementById("language") || {}).value || "python";
         outputElement.dataset.inputLanguage = lang;
-        window.__pycoderLivePromptColor = ({ python: "#38bdf8", javascript: "#eab308", c: "#22c55e", cpp: "#a78bfa", java: "#fb923c" })[lang] || "#38bdf8";
+        window.__pycoderLivePromptColor = ({ python: "#0284c7", javascript: "#eab308", c: "#22c55e", cpp: "#a78bfa", java: "#fb923c" })[lang] || "#0284c7";
         outputElement.classList.remove("live-output-language-python", "live-output-language-javascript", "live-output-language-c", "live-output-language-cpp", "live-output-language-java");
         outputElement.classList.add("live-output-language-" + lang);
         if (!code.trim()) return;
@@ -5174,7 +5174,7 @@
         let html = escapeHtml(outputText || "No output.");
         const promptMarkers = /__PYCODER_LIVE_PROMPT_(\d+)__/g;
         html = html.replace(promptMarkers, (_, index) =>
-          '<span class="live-input-prompt" style="color:' + (window.__pycoderLivePromptColor || "#38bdf8") + ' !important;font-weight:600;">' +
+          '<span class="live-input-prompt" style="color:' + (window.__pycoderLivePromptColor || "#0284c7") + ' !important;font-weight:600;">' +
           escapeHtml(window.__pycoderLivePromptText?.[Number(index)] || "") + '</span>'
         );
         echoes.forEach((entry, index) => {
@@ -5319,8 +5319,8 @@
         const lang = isFullscreen && editorModel
           ? editorModel.getLanguageId()
           : (languageSelect ? languageSelect.value : (editorModel ? editorModel.getLanguageId() : "python"));
-        const languageColors = { python: "#38bdf8", javascript: "#eab308", c: "#22c55e", cpp: "#a78bfa", java: "#fb923c" };
-        window.__pycoderLivePromptColor = languageColors[lang] || "#38bdf8";
+        const languageColors = { python: "#0284c7", javascript: "#eab308", c: "#22c55e", cpp: "#a78bfa", java: "#fb923c" };
+        window.__pycoderLivePromptColor = languageColors[lang] || "#0284c7";
         outputElement.dataset.inputLanguage = lang;
         outputElement.classList.remove("live-output-language-python", "live-output-language-javascript", "live-output-language-c", "live-output-language-cpp", "live-output-language-java");
         outputElement.classList.add("live-output-language-" + lang);
@@ -5948,8 +5948,8 @@
 
         // Apply language colors immediately; do not wait for a page refresh or code run.
         const outputElement = document.getElementById("output");
-        const languageColors = { python: "#38bdf8", javascript: "#eab308", c: "#22c55e", cpp: "#a78bfa", java: "#fb923c" };
-        window.__pycoderLivePromptColor = languageColors[newLang] || "#38bdf8";
+        const languageColors = { python: "#0284c7", javascript: "#eab308", c: "#22c55e", cpp: "#a78bfa", java: "#fb923c" };
+        window.__pycoderLivePromptColor = languageColors[newLang] || "#0284c7";
         if (outputElement) {
           outputElement.dataset.inputLanguage = newLang;
           outputElement.classList.remove("live-output-language-python", "live-output-language-javascript", "live-output-language-c", "live-output-language-cpp", "live-output-language-java");
