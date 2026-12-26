@@ -5258,7 +5258,7 @@
         if (!code.trim()) { outputElement.textContent = "No code to run."; return; }
         const prepared = prepareInlineInputCode(code, lang);
         const contextKey = lang + "::" + code;
-        if (prepared.dynamicInput && liveInputContextKey !== contextKey) {
+        if ((prepared.dynamicInput || prepared.runtimeInput) && liveInputContextKey !== contextKey) {
           // Keep the current input session when Live Output reruns edited code.
           // On a fresh page load, restore the language-scoped session from storage.
           if (liveInputContextKey == null || !liveInputValues.length) {
@@ -5268,8 +5268,9 @@
           }
           liveInputContextKey = contextKey;
         }
-        const savedValues = prepared.dynamicInput ? [] : loadLiveInputValues(lang, code, prepared.prompts.length);
-        const displayValues = prepared.dynamicInput
+        const savedValues = (prepared.dynamicInput || prepared.runtimeInput)
+          ? [] : loadLiveInputValues(lang, code, prepared.prompts.length);
+        const displayValues = (prepared.dynamicInput || prepared.runtimeInput)
           ? liveInputValues.slice()
           : Array.from({ length: prepared.prompts.length }, (_, i) => {
               const current = liveInputValues[i];
@@ -5279,7 +5280,7 @@
         const values = displayValues.map((value, i) =>
           value.trim() === "" ? ((prepared.defaults && prepared.defaults[i]) || "") : value
         );
-        const stdin = prepared.dynamicInput
+        const stdin = (prepared.dynamicInput || prepared.runtimeInput)
           ? (displayValues.length ? displayValues.join("\n") + "\n" : "")
           : (prepared.prompts.length ? values.join("\n") + "\n" :
             (liveMode ? "" : (document.getElementById("stdinInput") ? document.getElementById("stdinInput").value : "")));
@@ -5301,6 +5302,38 @@
           let waitingForDynamicInput = false;
           let dynamicInputCompleted = false;
           let dynamicInputEchoes = [];
+          let waitingForRuntimeInput = false;
+          if (prepared.runtimeInput) {
+            const runtimeMarker = /__PYCODER_LIVE_INPUT__/g;
+            const matches = Array.from(rawOutput.matchAll(runtimeMarker));
+            if (matches.length) {
+              const hasRuntimeError = !!data.error;
+              const pendingIndex = hasRuntimeError
+                ? Math.max(0, Math.min(displayValues.length - 1, matches.length - 1))
+                : (matches.length > displayValues.length ? displayValues.length : -1);
+              const echoes = [];
+              let occurrence = 0;
+              rawOutput = rawOutput.replace(runtimeMarker, () => {
+                const currentIndex = occurrence++;
+                if (currentIndex === pendingIndex) return "__PYCODER_LIVE_INPUT_0__";
+                if (currentIndex < displayValues.length) {
+                  const echoMarker = "__PYCODER_LIVE_ECHO_" + echoes.length + "__";
+                  echoes.push({ prompt: "", value: String(displayValues[currentIndex] ?? "") });
+                  return echoMarker;
+                }
+                return "";
+              });
+              dynamicInputEchoes = echoes;
+              if (pendingIndex >= 0 && pendingIndex < matches.length) {
+                prompts = [""];
+                valuesToRender = [displayValues[pendingIndex] || ""];
+                inputOffset = pendingIndex;
+                waitingForRuntimeInput = !hasRuntimeError;
+              } else {
+                dynamicInputCompleted = !data.error;
+              }
+            }
+          }
           if (prepared.dynamicInput) {
             const dynamicMarker = /__PYCODER_DYNAMIC_INPUT__(.*?)__END_PYCODER_DYNAMIC_INPUT__/gs;
             const matches = Array.from(rawOutput.matchAll(dynamicMarker));
@@ -5406,7 +5439,7 @@
           outputElement.innerHTML = (liveMode && !waitingForDynamicInput && !data.error
             ? '<span class="live-output-text">⚡ Live Output:</span>\n' : '') + renderedOutput;
                     bindLiveInputFields(outputElement);
-          if (prepared.dynamicInput) saveLiveInputValues(lang, code, liveInputValues);
+          if (prepared.dynamicInput || prepared.runtimeInput) saveLiveInputValues(lang, code, liveInputValues);
           saveLiveOutputSnapshot(lang, code, outputElement);
           if (!isFullscreen) updateMemoryVisualization(generateMockMemoryData(lang, code.length));
           updateVariableDisplays(currentEditor, lang);
