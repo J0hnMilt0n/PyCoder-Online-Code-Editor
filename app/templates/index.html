@@ -5362,37 +5362,26 @@
           });
         });
 
-        // Keep edits staged in the current output until the user applies them together.
-        const ensureApplyEditsButton = () => {
-          let applyButton = outputElement.querySelector(".live-input-apply-edits");
-          if (!applyButton) {
-            applyButton = document.createElement("button");
-            applyButton.type = "button";
-            applyButton.className = "live-input-edit live-input-apply-edits";
-            applyButton.textContent = "Save all changes";
-            applyButton.style.cssText = "margin-top:8px;padding:5px 10px;border:1px solid currentColor;border-radius:6px;font-size:12px;";
-            outputElement.appendChild(applyButton);
-            applyButton.addEventListener("click", () => {
-              outputElement.querySelectorAll(".live-python-input-previous").forEach(field => {
-                liveInputValues[Number(field.dataset.inputIndex)] = field.value;
-              });
-              const activeEditor = isFullscreen ? fullscreenEditor : editor;
-              const code = activeEditor ? activeEditor.getValue() : "";
-              const language = isFullscreen && activeEditor && activeEditor.getModel
-                ? activeEditor.getModel().getLanguageId()
-                : ((document.getElementById("language") || {}).value || "python");
-              saveLiveInputValues(language, code, liveInputValues);
-              clearTimeout(liveInputDebounce);
-              clearTimeout(liveProgramRestartTimeout);
-              liveProgramRestartTimeout = null;
-              if (isFullscreen) {
-                if (isLiveOutputEnabled) runFullscreenLiveOutput();
-                else runManualInlineRun();
-              } else if (isLiveOutputEnabled) runLiveOutput();
-              else runManualInlineRun();
-            });
-          }
-          return applyButton;
+        // Allow multiple previous inputs to be edited, then commit all open edits
+        // when Enter is pressed in any one of them.
+        const commitPreviousInputEdits = () => {
+          outputElement.querySelectorAll(".live-python-input-previous").forEach(field => {
+            liveInputValues[Number(field.dataset.inputIndex)] = field.value;
+          });
+          const activeEditor = isFullscreen ? fullscreenEditor : editor;
+          const code = activeEditor ? activeEditor.getValue() : "";
+          const language = isFullscreen && activeEditor && activeEditor.getModel
+            ? activeEditor.getModel().getLanguageId()
+            : ((document.getElementById("language") || {}).value || "python");
+          saveLiveInputValues(language, code, liveInputValues);
+          clearTimeout(liveInputDebounce);
+          clearTimeout(liveProgramRestartTimeout);
+          liveProgramRestartTimeout = null;
+          if (isFullscreen) {
+            if (isLiveOutputEnabled) runFullscreenLiveOutput();
+            else runManualInlineRun();
+          } else if (isLiveOutputEnabled) runLiveOutput();
+          else runManualInlineRun();
         };
 
         outputElement.querySelectorAll(".live-input-edit").forEach(button => {
@@ -5401,49 +5390,36 @@
             const valueNode = outputElement.querySelector('.live-input-previous-value[data-input-index="' + index + '"]');
             if (!valueNode) return;
 
-            const field = valueNode.querySelector("input");
+            let field = valueNode.querySelector("input");
             if (!field) {
               const control = document.createElement("span");
               control.className = "live-input-control";
               const typeBadge = document.createElement("span");
               typeBadge.className = "live-input-type";
               typeBadge.setAttribute("aria-live", "polite");
-              const editorField = document.createElement("input");
-              editorField.type = "text";
-              editorField.className = "live-python-input live-python-input-previous";
-              editorField.autocomplete = "off";
-              editorField.dataset.inputIndex = String(index);
-              editorField.dataset.expectedType = (window.__pycoderLiveInputTypes || [])[index] || "any";
-              editorField.value = liveInputValues[index] == null ? valueNode.textContent : liveInputValues[index];
-              editorField.setAttribute("aria-label", valueNode.previousElementSibling?.textContent || ("Previous input " + (index + 1)));
+              field = document.createElement("input");
+              field.type = "text";
+              field.className = "live-python-input live-python-input-previous";
+              field.autocomplete = "off";
+              field.dataset.inputIndex = String(index);
+              field.dataset.expectedType = (window.__pycoderLiveInputTypes || [])[index] || "any";
+              field.value = liveInputValues[index] == null ? valueNode.textContent : liveInputValues[index];
+              field.setAttribute("aria-label", valueNode.previousElementSibling?.textContent || ("Previous input " + (index + 1)));
               control.appendChild(typeBadge);
-              control.appendChild(editorField);
+              control.appendChild(field);
               valueNode.textContent = "";
               valueNode.appendChild(control);
-              updateLiveInputTypeBadge(editorField);
-              editorField.addEventListener("input", () => updateLiveInputTypeBadge(editorField));
-              editorField.addEventListener("keydown", event => {
+              updateLiveInputTypeBadge(field);
+              field.addEventListener("input", () => updateLiveInputTypeBadge(field));
+              field.addEventListener("keydown", event => {
                 if (event.key === "Enter") {
                   event.preventDefault();
-                  button.click();
+                  commitPreviousInputEdits();
                 }
               });
-              button.textContent = "✓";
-              button.title = "Stage this value";
-              button.setAttribute("aria-label", "Stage this value");
-              ensureApplyEditsButton();
-              editorField.focus();
-              editorField.select();
-              return;
             }
-
-            // Stage this field without rerunning; other fields can still be edited.
-            liveInputValues[index] = field.value;
-            valueNode.textContent = field.value;
-            button.textContent = "✏️";
-            button.title = "Edit previous input";
-            button.setAttribute("aria-label", "Edit previous input");
-            ensureApplyEditsButton();
+            field.focus();
+            field.select();
           });
         });
       }
