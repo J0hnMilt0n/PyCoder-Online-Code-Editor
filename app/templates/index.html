@@ -4717,6 +4717,10 @@
       function initializeSyntaxErrorHighlighting() {
         // Listen for content changes in the editor
         editor.onDidChangeModelContent(() => {
+          const detectedLanguage = detectCodeLanguage(editor.getValue());
+          if (detectedLanguage && detectedLanguage !== languageSelect.value) {
+            changeLanguage(detectedLanguage);
+          }
           // Update status to checking
           updateSyntaxStatus('checking', 'Checking...');
           
@@ -5248,6 +5252,34 @@
         return types;
       }
 
+      // Runtime input calls inside a loop repeat the source-level datatype pattern.
+      function getLiveInputExpectedType(index, code, lang) {
+        const types = inferLiveInputTypes(code, lang);
+        if (!types.length) return "any";
+        const hasLoop = lang === "python"
+          ? /^\\s*(?:for|while)\\b/m.test(code)
+          : lang === "javascript" || lang === "java" || lang === "c" || lang === "cpp"
+            ? /\\b(?:for|while|do)\\s*\\(/.test(code)
+            : false;
+        return hasLoop ? (types[index % types.length] || "any") : (types[index] || "any");
+      }
+
+      // Only switch languages when the source contains distinctive syntax.
+      function detectCodeLanguage(code) {
+        const checks = [
+          ["java", [/\\bpublic\\s+class\\s+\\w+/, /System\\.out\\.(?:print|println)/, /\\b(?:Scanner|BufferedReader)\\b/]],
+          ["cpp", [/#include\\s*<iostream>/, /std::/, /\\b(?:cout|cin)\\s*(?:<<|>>)/, /using\\s+namespace\\s+std/]],
+          ["c", [/#include\\s*<(?:stdio|stdlib|string)\\.h>/, /\\bprintf\\s*\\(/, /\\bscanf\\s*\\(/, /\\bint\\s+main\\s*\\(/]],
+          ["javascript", [/\\b(?:const|let|var)\\s+\\w+\\s*=/, /console\\.log\\s*\\(/, /=>/, /\\bfunction\\s+\\w+\\s*\\(/]],
+          ["python", [/^\\s*(?:def|class)\\s+\\w+/, /\\b(?:elif|print)\\s*\\(?/, /\\b(?:import|from)\\s+\\w+/, /:\\s*(?:#.*)?$/m]]
+        ];
+        const scores = checks.map(([language, patterns]) => ({
+          language,
+          score: patterns.reduce((total, pattern) => total + (pattern.test(code) ? 1 : 0), 0)
+        })).sort((a, b) => b.score - a.score);
+        return scores[0].score >= 2 && scores[0].score > scores[1].score ? scores[0].language : null;
+      }
+
       function isLiveInputTypeValid(value, type) {
         if (!value.trim()) return type === "any";
         switch (type) {
@@ -5293,7 +5325,7 @@
           const needsTopGap = precedingOutput.length > 0 && !/[\\r\\n]$/.test(precedingOutput);
           const field = '<span class="live-input-row' + (needsTopGap ? ' live-input-row-after-output' : '') + '">' +
             (prompt ? '<span class="live-input-prompt">' + escapeHtml(prompt) + '</span>' : '') +
-            '<span class="live-input-control"><span class="live-input-type" aria-live="polite"></span><input class="live-python-input" data-input-index="' + (index + inputIndexOffset) + '" data-expected-type="' + escapeHtml((window.__pycoderLiveInputTypes || [])[index + inputIndexOffset] || "any") + '" type="text" autocomplete="off" placeholder="" value="' +
+            '<span class="live-input-control"><span class="live-input-type" aria-live="polite"></span><input class="live-python-input" data-input-index="' + (index + inputIndexOffset) + '" data-expected-type="' + escapeHtml(getLiveInputExpectedType(index + inputIndexOffset, (isFullscreen ? fullscreenEditor : editor)?.getValue() || "", outputElement.dataset.inputLanguage || "python")) + '" type="text" autocomplete="off" placeholder="" value="' +
             escapeHtml(values[index] || "") + '" aria-label="' + escapeHtml(prompt || ("Program input " + (index + 1))) + '" /></span>' +
             '</span>';
           html = html.split(marker).join(field);
@@ -5407,7 +5439,7 @@
               field.className = "live-python-input live-python-input-previous";
               field.autocomplete = "off";
               field.dataset.inputIndex = String(index);
-              field.dataset.expectedType = (window.__pycoderLiveInputTypes || [])[index] || "any";
+              field.dataset.expectedType = getLiveInputExpectedType(index, (isFullscreen ? fullscreenEditor : editor)?.getValue() || "", outputElement.dataset.inputLanguage || "python");
               field.value = liveInputValues[index] == null ? valueNode.textContent : liveInputValues[index];
               field.setAttribute("aria-label", valueNode.previousElementSibling?.textContent || ("Previous input " + (index + 1)));
               control.appendChild(typeBadge);
