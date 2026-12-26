@@ -37,10 +37,18 @@ class PyCoderAccessMiddleware:
                 return HttpResponseForbidden("API origin not allowed")
 
         if path in self.WORKER_ONLY_PATHS and request.method == "POST":
-            expected = os.environ.get("PYCODER_WORKER_SECRET", "")
-            supplied = request.headers.get("X-PyCoder-Worker-Secret", "")
-            if not expected or not supplied or not hmac.compare_digest(supplied, expected):
-                return HttpResponseForbidden("Code execution must use the ProPyCoder edge proxy")
+            # Allow the editor hosted on this same PythonAnywhere origin to
+            # call its own endpoints directly. LMS requests still must pass
+            # through the authenticated Cloudflare Worker.
+            origin = request.headers.get("Origin", "").rstrip("/")
+            is_same_pythonanywhere_origin = (
+                origin == "https://propycoder.pythonanywhere.com"
+            )
+            if not is_same_pythonanywhere_origin:
+                expected = os.environ.get("PYCODER_WORKER_SECRET", "")
+                supplied = request.headers.get("X-PyCoder-Worker-Secret", "")
+                if not expected or not supplied or not hmac.compare_digest(supplied, expected):
+                    return HttpResponseForbidden("Code execution must use the ProPyCoder edge proxy")
 
         response = self.get_response(request)
 
