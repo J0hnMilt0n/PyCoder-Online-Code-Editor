@@ -5271,7 +5271,7 @@
           const needsTopGap = precedingOutput.length > 0 && !/[\\r\\n]$/.test(precedingOutput);
           const field = '<span class="live-input-row' + (needsTopGap ? ' live-input-row-after-output' : '') + '">' +
             (prompt ? '<span class="live-input-prompt">' + escapeHtml(prompt) + '</span>' : '') +
-            '<span class="live-input-control"><span class="live-input-type" aria-live="polite"></span><input class="live-python-input" data-input-index="' + (index + inputIndexOffset) + '" data-expected-type="' + escapeHtml((window.__pycoderLiveInputTypes || [])[index + inputIndexOffset] || "value") + '" type="text" autocomplete="off" placeholder="Enter ' + escapeHtml((window.__pycoderLiveInputTypes || [])[index + inputIndexOffset] || "text") + '" value="' +
+            '<span class="live-input-control"><span class="live-input-type" aria-live="polite"></span><input class="live-python-input" data-input-index="' + (index + inputIndexOffset) + '" data-expected-type="' + escapeHtml((window.__pycoderLiveInputTypes || [])[index + inputIndexOffset] || "value") + '" type="text" autocomplete="off" placeholder="Enter ' + escapeHtml((window.__pycoderLiveInputTypes || [])[index + inputIndexOffset] || "value") + '" value="' +
             escapeHtml(values[index] || "") + '" aria-label="' + escapeHtml(prompt || ("Program input " + (index + 1))) + '" /></span>' +
             '</span>';
           html = html.split(marker).join(field);
