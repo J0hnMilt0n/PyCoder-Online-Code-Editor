@@ -5362,6 +5362,39 @@
           });
         });
 
+        // Keep edits staged in the current output until the user applies them together.
+        const ensureApplyEditsButton = () => {
+          let applyButton = outputElement.querySelector(".live-input-apply-edits");
+          if (!applyButton) {
+            applyButton = document.createElement("button");
+            applyButton.type = "button";
+            applyButton.className = "live-input-edit live-input-apply-edits";
+            applyButton.textContent = "Save all changes";
+            applyButton.style.cssText = "margin-top:8px;padding:5px 10px;border:1px solid currentColor;border-radius:6px;font-size:12px;";
+            outputElement.appendChild(applyButton);
+            applyButton.addEventListener("click", () => {
+              outputElement.querySelectorAll(".live-python-input-previous").forEach(field => {
+                liveInputValues[Number(field.dataset.inputIndex)] = field.value;
+              });
+              const activeEditor = isFullscreen ? fullscreenEditor : editor;
+              const code = activeEditor ? activeEditor.getValue() : "";
+              const language = isFullscreen && activeEditor && activeEditor.getModel
+                ? activeEditor.getModel().getLanguageId()
+                : ((document.getElementById("language") || {}).value || "python");
+              saveLiveInputValues(language, code, liveInputValues);
+              clearTimeout(liveInputDebounce);
+              clearTimeout(liveProgramRestartTimeout);
+              liveProgramRestartTimeout = null;
+              if (isFullscreen) {
+                if (isLiveOutputEnabled) runFullscreenLiveOutput();
+                else runManualInlineRun();
+              } else if (isLiveOutputEnabled) runLiveOutput();
+              else runManualInlineRun();
+            });
+          }
+          return applyButton;
+        };
+
         outputElement.querySelectorAll(".live-input-edit").forEach(button => {
           button.addEventListener("click", () => {
             const index = Number(button.dataset.editInputIndex);
@@ -5381,7 +5414,6 @@
               editorField.autocomplete = "off";
               editorField.dataset.inputIndex = String(index);
               editorField.dataset.expectedType = (window.__pycoderLiveInputTypes || [])[index] || "any";
-              editorField.placeholder = "";
               editorField.value = liveInputValues[index] == null ? valueNode.textContent : liveInputValues[index];
               editorField.setAttribute("aria-label", valueNode.previousElementSibling?.textContent || ("Previous input " + (index + 1)));
               control.appendChild(typeBadge);
@@ -5390,38 +5422,30 @@
               valueNode.appendChild(control);
               updateLiveInputTypeBadge(editorField);
               editorField.addEventListener("input", () => updateLiveInputTypeBadge(editorField));
-              editorField.focus();
-              editorField.select();
-              button.textContent = "✓";
-              button.title = "Save edited input";
-              button.setAttribute("aria-label", "Save edited input");
               editorField.addEventListener("keydown", event => {
                 if (event.key === "Enter") {
                   event.preventDefault();
                   button.click();
                 }
               });
+              button.textContent = "✓";
+              button.title = "Stage this value";
+              button.setAttribute("aria-label", "Stage this value");
+              ensureApplyEditsButton();
+              editorField.focus();
+              editorField.select();
               return;
             }
 
+            // Stage this field without rerunning; other fields can still be edited.
             liveInputValues[index] = field.value;
-            const activeEditor = isFullscreen ? fullscreenEditor : editor;
-            const code = activeEditor ? activeEditor.getValue() : "";
-            const language = (document.getElementById("language") || {}).value || "python";
-            saveLiveInputValues(language, code, liveInputValues);
-            clearTimeout(liveInputDebounce);
-            clearTimeout(liveProgramRestartTimeout);
-            liveProgramRestartTimeout = null;
-            if (isFullscreen) {
-              if (isLiveOutputEnabled) runFullscreenLiveOutput();
-              else runManualInlineRun();
-            } else if (isLiveOutputEnabled) {
-              runLiveOutput();
-            } else {
-              runManualInlineRun();
-            }
+            valueNode.textContent = field.value;
+            button.textContent = "✏️";
+            button.title = "Edit previous input";
+            button.setAttribute("aria-label", "Edit previous input");
+            ensureApplyEditsButton();
           });
-        });;
+        });
       }
 
       function executeInlineRun(currentEditor, outputElement, liveMode) {
