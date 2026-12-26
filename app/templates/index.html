@@ -5205,10 +5205,10 @@
           matches.forEach(match => {
             const before = code.slice(Math.max(0, match.index - 50), match.index);
             const after = code.slice(match.index + match[0].length, match.index + match[0].length + 24);
-            push(/\bint\s*\(\s*$/.test(before) ? "integer" :
+            push(/\bbool\s*\(\s*$/.test(before) ? "boolean" :
+              /\bint\s*\(\s*$/.test(before) ? "integer" :
               /\bfloat\s*\(\s*$/.test(before) ? "float" :
-              /\bbool\s*\(\s*$/.test(before) ? "boolean" :
-              /^\s*(?:\[\s*0\s*\]|\.\s*__getitem__\s*\(\s*0)/.test(after) ? "character" : "any");
+              /^\s*(?:\[\s*0\s*\]|\.\\s*__getitem__\s*\(\s*0)/.test(after) ? "character" : "any");
           });
         } else if (lang === "java") {
           const inputCalls = Array.from(code.matchAll(/\.\s*(nextInt|nextLong|nextDouble|nextFloat|nextBoolean|nextLine|next)\s*\(/g));
@@ -5281,18 +5281,14 @@
       // Strong signatures avoid waiting for two unrelated patterns (paste-only behavior).
       function detectCodeLanguage(code) {
         const source = String(code || "");
-        // Match distinctive language keywords/operators, even when only one
-        // statement has been typed. Order avoids C/C++ and Java/JS collisions.
-        const checks = [
-          ["cpp", /#include\s*<iostream>|\b(?:std::)?(?:cout|cin)\s*(?:<<|>>)/],
-          ["java", /\bpublic\s+class\s+\w+|System\.out\.(?:print|println)\s*\(|\bprintln\s*\(|\bnew\s+Scanner\s*\(/],
-          ["c", /#include\s*<(?:stdio|stdlib|string)\.h>|\b(?:printf|scanf)\s*\(/],
-          ["javascript", /\bconsole\.(?:log|warn|error)\s*\(|\bprompt\s*\(|\b(?:const|let|var)\s+\w+\s*=/],
-          ["python", /\binput\s*\(|^\s*print\s*\(|^\s*(?:def|class)\s+\w+|\belif\b|\brange\s*\(/m]
-        ];
-        for (const [language, pattern] of checks) {
-          if (pattern.test(source)) return language;
-        }
+        const has = pattern => pattern.test(source);
+        // Prefer unique signatures; avoid switching on generic keywords alone.
+        if (has(/#include\s*<iostream>|\b(?:std::)?(?:cout|cin)\s*(?:<<|>>)|\busing\s+namespace\s+std\b/)) return "cpp";
+        if (has(/\bSystem\.out\.(?:print|println)\s*\(|\bimport\s+java\.|\bnew\s+Scanner\s*\(|\bpublic\s+static\s+void\s+main\s*\(/)) return "java";
+        if (has(/#include\s*<(?:stdio|stdlib|string)\.h>|\b(?:printf|scanf)\s*\(|\bint\s+main\s*\([^)]*\)\s*\{/)) return "c";
+        if (has(/\bconsole\.(?:log|warn|error|table)\s*\(|\bprompt\s*\(|\bdocument\.(?:getElementById|querySelector)\s*\(|\bwindow\./)) return "javascript";
+        if (has(/\binput\s*\(|\bprint\s*\(|^\s*(?:def|class)\s+\w+|\belif\b|\brange\s*\(|\bNone\b|\bTrue\b|\bFalse\b|^\s*(?:from\s+\w+\s+import|import\s+\w+)/m)) return "python";
+        if (has(/\b(?:const|let|var)\s+\w+\s*=|=>|^\s*function\s+\w+\s*\(/m)) return "javascript";
         return null;
       }
 
