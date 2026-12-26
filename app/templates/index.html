@@ -5174,7 +5174,7 @@
         let html = escapeHtml(outputText || "No output.");
         const promptMarkers = /__PYCODER_LIVE_PROMPT_(\d+)__/g;
         html = html.replace(promptMarkers, (_, index) =>
-          '<span class="live-input-prompt" style="color:' + (window.__pycoderLivePromptColor || "#0284c7") + ' !important;font-weight:600;">' +
+          '<span class="live-input-prompt">' +
           escapeHtml(window.__pycoderLivePromptText?.[Number(index)] || "") + '</span>'
         );
         echoes.forEach((entry, index) => {
