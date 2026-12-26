@@ -5237,6 +5237,17 @@
         }
       }
 
+      function updateLiveInputTypeBadge(input) {
+        const typeBadge = input.parentElement.querySelector(".live-input-type");
+        if (!typeBadge) return;
+        const expectedType = input.dataset.expectedType || "text";
+        const valid = isLiveInputTypeValid(input.value, expectedType);
+        typeBadge.textContent = input.value ? expectedType : "";
+        typeBadge.classList.toggle("is-valid", valid === true);
+        typeBadge.classList.toggle("is-invalid", valid === false);
+        input.classList.toggle("live-input-invalid", valid === false);
+      }
+
       function renderLiveOutputText(outputText, prompts, values, inputIndexOffset = 0, echoes = []) {
         let html = escapeHtml(outputText || "No output.");
         const promptMarkers = /__PYCODER_LIVE_PROMPT_(\d+)__/g;
@@ -5303,18 +5314,9 @@
             }
           };
 
-          const typeBadge = input.parentElement.querySelector(".live-input-type");
-          const expectedType = input.dataset.expectedType || "text";
-          const updateTypeBadge = () => {
-            const valid = isLiveInputTypeValid(input.value, expectedType);
-            typeBadge.textContent = input.value ? expectedType : "";
-            typeBadge.classList.toggle("is-valid", valid === true);
-            typeBadge.classList.toggle("is-invalid", valid === false);
-            input.classList.toggle("live-input-invalid", valid === false);
-          };
-          updateTypeBadge();
+          updateLiveInputTypeBadge(input);
           input.addEventListener("input", () => {
-            updateTypeBadge();
+            updateLiveInputTypeBadge(input);
             clearTimeout(liveProgramRestartTimeout);
             liveProgramRestartTimeout = null;
             liveInputValues[inputIndex] = input.value;
@@ -5346,14 +5348,26 @@
 
             const field = valueNode.querySelector("input");
             if (!field) {
+              const control = document.createElement("span");
+              control.className = "live-input-control";
+              const typeBadge = document.createElement("span");
+              typeBadge.className = "live-input-type";
+              typeBadge.setAttribute("aria-live", "polite");
               const editorField = document.createElement("input");
               editorField.type = "text";
               editorField.className = "live-python-input live-python-input-previous";
               editorField.autocomplete = "off";
+              editorField.dataset.inputIndex = String(index);
+              editorField.dataset.expectedType = (window.__pycoderLiveInputTypes || [])[index] || "text";
+              editorField.placeholder = "Enter " + editorField.dataset.expectedType;
               editorField.value = liveInputValues[index] == null ? valueNode.textContent : liveInputValues[index];
               editorField.setAttribute("aria-label", valueNode.previousElementSibling?.textContent || ("Previous input " + (index + 1)));
+              control.appendChild(typeBadge);
+              control.appendChild(editorField);
               valueNode.textContent = "";
-              valueNode.appendChild(editorField);
+              valueNode.appendChild(control);
+              updateLiveInputTypeBadge(editorField);
+              editorField.addEventListener("input", () => updateLiveInputTypeBadge(editorField));
               editorField.focus();
               editorField.select();
               button.textContent = "✓";
