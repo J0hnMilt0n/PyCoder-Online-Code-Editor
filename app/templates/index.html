@@ -5257,9 +5257,9 @@
         const types = inferLiveInputTypes(code, lang);
         if (!types.length) return "any";
         const hasLoop = lang === "python"
-          ? /^\\s*(?:for|while)\\b/m.test(code)
+          ? /^\s*(?:for|while)\b/m.test(code)
           : lang === "javascript" || lang === "java" || lang === "c" || lang === "cpp"
-            ? /\\b(?:for|while|do)\\s*\\(/.test(code)
+            ? /\b(?:for|while|do)\s*\(/.test(code)
             : false;
         return hasLoop ? (types[index % types.length] || "any") : (types[index] || "any");
       }
@@ -5267,11 +5267,11 @@
       // Only switch languages when the source contains distinctive syntax.
       function detectCodeLanguage(code) {
         const checks = [
-          ["java", [/\\bpublic\\s+class\\s+\\w+/, /System\\.out\\.(?:print|println)/, /\\b(?:Scanner|BufferedReader)\\b/]],
-          ["cpp", [/#include\\s*<iostream>/, /std::/, /\\b(?:cout|cin)\\s*(?:<<|>>)/, /using\\s+namespace\\s+std/]],
-          ["c", [/#include\\s*<(?:stdio|stdlib|string)\\.h>/, /\\bprintf\\s*\\(/, /\\bscanf\\s*\\(/, /\\bint\\s+main\\s*\\(/]],
-          ["javascript", [/\\b(?:const|let|var)\\s+\\w+\\s*=/, /console\\.log\\s*\\(/, /=>/, /\\bfunction\\s+\\w+\\s*\\(/]],
-          ["python", [/^\\s*(?:def|class)\\s+\\w+/, /\\b(?:elif|print)\\s*\\(?/, /\\b(?:import|from)\\s+\\w+/, /:\\s*(?:#.*)?$/m]]
+          ["java", [/\bpublic\s+class\s+\w+/, /System\.out\.(?:print|println)/, /\b(?:Scanner|BufferedReader)\b/]],
+          ["cpp", [/#include\s*<iostream>/, /std::/, /\b(?:cout|cin)\s*(?:<<|>>)/, /using\s+namespace\s+std/]],
+          ["c", [/#include\s*<(?:stdio|stdlib|string)\.h>/, /\bprintf\s*\(/, /\bscanf\s*\(/, /\bint\s+main\s*\(/]],
+          ["javascript", [/\b(?:const|let|var)\s+\w+\s*=/, /console\.log\s*\(/, /=>/, /\bfunction\s+\w+\s*\(/]],
+          ["python", [/^\s*(?:def|class)\s+\w+/, /\b(?:elif|print)\s*\(?/, /\b(?:import|from)\s+\w+/, /:\s*(?:#.*)?$/m]]
         ];
         const scores = checks.map(([language, patterns]) => ({
           language,
