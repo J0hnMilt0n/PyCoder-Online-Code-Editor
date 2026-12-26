@@ -5228,7 +5228,7 @@
       }
 
       function isLiveInputTypeValid(value, type) {
-        if (!value.trim()) return null;
+        if (!value.trim()) return type !== "any";
         switch (type) {
           case "integer": return /^[+-]?\d+$/.test(value.trim());
           case "float": case "number": return /^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/.test(value.trim());
