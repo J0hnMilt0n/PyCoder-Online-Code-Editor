@@ -2182,7 +2182,7 @@
         class="rounded-lg border border-[#222] bg-[#23272e]"
         style="height: 200px"
     ></div>    <div class="mt-6">
-        <h3 id="outputLabel" class="font-semibold text-white mb-2 flex items-center justify-between"><span>Output:</span><button type="button" id="resetLiveOutput" class="text-2xl font-normal opacity-75 hover:opacity-100" title="Reset output" aria-label="Reset program session">🔄️</button></h3>
+        <h3 id="outputLabel" class="font-semibold text-white mb-2 flex items-center justify-between"><span>Output:</span><button type="button" id="resetLiveOutput" class="text-2xl font-normal opacity-75 hover:opacity-100" style="color: var(--live-reset-accent, #0284c7)" title="Reset output" aria-label="Reset program session">↻</button></h3>
         <pre
             id="output"
             class="bg-[#1e1e1e] text-gray-200 p-4 rounded-lg h-[200px] border border-[#222] overflow-auto max-h-[400px] whitespace-pre-wrap break-words"
@@ -4664,6 +4664,18 @@
         restoreLiveOutputSnapshot();
         initializeLiveOutput();
         const resetOutputButton = document.getElementById("resetLiveOutput");
+        const syncResetButtonAccent = (lang) => {
+          const colors = { python: "#0284c7", javascript: "#eab308", c: "#22c55e", cpp: "#a78bfa", java: "#fb923c" };
+          if (resetOutputButton) resetOutputButton.style.setProperty("--live-reset-accent", colors[lang] || colors.python);
+        };
+        syncResetButtonAccent((document.getElementById("language") || {}).value || "python");
+        const outputForResetAccent = document.getElementById("output");
+        if (outputForResetAccent) {
+          new MutationObserver(() => {
+            const currentLang = outputForResetAccent.dataset.inputLanguage || (document.getElementById("language") || {}).value || "python";
+            syncResetButtonAccent(currentLang);
+          }).observe(outputForResetAccent, { attributes: true, attributeFilter: ["data-input-language"] });
+        }
         if (resetOutputButton) resetOutputButton.addEventListener("click", () => {
           const code = editor ? editor.getValue() : "";
           const lang = (document.getElementById("language") || {}).value || "python";
