@@ -5230,8 +5230,8 @@
       function isLiveInputTypeValid(value, type) {
         if (!value.trim()) return null;
         switch (type) {
-          case "integer": return /^[+-]?\\d+$/.test(value.trim());
-          case "float": case "number": return /^[+-]?(?:\\d+\\.?\\d*|\\.\\d+)(?:[eE][+-]?\\d+)?$/.test(value.trim());
+          case "integer": return /^[+-]?\d+$/.test(value.trim());
+          case "float": case "number": return /^[+-]?(?:\d+\\.?\d*|\\.\d+)(?:[eE][+-]?\d+)?$/.test(value.trim());
           case "boolean": return /^(true|false|0|1)$/i.test(value.trim());
           default: return true;
         }
