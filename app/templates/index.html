@@ -5217,7 +5217,7 @@
             targets.forEach(name => {
               const declaration = code.match(new RegExp("\\b(int|long|short|float|double|string|char|bool)\\s+(?:\\*\\s*)?" + name + "\\b"));
               const t = declaration ? declaration[1]  : "any";
-              push(/^(int|long|short)$/.test(t) ? "integer" : /^(float|double)$/.test(t) ? "float" : t === "bool" ? "boolean" : "value");
+              push(/^(int|long|short)$/.test(t) ? "integer" : /^(float|double)$/.test(t) ? "float" : t === "bool" ? "boolean" : "any");
             });
           });
         } else if (lang === "javascript") {
@@ -5243,7 +5243,7 @@
         const expectedType = input.dataset.expectedType || "any";
         const valid = isLiveInputTypeValid(input.value, expectedType);
         typeBadge.textContent = expectedType;
-        typeBadge.classList.toggle("is-valid", valid === true);
+        typeBadge.classList.toggle("is-valid", valid !== false);
         typeBadge.classList.toggle("is-invalid", valid === false);
         input.classList.toggle("live-input-invalid", valid === false);
       }
